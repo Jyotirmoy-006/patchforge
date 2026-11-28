@@ -95,3 +95,25 @@ All facts below are taken verbatim from `pip show harbor`, `harbor --version`, `
   - Installs `uv` via `curl` and runs `uvx --with pytest==8.4.1 --with pytest-json-ctrf==0.3.5 pytest --ctrf /logs/verifier/ctrf.json /tests/test_outputs.py -rA`, writing `1` or `0` to `/logs/verifier/reward.txt`.
 - `cli\template-adapter\task-template\tests\test.sh`:
   - Checks `$? -eq 0` and writes `1` or `0` to `/logs/verifier/reward.txt`.
+
+## T00g Findings (Verified from Installed Code & Output)
+- **Scaffold `nop = 1` cause**: `out\scaffold-test\t00f-demo\tests\test_outputs.py` contains `def test_outputs(): pass`, so `pytest` exits `0` and `tests\test.sh` writes `1` to `/logs/verifier/reward.txt` even when `nop` runs nothing.
+- **`TaskConfig` & unknown fields**: `TaskConfig` (`harbor\models\task\config.py`) does not set `ConfigDict(extra="forbid")`; instead `harbor lint` (`harbor\lint\task.py`, `LintRule.UNKNOWN_CONFIG_FIELD`) checks `task.toml` keys against Pydantic `model_fields` (allowing arbitrary keys inside `metadata: dict[str, Any]`).
+- **`base_commit` placement (`harbor lint`)**:
+  - Top-level `base_commit`: rejected with `[unknown-config-field] Unknown field 'base_commit'; remove or correct it.`
+  - `[task]` `base_commit`: rejected with `[unknown-config-field] Unknown field 'task.base_commit'; remove or correct it.`
+  - `[metadata]` `base_commit`: accepted without `unknown-config-field`.
+- **Verifier modes**:
+  - `verifier.environment_mode = "separate"` runs verification in a dedicated container (`_run_separate_verifier` in `harbor\trial\trial.py`); it does not share the agent container's filesystem and only receives declared `artifacts` plus `/tests/`.
+  - `verifier.environment_mode = "shared"` runs verification inside `agent_environment` (where `OracleAgent` uploads `solution/` to `/solution` and executes `/solution/solve.sh`); `harbor lint` flags `shared-verifier` by default.
+  - `Verifier.verify()` copies `tests/` to `/tests` (unless `skip_tests_upload=True` for bundled `tests/Dockerfile`) and executes `/tests/test.sh` in the container's working directory (`WORKDIR`).
+- **Reward parsing (`harbor\verifier\verifier.py`)**:
+  - `reward.json` is checked first, then `reward.txt`.
+  - `_parse_reward_text` parses `float(reward.txt)` and rejects empty files (`RewardFileEmptyError`), non-numeric text (`VerifierOutputParseError`), and non-finite floats (`NaN`/`inf`), returning `{"reward": value}`. Fractional floats (e.g. `0.75`) and negative floats are accepted by `float(...)` + `math.isfinite(...)`.
+  - `_parse_reward_json` parses JSON and requires finite `int | float` values.
+  - Missing both `reward.json` and `reward.txt` raises `RewardFileNotFoundError`.
+- **`network_mode` (`harbor\models\task\config.py`, `harbor\environments\docker\docker.py`)**:
+  - `NetworkMode` values: `"no-network"`, `"public"`, `"allowlist"`.
+  - Docker environment enforces `NO_NETWORK` via egress-control sidecar (`deny-all`) or `docker-compose-no-network.yaml` (`network_mode: none`); not supported on Windows containers.
+- **Lint rule behavior**: `unpinned-image` is in `COMPOSE_RULES` (not `DEFAULT_RULES`), so default `harbor lint` on a Dockerfile with `FROM python:3.12-slim` and `RUN pip install pytest==9.2.0` does not emit `unpinned-image` or `unpinned-python-dependency`.
+- **Job evidence files**: `harbor run` writes `config.json`, `job.log`, `lock.json`, `result.json`, and per-trial `config.json`, `lock.json`, `result.json`, `trial.log`, `agent/` (`oracle.txt` for oracle), `artifacts/manifest.json`, and `verifier/` (`ctrf.json`, `reward.txt`, `test-stdout.txt`).
