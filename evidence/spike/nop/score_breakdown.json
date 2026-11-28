@@ -1,0 +1,15 @@
+{
+  "reward": 0.0,
+  "f2p_total": 5,
+  "f2p_passed": 0,
+  "f2p_failed": [
+    "tests/test_duration_type.py::test_duration_cli_option",
+    "tests/test_duration_type.py::test_duration_combined",
+    "tests/test_duration_type.py::test_duration_invalid_rejected",
+    "tests/test_duration_type.py::test_duration_minutes",
+    "tests/test_duration_type.py::test_duration_seconds"
+  ],
+  "p2p_total": 2434,
+  "p2p_passed": 2434,
+  "p2p_failed": []
+}
