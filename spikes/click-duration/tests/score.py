@@ -1,9 +1,15 @@
 import json
+import re
 from pathlib import Path
 
 TESTS_DIR = Path("/tests")
 LOG_DIR = Path("/logs/verifier")
 PYTEST_OUTPUT = LOG_DIR / "pytest-output.txt"
+
+SUMMARY_RE = re.compile(
+    r"^(?:=+\s+.*(?:passed|failed|error).* in [\d.]+s\s*=+|\d+\s+(?:passed|failed|error)\b.* in [\d.]+s)\s*$",
+    re.MULTILINE,
+)
 
 
 def parse_passed_node_ids(text: str) -> set[str]:
@@ -20,14 +26,30 @@ def parse_passed_node_ids(text: str) -> set[str]:
     return passed
 
 
+def write_crash(reason: str) -> None:
+    """Record verifier crash in score_breakdown.json without writing reward.txt."""
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    breakdown = {
+        "crash": True,
+        "reason": reason,
+    }
+    (LOG_DIR / "score_breakdown.json").write_text(json.dumps(breakdown, indent=2) + "\n")
+
+
 def main() -> None:
+    if not PYTEST_OUTPUT.exists():
+        write_crash("pytest-output.txt is missing")
+        return
+
+    output_text = PYTEST_OUTPUT.read_text(errors="replace")
+    if not SUMMARY_RE.search(output_text):
+        write_crash("pytest-output.txt contains no pytest final summary line")
+        return
+
     f2p_ids: list[str] = json.loads((TESTS_DIR / "fail_to_pass.json").read_text())
     p2p_ids: list[str] = json.loads((TESTS_DIR / "pass_to_pass.json").read_text())
 
-    if PYTEST_OUTPUT.exists():
-        passed_ids = parse_passed_node_ids(PYTEST_OUTPUT.read_text(errors="replace"))
-    else:
-        passed_ids = set()
+    passed_ids = parse_passed_node_ids(output_text)
 
     p2p_failed = [nid for nid in p2p_ids if nid not in passed_ids]
     f2p_passed = [nid for nid in f2p_ids if nid in passed_ids]
