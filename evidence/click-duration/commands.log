@@ -1,0 +1,399 @@
+docker build -t patchforge-click-duration-agent -f C:\Users\Asus\AppData\Local\Temp\pf-click-duration-s1bjrvbx\click-duration\environment\Dockerfile C:\Users\Asus\AppData\Local\Temp\pf-click-duration-s1bjrvbx\click-duration\environment
+docker image inspect --format {{.Id}} patchforge-click-duration-agent
+docker run --rm -i --network none patchforge-click-duration-agent git apply --check -
+docker run --rm --network none patchforge-click-duration-agent pytest -q -rA -p no:cacheprovider
+docker run -d --rm --network none patchforge-click-duration-agent sleep 120
+docker exec -i 993217ad4e5b9b5fedb94bec3a14b6ac7510849289f57b8f1fb054178feec7a2 sh -c cat > /work/tests/test_duration_type.py
+docker exec 993217ad4e5b9b5fedb94bec3a14b6ac7510849289f57b8f1fb054178feec7a2 pytest -q -rA -p no:cacheprovider tests/test_duration_type.py
+docker kill 993217ad4e5b9b5fedb94bec3a14b6ac7510849289f57b8f1fb054178feec7a2
+docker run -d --rm --network none patchforge-click-duration-agent sleep 120
+docker exec -i 7a06869b7a1a098c0cb98bb8a8e7b3557cc7d489a5395b538c75c2b8617c4094 sh -c cat > /work/tests/test_duration_type.py
+docker exec -i 7a06869b7a1a098c0cb98bb8a8e7b3557cc7d489a5395b538c75c2b8617c4094 git apply -
+docker exec 7a06869b7a1a098c0cb98bb8a8e7b3557cc7d489a5395b538c75c2b8617c4094 pytest -q -rA -p no:cacheprovider tests/test_duration_type.py
+docker kill 7a06869b7a1a098c0cb98bb8a8e7b3557cc7d489a5395b538c75c2b8617c4094
+C:\projects\innodata\.venv\Scripts\harbor.exe lint C:\projects\innodata\tasks\click-duration
+C:\projects\innodata\.venv\Scripts\harbor.exe run -p C:\projects\innodata\tasks\click-duration -a nop -k 1 -o C:\projects\innodata\out\pf_click-duration\nop-1 --no-delete -y
+C:\projects\innodata\.venv\Scripts\harbor.exe run -p C:\projects\innodata\tasks\click-duration -a nop -k 1 -o C:\projects\innodata\out\pf_click-duration\nop-2 --no-delete -y
+C:\projects\innodata\.venv\Scripts\harbor.exe run -p C:\projects\innodata\tasks\click-duration -a oracle -k 1 -o C:\projects\innodata\out\pf_click-duration\oracle-1 --no-delete -y
+C:\projects\innodata\.venv\Scripts\harbor.exe run -p C:\projects\innodata\tasks\click-duration -a oracle -k 1 -o C:\projects\innodata\out\pf_click-duration\oracle-2 --no-delete -y
+docker build -t patchforge-click-duration-tests -f C:\projects\innodata\tasks\click-duration\tests\Dockerfile C:\projects\innodata\tasks\click-duration\tests
+docker image inspect --format {{.Id}} patchforge-click-duration-tests
+docker run --rm --network none -v C:\projects\innodata\evidence\click-duration\offline-replay\nop:/logs/verifier patchforge-click-duration-tests bash /tests/test.sh
+docker run --rm --network none -v C:\projects\innodata\evidence\click-duration\offline-replay\nop:/logs/verifier patchforge-click-duration-tests bash /tests/test.sh
+docker run --rm --network none -v C:\projects\innodata\evidence\click-duration\offline-replay\oracle:/logs/verifier -v C:\projects\innodata\tasks\click-duration\solution:/solution:ro patchforge-click-duration-tests sh -c cd /work && git apply /solution/solution.patch && bash /tests/test.sh
+docker run --rm --network none -v C:\projects\innodata\evidence\click-duration\offline-replay\oracle:/logs/verifier -v C:\projects\innodata\tasks\click-duration\solution:/solution:ro patchforge-click-duration-tests sh -c cd /work && git apply /solution/solution.patch && bash /tests/test.sh
+docker run --rm -i --network none patchforge-click-duration-tests python3 -
+docker run --rm -i patchforge-click-duration-tests python3 -
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker run --rm -i --network none patchforge-click-duration-agent python3 -c import json, subprocess, sys
+from pathlib import Path
+
+payload = json.loads(sys.stdin.read())
+subprocess.run(["git", "-C", "/work", "apply", "-"], input=payload["patch"], text=True, check=True)
+
+for name, text in payload["tests"].items():
+    Path(f"/work/tests/{name}").write_text(text, encoding="utf-8")
+
+target = Path("/work") / payload["file"]
+content = target.read_text(encoding="utf-8")
+occ = content.count(payload["old"])
+if occ != 1:
+    print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+    sys.exit(0)
+
+target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
+rel_tests = [f"tests/{n}" for n in payload["tests"]]
+res = subprocess.run(
+    ["pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests],
+    cwd="/work",
+    capture_output=True,
+    text=True,
+)
+failing = []
+for line in res.stdout.splitlines():
+    if line.startswith(("FAILED ", "ERROR ")):
+        failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+
+docker build -t patchforge-click-duration-agent -f C:\Users\Asus\AppData\Local\Temp\pf-click-duration-d7htdzy5\click-duration\environment\Dockerfile C:\Users\Asus\AppData\Local\Temp\pf-click-duration-d7htdzy5\click-duration\environment
+docker image inspect --format {{.Id}} patchforge-click-duration-agent
+docker run --rm -i --network none patchforge-click-duration-agent git apply --check -
+docker run --rm --network none patchforge-click-duration-agent pytest -q -rA -p no:cacheprovider
+docker run -d --rm --network none patchforge-click-duration-agent sleep 120
+docker exec -i 342413438a861fea8e94cb19b173b370518521643a24d2d91adcc66e0617a243 sh -c cat > /work/tests/test_duration_type.py
+docker exec 342413438a861fea8e94cb19b173b370518521643a24d2d91adcc66e0617a243 pytest -q -rA -p no:cacheprovider tests/test_duration_type.py
+docker kill 342413438a861fea8e94cb19b173b370518521643a24d2d91adcc66e0617a243
+docker run -d --rm --network none patchforge-click-duration-agent sleep 120
+docker exec -i f0b21000d1c7c62b00c76cfbd9293943e2822fe4aa3fac67d834d43670cdad17 sh -c cat > /work/tests/test_duration_type.py
+docker exec -i f0b21000d1c7c62b00c76cfbd9293943e2822fe4aa3fac67d834d43670cdad17 git apply -
+docker exec f0b21000d1c7c62b00c76cfbd9293943e2822fe4aa3fac67d834d43670cdad17 pytest -q -rA -p no:cacheprovider tests/test_duration_type.py
+docker kill f0b21000d1c7c62b00c76cfbd9293943e2822fe4aa3fac67d834d43670cdad17

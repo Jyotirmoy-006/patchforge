@@ -1,0 +1,7 @@
+[
+  "tests/test_duration_type.py::test_duration_cli_option",
+  "tests/test_duration_type.py::test_duration_combined",
+  "tests/test_duration_type.py::test_duration_invalid_rejected",
+  "tests/test_duration_type.py::test_duration_minutes",
+  "tests/test_duration_type.py::test_duration_seconds"
+]

@@ -1,0 +1,9 @@
+docker build -t patchforge-n2-passes-at-base-agent -f C:\Users\Asus\AppData\Local\Temp\pf-n2-passes-at-base-axm8li7o\n2-passes-at-base\environment\Dockerfile C:\Users\Asus\AppData\Local\Temp\pf-n2-passes-at-base-axm8li7o\n2-passes-at-base\environment
+docker image inspect --format {{.Id}} patchforge-n2-passes-at-base-agent
+docker run --rm -i --network none patchforge-n2-passes-at-base-agent git apply --check -
+docker run --rm --network none patchforge-n2-passes-at-base-agent pytest -q -rA -p no:cacheprovider
+docker run --rm --network none patchforge-n2-passes-at-base-agent pytest -q -rA -p no:cacheprovider
+docker run -d --rm --network none patchforge-n2-passes-at-base-agent sleep 120
+docker exec -i 8b15f6911ccf58e66e812ecbbb88890d281e2af2ffcc9cb937c8cf96d3699057 sh -c cat > /work/tests/test_duration_type.py
+docker exec 8b15f6911ccf58e66e812ecbbb88890d281e2af2ffcc9cb937c8cf96d3699057 pytest -q -rA -p no:cacheprovider tests/test_duration_type.py
+docker kill 8b15f6911ccf58e66e812ecbbb88890d281e2af2ffcc9cb937c8cf96d3699057
