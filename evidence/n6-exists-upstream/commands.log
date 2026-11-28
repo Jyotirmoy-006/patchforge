@@ -1,0 +1,12 @@
+git -C C:\projects\innodata\cache\upstream-click fetch --tags --force origin +refs/heads/*:refs/heads/*
+git -C C:\projects\innodata\cache\upstream-click symbolic-ref --short HEAD
+git -C C:\projects\innodata\cache\upstream-click rev-parse main
+git -C C:\projects\innodata\cache\upstream-click show -s --format=%ci main
+git -C C:\projects\innodata\cache\upstream-click tag --sort=-creatordate
+git -C C:\projects\innodata\cache\upstream-click grep -w -n _outside_click_stacklevel main -- src
+git -C C:\projects\innodata\cache\upstream-click grep -w -n _outside_click_stacklevel main -- docs CHANGES.rst
+git -C C:\projects\innodata\cache\upstream-click grep -w -n _outside_click_stacklevel 8.5.1 -- src
+git -C C:\projects\innodata\cache\upstream-click grep -w -n _outside_click_stacklevel 8.5.1 -- docs CHANGES.rst
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=click
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=duration
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=parameter

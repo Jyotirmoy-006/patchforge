@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 import tempfile
+import time
 from pathlib import Path
 
+from patchforge.audit import run_instruction_audit
 from patchforge.baseline import build_image, derive_fail_to_pass, ensure_baseline
 from patchforge.gate import (
     GateError,
@@ -21,8 +24,9 @@ from patchforge.harbor_runner import run_harbor_lint, run_harbor_trial
 from patchforge.mutation import run_all_mutants
 from patchforge.offline import build_verifier_image, run_network_control, run_offline_replay
 from patchforge.render import render_task
-from patchforge.report import write_validation_bundle
+from patchforge.report import format_mutation_summary, write_validation_bundle
 from patchforge.spec import SpecError, TaskSpec, load_spec
+from patchforge.upstream import check_upstream
 
 
 def _make_cmd_logger(log_path: Path):
@@ -35,25 +39,38 @@ def _make_cmd_logger(log_path: Path):
     return _log
 
 
+def _write_json(path: Path, data: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(data, indent=2) + "\n").encode("utf-8"))
+
+
 def run_package(
     spec: TaskSpec,
     repo_dir: Path,
     *,
     root_dir: Path,
     tasks_root: Path | None = None,
+    skip_upstream: bool = False,
 ) -> tuple[Path, str, str]:
     """Execute P1-P5 and return (task_dir, agent_image, agent_image_id)."""
+    t_pkg_start = time.monotonic()
     evidence_dir = root_dir / "evidence" / spec.id
     log_cmd = _make_cmd_logger(evidence_dir / "commands.log")
 
-    # P1: clone check
+    # P1 & P2: gates before writing anything under tasks/
+    t_gates_start = time.monotonic()
     check_clone(repo_dir, spec.repo.base_commit)
 
-    # P2: static gates before writing anything under tasks/
     patch_text = spec.solution_patch_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     check_patch_paths(patch_text)
     check_new_tests_absent(repo_dir, spec.repo.base_commit, [tp.name for tp in spec.test_paths])
     check_public_names_unused(repo_dir, spec.repo.base_commit, spec.public_names)
+
+    upstream_info = check_upstream(spec, root_dir / "cache", log_cmd, skip=skip_upstream)
+    _write_json(evidence_dir / "upstream.json", upstream_info)
+
+    audit_info = run_instruction_audit(spec, patch_text)
+    _write_json(evidence_dir / "audit.json", audit_info)
 
     templates_dir = root_dir / "templates" / "click-task"
     agent_tag = f"patchforge-{spec.id}-agent"
@@ -68,8 +85,12 @@ def run_package(
             log_cmd,
         )
         check_patch_applies(agent_tag, patch_text, log_cmd)
+        gates_sec = round(time.monotonic() - t_gates_start, 3)
+
+        t_base_start = time.monotonic()
         ensure_baseline(spec, agent_tag, root_dir / "cache", stage_dir, log_cmd)
         derive_fail_to_pass(spec, agent_tag, stage_dir, log_cmd)
+        baseline_sec = round(time.monotonic() - t_base_start, 3)
 
         dest_root = tasks_root if tasks_root is not None else (root_dir / "tasks")
         task_dir = dest_root / spec.id
@@ -78,7 +99,12 @@ def run_package(
         task_dir.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(stage_dir, task_dir)
 
-    print(f"PACKAGED: {task_dir} (agent={agent_tag})")
+    package_sec = round(time.monotonic() - t_pkg_start, 3)
+    _write_json(
+        evidence_dir / "package_timings.json",
+        {"gates_sec": gates_sec, "baseline_sec": baseline_sec, "package_sec": package_sec},
+    )
+    print(f"PACKAGED: {task_dir} (agent={agent_tag}, package={package_sec}s)")
     return task_dir, agent_tag, agent_img_id
 
 
@@ -90,6 +116,7 @@ def run_validate(
     agent_image_id: str | None = None,
 ) -> tuple[str, list[str]]:
     """Execute V1-V5 and return (status, reasons)."""
+    t_val_start = time.monotonic()
     task_dir = root_dir / "tasks" / spec.id
     if not task_dir.is_dir():
         raise FileNotFoundError(f"Packaged task not found: {task_dir}")
@@ -107,29 +134,58 @@ def run_validate(
         )
 
     # V1: harbor lint
+    t0 = time.monotonic()
     lint_exit, lint_output = run_harbor_lint(task_dir, log_cmd)
+    lint_sec = round(time.monotonic() - t0, 3)
 
     # V2: harbor nop x2, oracle x2
     jobs_root = root_dir / "out" / f"pf_{spec.id}"
     harbor_dir = evidence_dir / "harbor"
-    harbor_runs = [
-        run_harbor_trial(task_dir, "nop", "nop-1", jobs_root, harbor_dir, log_cmd),
-        run_harbor_trial(task_dir, "nop", "nop-2", jobs_root, harbor_dir, log_cmd),
-        run_harbor_trial(task_dir, "oracle", "oracle-1", jobs_root, harbor_dir, log_cmd),
-        run_harbor_trial(task_dir, "oracle", "oracle-2", jobs_root, harbor_dir, log_cmd),
-    ]
+    harbor_runs: list[dict[str, object]] = []
+    for agent, label in [("nop", "nop-1"), ("nop", "nop-2"), ("oracle", "oracle-1"), ("oracle", "oracle-2")]:
+        t_h = time.monotonic()
+        r = run_harbor_trial(task_dir, agent, label, jobs_root, harbor_dir, log_cmd)
+        r["duration_sec"] = round(time.monotonic() - t_h, 3)
+        harbor_runs.append(r)
 
     # V3: offline replay + network control
     verifier_image, verifier_image_id = build_verifier_image(task_dir, spec.id, log_cmd)
     replay_dir = evidence_dir / "offline-replay"
-    replay_nop_1 = run_offline_replay(task_dir, verifier_image, "nop", replay_dir, log_cmd)
-    replay_nop_2 = run_offline_replay(task_dir, verifier_image, "nop", replay_dir, log_cmd)
-    replay_oracle_1 = run_offline_replay(task_dir, verifier_image, "oracle", replay_dir, log_cmd)
-    replay_oracle_2 = run_offline_replay(task_dir, verifier_image, "oracle", replay_dir, log_cmd)
+
+    def _timed_replay(mode: str) -> dict[str, object]:
+        t_r = time.monotonic()
+        rep = run_offline_replay(task_dir, verifier_image, mode, replay_dir, log_cmd)
+        rep["duration_sec"] = round(time.monotonic() - t_r, 3)
+        return rep
+
+    replay_nop_1 = _timed_replay("nop")
+    replay_nop_2 = _timed_replay("nop")
+    replay_oracle_1 = _timed_replay("oracle")
+    replay_oracle_2 = _timed_replay("oracle")
     network_control = run_network_control(verifier_image, log_cmd)
 
-    # V4: mutants
+    # V4: mutants (auto + targeted)
     mutants = run_all_mutants(spec, agent_image, log_cmd)
+
+    validate_sec = round(time.monotonic() - t_val_start, 3)
+    pkg_timings_path = evidence_dir / "package_timings.json"
+    pkg_sec = 0.0
+    if pkg_timings_path.is_file():
+        pkg_sec = float(json.loads(pkg_timings_path.read_text(encoding="utf-8")).get("package_sec", 0.0))
+
+    timings: dict[str, object] = {
+        "lint_sec": lint_sec,
+        "harbor_runs_sec": {str(r["run"]): r["duration_sec"] for r in harbor_runs},
+        "offline_replays_sec": {
+            "nop_1": replay_nop_1["duration_sec"],
+            "nop_2": replay_nop_2["duration_sec"],
+            "oracle_1": replay_oracle_1["duration_sec"],
+            "oracle_2": replay_oracle_2["duration_sec"],
+        },
+        "mutation_sec": mutants["timings"],
+        "validate_sec": validate_sec,
+        "total_sec": round(pkg_sec + validate_sec, 3),
+    }
 
     # V5: report & policy
     status, reasons = write_validation_bundle(
@@ -148,7 +204,9 @@ def run_validate(
         replay_oracle_2=replay_oracle_2,
         network_control=network_control,
         mutants=mutants,
+        timings=timings,
     )
+    print(format_mutation_summary(mutants))
     print(f"VALIDATION STATUS: {status}")
     if reasons:
         for r in reasons:
@@ -164,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pkg.add_argument("spec", type=Path)
     p_pkg.add_argument("--repo", type=Path, required=True)
     p_pkg.add_argument("--out-dir", type=Path, default=None, help="Override tasks/ root directory")
+    p_pkg.add_argument("--skip-upstream", action="store_true", help="Skip upstream existence gate")
 
     p_val = sub.add_parser("validate", help="Validate an already-packaged Harbor task")
     p_val.add_argument("spec", type=Path)
@@ -171,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run = sub.add_parser("run", help="Package and validate a Harbor task")
     p_run.add_argument("spec", type=Path)
     p_run.add_argument("--repo", type=Path, required=True)
+    p_run.add_argument("--skip-upstream", action="store_true", help="Skip upstream existence gate")
 
     args = parser.parse_args(argv)
     root_dir = Path.cwd()
@@ -178,13 +238,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         spec = load_spec(args.spec)
         if args.command == "package":
-            run_package(spec, args.repo, root_dir=root_dir, tasks_root=args.out_dir)
+            run_package(spec, args.repo, root_dir=root_dir, tasks_root=args.out_dir, skip_upstream=args.skip_upstream)
             return 0
         if args.command == "validate":
             status, _ = run_validate(spec, root_dir=root_dir)
             return 0 if status == "ACCEPTED" else 1
         if args.command == "run":
-            _, agent_img, agent_id = run_package(spec, args.repo, root_dir=root_dir)
+            _, agent_img, agent_id = run_package(spec, args.repo, root_dir=root_dir, skip_upstream=args.skip_upstream)
             status, _ = run_validate(
                 spec, root_dir=root_dir, agent_image=agent_img, agent_image_id=agent_id
             )

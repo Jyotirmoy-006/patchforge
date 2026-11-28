@@ -1,0 +1,15 @@
+git -C C:\projects\innodata\cache\upstream-click fetch --tags --force origin +refs/heads/*:refs/heads/*
+git -C C:\projects\innodata\cache\upstream-click symbolic-ref --short HEAD
+git -C C:\projects\innodata\cache\upstream-click rev-parse main
+git -C C:\projects\innodata\cache\upstream-click show -s --format=%ci main
+git -C C:\projects\innodata\cache\upstream-click tag --sort=-creatordate
+git -C C:\projects\innodata\cache\upstream-click grep -w -n DURATION main -- src
+git -C C:\projects\innodata\cache\upstream-click grep -w -n DURATION main -- docs CHANGES.rst
+git -C C:\projects\innodata\cache\upstream-click grep -w -n DURATION 8.5.1 -- src
+git -C C:\projects\innodata\cache\upstream-click grep -w -n DURATION 8.5.1 -- docs CHANGES.rst
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=click
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=duration
+git -C C:\projects\innodata\cache\upstream-click log -n 300 main --oneline -i --grep=parameter
+docker build -t patchforge-n5-bad-patch-agent -f C:\Users\Asus\AppData\Local\Temp\pf-n5-bad-patch-3cdz8_br\n5-bad-patch\environment\Dockerfile C:\Users\Asus\AppData\Local\Temp\pf-n5-bad-patch-3cdz8_br\n5-bad-patch\environment
+docker image inspect --format {{.Id}} patchforge-n5-bad-patch-agent
+docker run --rm -i --network none patchforge-n5-bad-patch-agent git apply --check -

@@ -21,7 +21,7 @@ _TOP_REQUIRED = {
     "public_names",
     "mutants",
 }
-_TOP_OPTIONAL = {"name", "keywords"}
+_TOP_OPTIONAL = {"name", "keywords", "equivalent_mutants"}
 _REPO_REQUIRED = {"url", "base_commit", "tag", "license", "license_file"}
 _IMAGE_REQUIRED = {"python_digest"}
 _VERSIONS_REQUIRED = {"pytest"}
@@ -64,6 +64,7 @@ class TaskSpec:
     test_paths: list[Path]
     public_names: list[str]
     mutants: list[MutantSpec]
+    equivalent_mutants: dict[str, str]
     spec_path: Path
     spec_sha256: str
 
@@ -178,6 +179,17 @@ def load_spec(spec_path: Path) -> TaskSpec:
             )
         )
 
+    equiv_raw = data.get("equivalent_mutants", {})
+    if not isinstance(equiv_raw, dict):
+        raise SpecError("spec.equivalent_mutants: must be an object mapping mutant_id -> justification")
+    equivalent_mutants: dict[str, str] = {}
+    for k, v in equiv_raw.items():
+        if not isinstance(k, str) or not k:
+            raise SpecError("spec.equivalent_mutants: keys must be non-empty strings")
+        if not isinstance(v, str) or not v.strip():
+            raise SpecError(f"spec.equivalent_mutants[{k!r}]: justification must be a non-empty string")
+        equivalent_mutants[k] = v
+
     return TaskSpec(
         id=task_id,
         name=name,
@@ -192,6 +204,7 @@ def load_spec(spec_path: Path) -> TaskSpec:
         test_paths=test_paths,
         public_names=public_names,
         mutants=mutants,
+        equivalent_mutants=equivalent_mutants,
         spec_path=resolved,
         spec_sha256=spec_sha256,
     )

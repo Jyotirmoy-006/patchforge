@@ -1,0 +1,38 @@
+{
+  "skipped": false,
+  "manual_intervention": null,
+  "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "upstream_date": "2026-11-16 09:03:40 -0800",
+  "default_branch": "main",
+  "newest_tag": "8.5.1",
+  "checked_refs": [
+    "main",
+    "8.5.1"
+  ],
+  "hit_counts": {
+    "main": {
+      "DurationParamType": {
+        "src": 0,
+        "docs": 0
+      },
+      "DURATION": {
+        "src": 0,
+        "docs": 0
+      }
+    },
+    "8.5.1": {
+      "DurationParamType": {
+        "src": 0,
+        "docs": 0
+      },
+      "DURATION": {
+        "src": 0,
+        "docs": 0
+      }
+    }
+  },
+  "warnings": [
+    "WARNING upstream log --grep=click (206 matches): 2e2fcd5 Document Click UI scope and direction (#3898)",
+    "WARNING upstream log --grep=parameter (122 matches): 8d0cd41 The parameter receives an open file object, not a path (#3918)"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "id": "n5-bad-patch",
+  "name": "patchforge/n5-bad-patch",
+  "title": "Add DURATION parameter type to click",
+  "category": "feature",
+  "keywords": [
+    "click",
+    "cli",
+    "python"
+  ],
+  "repo": {
+    "url": "https://github.com/pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "tag": "8.5.1",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE.txt"
+  },
+  "image": {
+    "python_digest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+  },
+  "versions": {
+    "pytest": "9.2.0"
+  },
+  "instruction": "instruction.md",
+  "solution_patch": "solution.patch",
+  "tests": [
+    "test_duration_type.py"
+  ],
+  "public_names": [
+    "DURATION"
+  ],
+  "mutants": [
+    {
+      "id": "m1_minutes_x30",
+      "file": "src/click/types.py",
+      "old": "            total += int(minutes) * 60",
+      "new": "            total += int(minutes) * 30"
+    },
+    {
+      "id": "m2_hours_x360",
+      "file": "src/click/types.py",
+      "old": "            total += int(hours) * 3600",
+      "new": "            total += int(hours) * 360"
+    },
+    {
+      "id": "m3_seconds_plus1",
+      "file": "src/click/types.py",
+      "old": "            total += int(seconds)",
+      "new": "            total += int(seconds) + 1"
+    },
+    {
+      "id": "m4_ignorecase",
+      "file": "src/click/types.py",
+      "old": "    _PATTERN = re.compile(r\"^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\", re.ASCII)",
+      "new": "    _PATTERN = re.compile(r\"^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\", re.ASCII | re.IGNORECASE)"
+    },
+    {
+      "id": "m5_allow_spaces",
+      "file": "src/click/types.py",
+      "old": "    _PATTERN = re.compile(r\"^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\", re.ASCII)",
+      "new": "    _PATTERN = re.compile(r\"^\\s*(?:(\\d+)h)?\\s*(?:(\\d+)m)?\\s*(?:(\\d+)s)?\\s*$\", re.ASCII)"
+    },
+    {
+      "id": "m6_allow_empty",
+      "file": "src/click/types.py",
+      "old": "        if not isinstance(value, str) or not value:",
+      "new": "        if not isinstance(value, str):"
+    },
+    {
+      "id": "m7_accept_bool",
+      "file": "src/click/types.py",
+      "old": "        if isinstance(value, int) and not isinstance(value, bool):",
+      "new": "        if isinstance(value, int):"
+    },
+    {
+      "id": "m8_return_float",
+      "file": "src/click/types.py",
+      "old": "        return total",
+      "new": "        return float(total)"
+    },
+    {
+      "id": "m9_allow_any_order",
+      "file": "src/click/types.py",
+      "old": "        match = self._PATTERN.fullmatch(value)\n        if match is None:\n            self.fail(\n                _(\"{value!r} is not a valid duration.\").format(value=value),\n                param,\n                ctx,\n            )\n\n        hours, minutes, seconds = match.groups()\n        total = 0\n        if hours is not None:\n            total += int(hours) * 3600\n        if minutes is not None:\n            total += int(minutes) * 60\n        if seconds is not None:\n            total += int(seconds)\n        return total",
+      "new": "        tokens = re.findall(r\"(\\d+)([hms])\", value, re.ASCII)\n        if not tokens or \"\".join(f\"{n}{u}\" for n, u in tokens) != value:\n            self.fail(\n                _(\"{value!r} is not a valid duration.\").format(value=value),\n                param,\n                ctx,\n            )\n\n        mult = {\"h\": 3600, \"m\": 60, \"s\": 1}\n        seen: set[str] = set()\n        total = 0\n        for num, unit in tokens:\n            if unit in seen:\n                self.fail(\n                    _(\"{value!r} is not a valid duration.\").format(value=value),\n                    param,\n                    ctx,\n                )\n            seen.add(unit)\n            total += int(num) * mult[unit]\n        return total"
+    },
+    {
+      "id": "m10_allow_repeats",
+      "file": "src/click/types.py",
+      "old": "    _PATTERN = re.compile(r\"^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$\", re.ASCII)",
+      "new": "    _PATTERN = re.compile(r\"^(?:(\\d+)h)*(?:(\\d+)m)*(?:(\\d+)s)*$\", re.ASCII)"
+    },
+    {
+      "id": "m11_wrong_name",
+      "file": "src/click/types.py",
+      "old": "    name = \"duration\"",
+      "new": "    name = \"time\""
+    },
+    {
+      "id": "m12_no_export",
+      "file": "src/click/__init__.py",
+      "old": "from .types import DURATION as DURATION\n",
+      "new": ""
+    }
+  ]
+}
