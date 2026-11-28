@@ -1,0 +1,1025 @@
+{
+  "task_id": "click-duration-v3",
+  "task_name": "patchforge/click-spike-duration-v3",
+  "public_names": [
+    "DURATION"
+  ],
+  "new_symbols": [
+    "DurationParamType",
+    "DURATION"
+  ],
+  "spec_sha256": "678ec6afc945d46f27f41bac29afe06dfee65410b0785e35b06ba6790a25c4be",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "harbor_version": "0.25.0",
+  "docker_version": "Docker version 29.9.3, build 5457199",
+  "pipeline": {
+    "git_commit": "7c57e272ca3128fcd98644e3c6adc8766268fa09",
+    "dirty": true,
+    "python_version": "3.12.10",
+    "patchforge_sha256": {
+      "__init__.py": "c5f4d9647abe46ea7358af61856a989511b6ec6ab04cf5e963accb4e0d71dca3",
+      "__main__.py": "f126927a9f57110bde9ce887c7845c7bcd529be253cd5ca29bb69914ca6c15cf",
+      "audit.py": "ba9f6b497e8f15cd9bfadef3e2c729d2898cb57e982a0442c7f2d3316272bee0",
+      "automut.py": "eec0853f0a9b2e73b1ad2b5fc048324921e65075ec6c1abfbdb3bbc7da928b17",
+      "baseline.py": "db6ce20f7b1ba94a6fd27467e2093d65621c3015133fa3865fde77aa58da8285",
+      "gate.py": "8470abe9737b2fedecd536bf4ba54876306d57c2896d6dbdca10312b00e2a676",
+      "harbor_runner.py": "45fe9696b6fc4666079732edae28a808fec58b598b57da54a63dcea02f4c9e6a",
+      "mutation.py": "eee3a20ad0f6bfdc451d506821e36aa75a41288a6dcd2b4bed76b17a853da8f3",
+      "offline.py": "38f30b1dbd2c728c8b03a9484b8f775b109809df30f764b82ba54e6209cbe169",
+      "render.py": "2f999feaa40a113e46ed6394f9f86787238b5ef321989d689e1c35bfd0db763e",
+      "report.py": "36d15c302e8778e6893660e6e4b65675c7189093ccd830e97c73ae0d50eb37a1",
+      "spec.py": "956de188d507f40faf43485171c601a9f19afa0849d0dfd73d1cc09442bf83c2",
+      "upstream.py": "ca04be5bf5df5172c0e5c3b0dd70405e5a50cfe241669e408ac953837af3f0c4"
+    },
+    "templates_sha256": {
+      "click-task/environment/Dockerfile": "02894c7be89312bbedd18f1d065861d461987c54c5cec78bf075eee4d02e333e",
+      "click-task/solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+      "click-task/task.toml": "00a5675746c46fa5fdbd223124456d38db1f418921950df5a77a6f2b0e5745d9",
+      "click-task/tests/Dockerfile": "e7326b74bd191e8ace710317606ed8c18577444e5b12e4cd4ec67e679150e0c7",
+      "click-task/tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+      "click-task/tests/test.sh": "f86352e1fd31dbbe117a45363be87a7b2cbf813d0a746ddfa8c75c4199e73ae1"
+    }
+  },
+  "task_tree_sha256": {
+    "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+    "instruction.md": "788dcc3d7d7b20a23ebb82f5dc7e732e9f790b49633da0d438843ffe4df1c417",
+    "solution/solution.patch": "dd91a88c98fd3f529456a28ed52db3bf4b717aaea05c8184ba498d9e40d95491",
+    "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+    "task.toml": "56f0d7ff0ff9ca8143a9c16d551e349bc67f0f43b3e16b6271ac1909b2b11299",
+    "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+    "tests/fail_to_pass.json": "cc79afc77014c94a29fe66b108c0a3b99a2048407b152e8fadd02c5b134ce2a9",
+    "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+    "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+    "tests/test.sh": "0a0f38a9125eb849afdcb48754394c5751395bdc3c3aec0fb0c7210d04d095c3",
+    "tests/test_duration_type.py": "f6af30e2b2eb9729b50f6ec4d90b42bbcf2361e4595cd1dba45d88e9cee6a4e7"
+  },
+  "images": {
+    "agent": {
+      "tag": "patchforge-click-duration-v3-agent",
+      "id": "sha256:bee3aad8a7241673ab49b483df0ec046a338bd1562d0e301aea7ed1f83d4d102"
+    },
+    "verifier": {
+      "tag": "patchforge-click-duration-v3-tests",
+      "id": "sha256:0c226e03210de938c93fdd2b06309e17b51639160a6c6ed72aab2dc3c81ff3c3"
+    }
+  },
+  "upstream": {
+    "skipped": false,
+    "manual_intervention": null,
+    "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "upstream_date": "2026-11-16 09:03:40 -0800",
+    "default_branch": "main",
+    "newest_tag": "8.5.1",
+    "checked_refs": [
+      "main",
+      "8.5.1"
+    ],
+    "checked_names": [
+      "DURATION",
+      "DurationParamType"
+    ],
+    "derived_terms": [
+      "duration"
+    ],
+    "hit_counts": {
+      "main": {
+        "DURATION": {
+          "src": 0,
+          "docs": 0
+        },
+        "DurationParamType": {
+          "src": 0,
+          "docs": 0
+        }
+      },
+      "8.5.1": {
+        "DURATION": {
+          "src": 0,
+          "docs": 0
+        },
+        "DurationParamType": {
+          "src": 0,
+          "docs": 0
+        }
+      }
+    },
+    "warnings": []
+  },
+  "instruction_audit": {
+    "passed": true,
+    "found": [
+      "DURATION"
+    ],
+    "missing": [],
+    "violations": [],
+    "test_file_checks": {
+      "test_duration_type.py": true
+    }
+  },
+  "lint": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "harbor_runs": [
+    {
+      "run": "nop-1",
+      "agent": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 51.469
+    },
+    {
+      "run": "nop-2",
+      "agent": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 46.109
+    },
+    {
+      "run": "oracle-1",
+      "agent": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 46.61
+    },
+    {
+      "run": "oracle-2",
+      "agent": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 47.078
+    }
+  ],
+  "offline_replay": {
+    "nop_1": {
+      "mode": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 12.563
+    },
+    "nop_2": {
+      "mode": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 11.687
+    },
+    "oracle_1": {
+      "mode": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 12.156
+    },
+    "oracle_2": {
+      "mode": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 11.813
+    }
+  },
+  "network_control": {
+    "offline_blocked": true,
+    "offline_output": "1.1.1.1:443 -> OSError: [Errno 101] Network is unreachable\npypi.org:443 -> gaierror: [Errno -3] Temporary failure in name resolution",
+    "public_succeeded": true,
+    "public_output": "1.1.1.1:443 -> OK\npypi.org:443 -> OK (24 addr)",
+    "behaved": true
+  },
+  "mutants": {
+    "auto": [
+      {
+        "id": "auto_001_str_const_types_L913_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds"
+        ],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 913,
+        "col": 11,
+        "old_text": "\"duration\"",
+        "new_text": "\"x\" + \"duration\"",
+        "equivalent": false
+      },
+      {
+        "id": "auto_002_regex_flag_drop_types_L914_C66",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "auto",
+        "operator": "regex_flag_drop",
+        "file": "src/click/types.py",
+        "line": 914,
+        "col": 66,
+        "old_text": ", re.ASCII",
+        "new_text": "",
+        "equivalent": false
+      },
+      {
+        "id": "auto_003_cond_negate_types_L919_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 919,
+        "col": 11,
+        "old_text": "isinstance(value, int) and not isinstance(value, bool)",
+        "new_text": "not (isinstance(value, int) and not isinstance(value, bool))",
+        "equivalent": false
+      },
+      {
+        "id": "auto_004_and_or_types_L919_C34",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "and_or",
+        "file": "src/click/types.py",
+        "line": 919,
+        "col": 34,
+        "old_text": "and",
+        "new_text": "or",
+        "equivalent": false
+      },
+      {
+        "id": "auto_005_not_remove_types_L919_C38",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "auto",
+        "operator": "not_remove",
+        "file": "src/click/types.py",
+        "line": 919,
+        "col": 38,
+        "old_text": "not ",
+        "new_text": "",
+        "equivalent": false
+      },
+      {
+        "id": "auto_006_ret_none_types_L920_C19",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds"
+        ],
+        "kind": "auto",
+        "operator": "ret_none",
+        "file": "src/click/types.py",
+        "line": 920,
+        "col": 19,
+        "old_text": "value",
+        "new_text": "None",
+        "equivalent": false
+      },
+      {
+        "id": "auto_007_cond_negate_types_L922_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 922,
+        "col": 11,
+        "old_text": "not isinstance(value, str) or not value",
+        "new_text": "not (not isinstance(value, str) or not value)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_008_not_remove_types_L922_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "not_remove",
+        "file": "src/click/types.py",
+        "line": 922,
+        "col": 11,
+        "old_text": "not ",
+        "new_text": "",
+        "equivalent": false
+      },
+      {
+        "id": "auto_009_and_or_types_L922_C38",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "auto",
+        "operator": "and_or",
+        "file": "src/click/types.py",
+        "line": 922,
+        "col": 38,
+        "old_text": "or",
+        "new_text": "and",
+        "equivalent": false
+      },
+      {
+        "id": "auto_010_not_remove_types_L922_C41",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "not_remove",
+        "file": "src/click/types.py",
+        "line": 922,
+        "col": 41,
+        "old_text": "not ",
+        "new_text": "",
+        "equivalent": false
+      },
+      {
+        "id": "auto_011_str_const_types_L924_C18",
+        "applied": true,
+        "killed": false,
+        "killed_by": "none",
+        "failing_ids": [],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 924,
+        "col": 18,
+        "old_text": "\"{value!r} is not a valid duration.\"",
+        "new_text": "\"x\" + \"{value!r} is not a valid duration.\"",
+        "equivalent": true
+      },
+      {
+        "id": "auto_012_cond_negate_types_L930_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 930,
+        "col": 11,
+        "old_text": "match is None",
+        "new_text": "not (match is None)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_013_cmp_flip_types_L930_C17",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cmp_flip",
+        "file": "src/click/types.py",
+        "line": 930,
+        "col": 17,
+        "old_text": "is",
+        "new_text": "is not",
+        "equivalent": false
+      },
+      {
+        "id": "auto_014_str_const_types_L932_C18",
+        "applied": true,
+        "killed": false,
+        "killed_by": "none",
+        "failing_ids": [],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 932,
+        "col": 18,
+        "old_text": "\"{value!r} is not a valid duration.\"",
+        "new_text": "\"x\" + \"{value!r} is not a valid duration.\"",
+        "equivalent": true
+      },
+      {
+        "id": "auto_015_num_dec_types_L938_C16",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_dec",
+        "file": "src/click/types.py",
+        "line": 938,
+        "col": 16,
+        "old_text": "0",
+        "new_text": "-1",
+        "equivalent": false
+      },
+      {
+        "id": "auto_016_num_inc_types_L938_C16",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_inc",
+        "file": "src/click/types.py",
+        "line": 938,
+        "col": 16,
+        "old_text": "0",
+        "new_text": "1",
+        "equivalent": false
+      },
+      {
+        "id": "auto_017_cond_negate_types_L939_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 939,
+        "col": 11,
+        "old_text": "hours is not None",
+        "new_text": "not (hours is not None)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_018_cmp_flip_types_L939_C17",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cmp_flip",
+        "file": "src/click/types.py",
+        "line": 939,
+        "col": 17,
+        "old_text": "is not",
+        "new_text": "is",
+        "equivalent": false
+      },
+      {
+        "id": "auto_019_num_dec_types_L940_C34",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_dec",
+        "file": "src/click/types.py",
+        "line": 940,
+        "col": 34,
+        "old_text": "3600",
+        "new_text": "3599",
+        "equivalent": false
+      },
+      {
+        "id": "auto_020_num_inc_types_L940_C34",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_inc",
+        "file": "src/click/types.py",
+        "line": 940,
+        "col": 34,
+        "old_text": "3600",
+        "new_text": "3601",
+        "equivalent": false
+      },
+      {
+        "id": "auto_021_cond_negate_types_L941_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 941,
+        "col": 11,
+        "old_text": "minutes is not None",
+        "new_text": "not (minutes is not None)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_022_cmp_flip_types_L941_C19",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cmp_flip",
+        "file": "src/click/types.py",
+        "line": 941,
+        "col": 19,
+        "old_text": "is not",
+        "new_text": "is",
+        "equivalent": false
+      },
+      {
+        "id": "auto_023_num_dec_types_L942_C36",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_dec",
+        "file": "src/click/types.py",
+        "line": 942,
+        "col": 36,
+        "old_text": "60",
+        "new_text": "59",
+        "equivalent": false
+      },
+      {
+        "id": "auto_024_num_inc_types_L942_C36",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "num_inc",
+        "file": "src/click/types.py",
+        "line": 942,
+        "col": 36,
+        "old_text": "60",
+        "new_text": "61",
+        "equivalent": false
+      },
+      {
+        "id": "auto_025_cond_negate_types_L943_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 943,
+        "col": 11,
+        "old_text": "seconds is not None",
+        "new_text": "not (seconds is not None)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_026_cmp_flip_types_L943_C19",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "cmp_flip",
+        "file": "src/click/types.py",
+        "line": 943,
+        "col": 19,
+        "old_text": "is not",
+        "new_text": "is",
+        "equivalent": false
+      },
+      {
+        "id": "auto_027_ret_none_types_L945_C15",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "auto",
+        "operator": "ret_none",
+        "file": "src/click/types.py",
+        "line": 945,
+        "col": 15,
+        "old_text": "total",
+        "new_text": "None",
+        "equivalent": false
+      },
+      {
+        "id": "auto_028_ret_none_types_L948_C15",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds"
+        ],
+        "kind": "auto",
+        "operator": "ret_none",
+        "file": "src/click/types.py",
+        "line": 948,
+        "col": 15,
+        "old_text": "\"DURATION\"",
+        "new_text": "None",
+        "equivalent": false
+      },
+      {
+        "id": "auto_029_str_const_types_L948_C15",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds"
+        ],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 948,
+        "col": 15,
+        "old_text": "\"DURATION\"",
+        "new_text": "\"x\" + \"DURATION\"",
+        "equivalent": false
+      }
+    ],
+    "targeted": [
+      {
+        "id": "m1_minutes_x30",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m2_hours_x360",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m3_seconds_plus1",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_combined"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m4_ignorecase",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m5_allow_spaces",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m6_allow_empty",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m7_accept_bool",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m8_return_float",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m9_allow_any_order",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m10_allow_repeats",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m11_wrong_name",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds"
+        ],
+        "kind": "targeted",
+        "file": "src/click/types.py",
+        "equivalent": false
+      },
+      {
+        "id": "m12_no_export",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_duration_type.py::test_duration_seconds",
+          "tests/test_duration_type.py::test_duration_minutes",
+          "tests/test_duration_type.py::test_duration_combined",
+          "tests/test_duration_type.py::test_duration_invalid_rejected",
+          "tests/test_duration_type.py::test_duration_cli_option"
+        ],
+        "kind": "targeted",
+        "file": "src/click/__init__.py",
+        "equivalent": false
+      }
+    ],
+    "auto_counts": {
+      "generated": 29,
+      "invalid": 0,
+      "valid": 29,
+      "cap": 60,
+      "k": 1,
+      "selected": 29,
+      "applied": 29,
+      "killed": 27,
+      "survived": 2,
+      "equivalent_survived": 2
+    },
+    "targeted_counts": {
+      "total": 12,
+      "applied": 12,
+      "killed": 12,
+      "survived": 0,
+      "equivalent_survived": 0
+    },
+    "killed_by_counts": {
+      "assertion": 39,
+      "collection_error": 0,
+      "timeout": 0,
+      "none": 2
+    },
+    "per_operator": {
+      "and_or": {
+        "generated": 2,
+        "invalid": 0,
+        "applied": 2,
+        "killed": 2,
+        "survived": 0
+      },
+      "cmp_flip": {
+        "generated": 4,
+        "invalid": 0,
+        "applied": 4,
+        "killed": 4,
+        "survived": 0
+      },
+      "cond_negate": {
+        "generated": 6,
+        "invalid": 0,
+        "applied": 6,
+        "killed": 6,
+        "survived": 0
+      },
+      "not_remove": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 3,
+        "survived": 0
+      },
+      "num_dec": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 3,
+        "survived": 0
+      },
+      "num_inc": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 3,
+        "survived": 0
+      },
+      "regex_flag_drop": {
+        "generated": 1,
+        "invalid": 0,
+        "applied": 1,
+        "killed": 1,
+        "survived": 0
+      },
+      "ret_none": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 3,
+        "survived": 0
+      },
+      "str_const": {
+        "generated": 4,
+        "invalid": 0,
+        "applied": 4,
+        "killed": 2,
+        "survived": 2
+      }
+    },
+    "timings": {
+      "auto_sec": 30.672,
+      "targeted_sec": 11.312
+    }
+  },
+  "equivalent_mutants": {
+    "auto_011_str_const_types_L924_C18": "The instruction does not specify the wording of the error message, so tests must not pin it; a correct solution may word it differently.",
+    "auto_014_str_const_types_L932_C18": "The instruction does not specify the wording of the error message, so tests must not pin it; a correct solution may word it differently."
+  },
+  "equivalent_exceptions_count": 2,
+  "equivalent_cap": 4,
+  "equivalent_warnings": [],
+  "timings_sec": {
+    "gates_sec": 6.5,
+    "baseline_sec": 16.86,
+    "package_sec": 23.391,
+    "lint_sec": 2.125,
+    "harbor_runs_sec": {
+      "nop-1": 51.469,
+      "nop-2": 46.109,
+      "oracle-1": 46.61,
+      "oracle-2": 47.078
+    },
+    "offline_replays_sec": {
+      "nop_1": 12.563,
+      "nop_2": 11.687,
+      "oracle_1": 12.156,
+      "oracle_2": 11.813
+    },
+    "mutation_sec": {
+      "auto_sec": 30.672,
+      "targeted_sec": 11.312
+    },
+    "validate_sec": 286.609,
+    "total_sec": 310.0
+  },
+  "status": "ACCEPTED",
+  "reasons": [],
+  "manual_interventions": "none",
+  "timestamp_utc": "2026-11-28T18:03:00.738550+00:00"
+}

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import json
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -10,6 +12,9 @@ from typing import Callable
 
 from patchforge.automut import AutoMutant, generate_auto_mutants
 from patchforge.spec import MutantSpec, TaskSpec
+
+MUTANT_TIMEOUT_SEC = 120
+_CONTAINER_COUNTER = itertools.count(1)
 
 _RUNNER_SCRIPT = """import json, subprocess, sys
 from pathlib import Path
@@ -27,7 +32,7 @@ else:
     content = target.read_text(encoding="utf-8")
     occ = content.count(payload["old"])
     if occ != 1:
-        print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": []}))
+        print(json.dumps({"applied": False, "occurrences": occ, "killed": False, "failing_ids": [], "output": ""}))
         sys.exit(0)
     target.write_text(content.replace(payload["old"], payload["new"], 1), encoding="utf-8")
 
@@ -42,35 +47,90 @@ failing = []
 for line in res.stdout.splitlines():
     if line.startswith(("FAILED ", "ERROR ")):
         failing.append(line.split(" ", 1)[1].split(" - ", 1)[0].strip())
-print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing}))
+combined = (res.stdout + "\\n" + res.stderr).strip()
+print(json.dumps({"applied": True, "occurrences": 1, "killed": res.returncode != 0, "failing_ids": failing, "output": combined}))
 """
 
 
-def _exec_mutant_container(
+def _safe_container_name(spec_id: str, mutant_id: str) -> str:
+    raw_id = re.sub(r"[^a-zA-Z0-9_.-]", "-", mutant_id)[:40]
+    raw_spec = re.sub(r"[^a-zA-Z0-9_.-]", "-", spec_id)
+    return f"pf-mut-{raw_spec}-{raw_id}-{next(_CONTAINER_COUNTER)}"
+
+
+def _classify_killed_by(applied: bool, killed: bool, output: str) -> str:
+    if not applied or not killed:
+        return "none"
+    if "ERROR collecting" in output or "ImportError" in output or "SyntaxError" in output:
+        return "collection_error"
+    return "assertion"
+
+
+def exec_mutant_container(
     agent_image: str,
     payload_dict: dict[str, object],
+    spec_id: str,
     mutant_id: str,
     log_cmd: Callable[[list[str]], None],
+    *,
+    timeout: int = MUTANT_TIMEOUT_SEC,
 ) -> dict[str, object]:
+    """Run one mutant payload in an isolated offline container with timeout and cleanup."""
+    cname = _safe_container_name(spec_id, mutant_id)
     payload = json.dumps(payload_dict)
-    cmd = ["docker", "run", "--rm", "-i", "--network", "none", agent_image, "python3", "-c", _RUNNER_SCRIPT]
+    cmd = [
+        "docker",
+        "run",
+        "--rm",
+        "-i",
+        "--network",
+        "none",
+        "--memory",
+        "1g",
+        "--pids-limit",
+        "256",
+        "--name",
+        cname,
+        agent_image,
+        "python3",
+        "-c",
+        _RUNNER_SCRIPT,
+    ]
     log_cmd(cmd)
-    res = subprocess.run(cmd, input=payload.encode("utf-8"), capture_output=True)
+    try:
+        res = subprocess.run(cmd, input=payload.encode("utf-8"), capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        rm_cmd = ["docker", "rm", "-f", cname]
+        log_cmd(rm_cmd)
+        subprocess.run(rm_cmd, capture_output=True)
+        return {
+            "id": mutant_id,
+            "applied": True,
+            "killed": True,
+            "killed_by": "timeout",
+            "failing_ids": [],
+        }
+
     if res.returncode != 0:
         err = res.stderr.decode("utf-8", errors="replace").strip()
         return {
             "id": mutant_id,
             "applied": False,
             "killed": False,
+            "killed_by": "none",
             "failing_ids": [],
             "error": err,
         }
     out = res.stdout.decode("utf-8", errors="replace").strip().splitlines()[-1]
     data = json.loads(out)
+    applied = bool(data["applied"])
+    killed = bool(data["killed"])
+    combined = str(data.get("output", ""))
     return {
         "id": mutant_id,
-        "applied": bool(data["applied"]),
-        "killed": bool(data["killed"]),
+        "applied": applied,
+        "killed": killed,
+        "killed_by": _classify_killed_by(applied, killed, combined),
         "failing_ids": list(data["failing_ids"]),
     }
 
@@ -82,9 +142,11 @@ def run_mutant(
     patch_text: str,
     tests_map: dict[str, str],
     log_cmd: Callable[[list[str]], None],
+    *,
+    timeout: int = MUTANT_TIMEOUT_SEC,
 ) -> dict[str, object]:
     """Run one targeted mutant inside an offline container and return its outcome."""
-    res = _exec_mutant_container(
+    res = exec_mutant_container(
         agent_image,
         {
             "patch": patch_text,
@@ -93,8 +155,10 @@ def run_mutant(
             "old": mutant.old,
             "new": mutant.new,
         },
+        spec.id,
         mutant.id,
         log_cmd,
+        timeout=timeout,
     )
     res["kind"] = "targeted"
     res["file"] = mutant.file
@@ -109,9 +173,11 @@ def run_auto_mutant(
     patch_text: str,
     tests_map: dict[str, str],
     log_cmd: Callable[[list[str]], None],
+    *,
+    timeout: int = MUTANT_TIMEOUT_SEC,
 ) -> dict[str, object]:
     """Run one automatic mutant inside an offline container and return its outcome."""
-    res = _exec_mutant_container(
+    res = exec_mutant_container(
         agent_image,
         {
             "patch": patch_text,
@@ -119,8 +185,10 @@ def run_auto_mutant(
             "file": mutant.file,
             "mutated_source": mutant.mutated_source,
         },
+        spec.id,
         mutant.id,
         log_cmd,
+        timeout=timeout,
     )
     res["kind"] = "auto"
     res["operator"] = mutant.operator
@@ -180,6 +248,11 @@ def run_all_mutants(
             else:
                 entry["survived"] = int(entry["survived"]) + 1
 
+    killed_by_counts: dict[str, int] = {"assertion": 0, "collection_error": 0, "timeout": 0, "none": 0}
+    for r in auto_results + targeted_results:
+        kb = str(r.get("killed_by", "none"))
+        killed_by_counts[kb] = killed_by_counts.get(kb, 0) + 1
+
     auto_applied = sum(1 for r in auto_results if r["applied"])
     auto_killed = sum(1 for r in auto_results if r["applied"] and r["killed"])
     auto_survived = sum(1 for r in auto_results if r["applied"] and not r["killed"])
@@ -212,6 +285,7 @@ def run_all_mutants(
             "survived": targ_survived,
             "equivalent_survived": targ_equiv,
         },
+        "killed_by_counts": killed_by_counts,
         "per_operator": per_operator,
         "timings": {"auto_sec": auto_sec, "targeted_sec": targeted_sec},
     }

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
+import platform
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +28,32 @@ def _load_optional_json(path: Path) -> dict[str, object] | None:
     return None
 
 
+def _hash_tree(root: Path, *, skip_pycache: bool = False) -> dict[str, str]:
+    if not root.is_dir():
+        return {}
+    out: dict[str, str] = {}
+    for p in sorted(root.rglob("*")):
+        if not p.is_file():
+            continue
+        if skip_pycache and ("__pycache__" in p.parts or p.suffix == ".pyc"):
+            continue
+        rel = p.relative_to(root).as_posix()
+        out[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return out
+
+
+def _collect_pipeline_provenance(repo_root: Path) -> dict[str, object]:
+    commit_res = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "HEAD"], capture_output=True, text=True)
+    status_res = subprocess.run(["git", "-C", str(repo_root), "status", "--porcelain"], capture_output=True, text=True)
+    return {
+        "git_commit": commit_res.stdout.strip() if commit_res.returncode == 0 else "unknown",
+        "dirty": bool(status_res.stdout.strip()) if status_res.returncode == 0 else True,
+        "python_version": platform.python_version(),
+        "patchforge_sha256": _hash_tree(repo_root / "patchforge", skip_pycache=True),
+        "templates_sha256": _hash_tree(repo_root / "templates"),
+    }
+
+
 def evaluate_status(
     *,
     spec: TaskSpec,
@@ -36,8 +65,8 @@ def evaluate_status(
     replay_oracle_2: dict[str, object],
     network_control: dict[str, object],
     mutants: dict[str, object],
-) -> tuple[str, list[str], int]:
-    """Apply V5 acceptance policy and return (status, reasons, equivalent_exception_count)."""
+) -> tuple[str, list[str], int, int, list[str]]:
+    """Apply V5 acceptance policy and return (status, reasons, equiv_used, equiv_cap, equiv_warnings)."""
     reasons: list[str] = []
 
     if lint_exit != 0:
@@ -66,7 +95,14 @@ def evaluate_status(
     targ_list: list[dict[str, object]] = list(mutants.get("targeted", []))  # type: ignore[arg-type]
     all_muts = auto_list + targ_list
 
+    auto_counts: dict[str, object] = dict(mutants.get("auto_counts", {}))  # type: ignore[arg-type]
+    valid_auto = int(auto_counts.get("valid", len(auto_list)))  # type: ignore[arg-type]
+    equiv_cap = min(5, math.floor(0.15 * valid_auto))
+
     equiv_count = 0
+    equiv_warnings: list[str] = []
+    by_id = {str(m["id"]): m for m in all_muts}
+
     if not all_muts:
         reasons.append("no mutants defined")
     else:
@@ -83,8 +119,16 @@ def evaluate_status(
             reasons.append(f"mutants NOT APPLIED: {', '.join(not_applied)}")
         if survivors:
             reasons.append(f"surviving mutants: {', '.join(survivors)}")
+        if equiv_count > equiv_cap:
+            reasons.append(f"equivalent exceptions exceed cap ({equiv_count} > {equiv_cap})")
 
-    return ("ACCEPTED" if not reasons else "REJECTED"), reasons, equiv_count
+    for k in sorted(spec.equivalent_mutants):
+        if k not in by_id:
+            equiv_warnings.append(f"equivalent_mutants key '{k}' matched no mutant")
+        elif by_id[k].get("applied") and by_id[k].get("killed"):
+            equiv_warnings.append(f"equivalent_mutants key '{k}' matched a killed mutant")
+
+    return ("ACCEPTED" if not reasons else "REJECTED"), reasons, equiv_count, equiv_cap, equiv_warnings
 
 
 def format_mutation_summary(mutants: dict[str, object]) -> str:
@@ -117,8 +161,8 @@ def format_mutation_summary(mutants: dict[str, object]) -> str:
         [
             "",
             f"AUTO MUTANT TABLE ({ac.get('killed', 0)} / {ac.get('applied', 0)} killed):",
-            "| ID | Operator | Site | Old | New | Applied | Killed | Failing IDs |",
-            "|---|---|---|---|---|---|---|---|",
+            "| ID | Operator | Site | Old | New | Applied | Killed | Killed By | Failing IDs |",
+            "|---|---|---|---|---|---|---|---|---|",
         ]
     )
     for m in auto_list:
@@ -128,21 +172,23 @@ def format_mutation_summary(mutants: dict[str, object]) -> str:
         new_s = str(m.get("new_text", "")).replace("|", "\\|").replace("\n", "\\n")
         lines.append(
             f"| {m['id']} | {m.get('operator')} | {site} | `{old_s}` | `{new_s}` | "
-            f"{'yes' if m['applied'] else 'no'} | {'yes' if m['killed'] else 'no'} | {fids} |"
+            f"{'yes' if m['applied'] else 'no'} | {'yes' if m['killed'] else 'no'} | "
+            f"{m.get('killed_by', 'none')} | {fids} |"
         )
 
     lines.extend(
         [
             "",
             f"TARGETED MUTANT TABLE ({tc.get('killed', 0)} / {tc.get('applied', 0)} killed):",
-            "| ID | Applied | Killed | Failing IDs |",
-            "|---|---|---|---|",
+            "| ID | Applied | Killed | Killed By | Failing IDs |",
+            "|---|---|---|---|---|",
         ]
     )
     for m in targ_list:
         fids = ", ".join(m["failing_ids"]) if m["failing_ids"] else "-"  # type: ignore[arg-type]
         lines.append(
-            f"| {m['id']} | {'yes' if m['applied'] else 'no'} | {'yes' if m['killed'] else 'no'} | {fids} |"
+            f"| {m['id']} | {'yes' if m['applied'] else 'no'} | {'yes' if m['killed'] else 'no'} | "
+            f"{m.get('killed_by', 'none')} | {fids} |"
         )
     return "\n".join(lines)
 
@@ -168,7 +214,7 @@ def write_validation_bundle(
     manual_interventions: str | None = None,
 ) -> tuple[str, list[str]]:
     """Write evidence/<id>/validation.json and evidence/<id>/validation.md."""
-    status, reasons, equiv_count = evaluate_status(
+    status, reasons, equiv_count, equiv_cap, equiv_warnings = evaluate_status(
         spec=spec,
         lint_exit=lint_exit,
         harbor_runs=harbor_runs,
@@ -195,6 +241,10 @@ def write_validation_bundle(
         all_timings.update(pkg_timings)
     all_timings.update(timings)
 
+    repo_root = evidence_dir.parent.parent
+    pipeline_prov = _collect_pipeline_provenance(repo_root)
+    task_tree_sha256 = _hash_tree(repo_root / "tasks" / spec.id)
+
     harbor_ver = _tool_version([find_harbor_exe(), "--version"])
     docker_ver = _tool_version(["docker", "--version"])
     timestamp = datetime.now(timezone.utc).isoformat()
@@ -202,10 +252,14 @@ def write_validation_bundle(
     payload = {
         "task_id": spec.id,
         "task_name": spec.name,
+        "public_names": spec.public_names,
+        "new_symbols": spec.new_symbols,
         "spec_sha256": spec.spec_sha256,
         "base_commit": spec.repo.base_commit,
         "harbor_version": harbor_ver,
         "docker_version": docker_ver,
+        "pipeline": pipeline_prov,
+        "task_tree_sha256": task_tree_sha256,
         "images": {
             "agent": {"tag": agent_image, "id": agent_image_id},
             "verifier": {"tag": verifier_image, "id": verifier_image_id},
@@ -224,6 +278,8 @@ def write_validation_bundle(
         "mutants": mutants,
         "equivalent_mutants": spec.equivalent_mutants,
         "equivalent_exceptions_count": equiv_count,
+        "equivalent_cap": equiv_cap,
+        "equivalent_warnings": equiv_warnings,
         "timings_sec": all_timings,
         "status": status,
         "reasons": reasons,
@@ -235,17 +291,24 @@ def write_validation_bundle(
     (evidence_dir / "validation.json").write_bytes((json.dumps(payload, indent=2) + "\n").encode("utf-8"))
 
     reasons_line = ", ".join(reasons) if reasons else "none"
-    reasons_line += f" (equivalent exceptions: {equiv_count})"
+    reasons_line += f" (equivalent exceptions: {equiv_count} / cap {equiv_cap})"
+
+    pf_hashes: dict[str, str] = pipeline_prov["patchforge_sha256"]  # type: ignore[assignment]
+    tpl_hashes: dict[str, str] = pipeline_prov["templates_sha256"]  # type: ignore[assignment]
 
     md = [
         f"# Validation Report: {spec.id}",
         "",
         f"- **Status**: `{status}`",
         f"- **Reasons**: {reasons_line}",
+        f"- **Public Names**: `{spec.public_names}`",
+        f"- **New Symbols**: `{spec.new_symbols}`",
         f"- **Spec SHA-256**: `{spec.spec_sha256}`",
         f"- **Base Commit**: `{spec.repo.base_commit}`",
         f"- **Harbor Version**: `{harbor_ver}`",
         f"- **Docker Version**: `{docker_ver}`",
+        f"- **Pipeline Commit**: `{pipeline_prov['git_commit']}` (dirty=`{pipeline_prov['dirty']}`, python=`{pipeline_prov['python_version']}`)",
+        f"- **Hashed Files**: patchforge=`{len(pf_hashes)}`, templates=`{len(tpl_hashes)}`, task_tree=`{len(task_tree_sha256)}` (full SHA-256 lists in `validation.json`)",
         f"- **Agent Image**: `{agent_image}` (`{agent_image_id}`)",
         f"- **Verifier Image**: `{verifier_image}` (`{verifier_image_id}`)",
         f"- **Timestamp (UTC)**: `{timestamp}`",
@@ -271,6 +334,7 @@ def write_validation_bundle(
                 f"- **Upstream HEAD**: `{upstream_info.get('upstream_head')}` ({upstream_info.get('upstream_date')})",
                 f"- **Newest Tag**: `{upstream_info.get('newest_tag')}`",
                 f"- **Checked Refs**: `{upstream_info.get('checked_refs')}`",
+                f"- **Derived Terms**: `{upstream_info.get('derived_terms')}`",
             ]
         )
 
@@ -310,6 +374,7 @@ def write_validation_bundle(
             format_mutation_summary(mutants),
             "",
             "## EQUIVALENT MUTANT EXCEPTIONS",
+            f"- **Used / Cap**: `{equiv_count} / {equiv_cap}`",
         ]
     )
     if spec.equivalent_mutants:
@@ -317,6 +382,10 @@ def write_validation_bundle(
             md.append(f"- `{mid}`: {just}")
     else:
         md.append("- none")
+    if equiv_warnings:
+        md.append("- **Warnings**:")
+        for w in equiv_warnings:
+            md.append(f"  - {w}")
 
     (evidence_dir / "validation.md").write_bytes(("\n".join(md) + "\n").encode("utf-8"))
     return status, reasons

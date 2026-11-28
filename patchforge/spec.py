@@ -21,7 +21,7 @@ _TOP_REQUIRED = {
     "public_names",
     "mutants",
 }
-_TOP_OPTIONAL = {"name", "keywords", "equivalent_mutants"}
+_TOP_OPTIONAL = {"name", "keywords", "new_symbols", "equivalent_mutants"}
 _REPO_REQUIRED = {"url", "base_commit", "tag", "license", "license_file"}
 _IMAGE_REQUIRED = {"python_digest"}
 _VERSIONS_REQUIRED = {"pytest"}
@@ -63,6 +63,7 @@ class TaskSpec:
     solution_patch_path: Path
     test_paths: list[Path]
     public_names: list[str]
+    new_symbols: list[str]
     mutants: list[MutantSpec]
     equivalent_mutants: dict[str, str]
     spec_path: Path
@@ -162,6 +163,13 @@ def load_spec(spec_path: Path) -> TaskSpec:
     if not isinstance(public_names, list) or not all(isinstance(n, str) and n for n in public_names):
         raise SpecError("spec.public_names: must be a list of non-empty strings")
 
+    if "new_symbols" in data:
+        new_symbols = data["new_symbols"]
+        if not isinstance(new_symbols, list) or not all(isinstance(n, str) and n for n in new_symbols):
+            raise SpecError("spec.new_symbols: must be a list of non-empty strings")
+    else:
+        new_symbols = list(public_names)
+
     mutants_raw = data["mutants"]
     if not isinstance(mutants_raw, list):
         raise SpecError("spec.mutants: must be a list")
@@ -186,8 +194,10 @@ def load_spec(spec_path: Path) -> TaskSpec:
     for k, v in equiv_raw.items():
         if not isinstance(k, str) or not k:
             raise SpecError("spec.equivalent_mutants: keys must be non-empty strings")
-        if not isinstance(v, str) or not v.strip():
-            raise SpecError(f"spec.equivalent_mutants[{k!r}]: justification must be a non-empty string")
+        if not isinstance(v, str) or len(v.strip()) < 30:
+            raise SpecError(
+                f"spec.equivalent_mutants[{k!r}]: justification must be a string with at least 30 characters"
+            )
         equivalent_mutants[k] = v
 
     return TaskSpec(
@@ -203,6 +213,7 @@ def load_spec(spec_path: Path) -> TaskSpec:
         solution_patch_path=solution_patch_path,
         test_paths=test_paths,
         public_names=public_names,
+        new_symbols=new_symbols,
         mutants=mutants,
         equivalent_mutants=equivalent_mutants,
         spec_path=resolved,

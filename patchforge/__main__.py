@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from patchforge.audit import run_instruction_audit
@@ -64,7 +65,8 @@ def run_package(
     patch_text = spec.solution_patch_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     check_patch_paths(patch_text)
     check_new_tests_absent(repo_dir, spec.repo.base_commit, [tp.name for tp in spec.test_paths])
-    check_public_names_unused(repo_dir, spec.repo.base_commit, spec.public_names)
+    collision_names = list(dict.fromkeys([*spec.public_names, *spec.new_symbols]))
+    check_public_names_unused(repo_dir, spec.repo.base_commit, collision_names)
 
     upstream_info = check_upstream(spec, root_dir / "cache", log_cmd, skip=skip_upstream)
     _write_json(evidence_dir / "upstream.json", upstream_info)
@@ -237,6 +239,12 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         spec = load_spec(args.spec)
+        inv_log = root_dir / "evidence" / spec.id / "commands.log"
+        inv_log.parent.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(timezone.utc).isoformat()
+        with inv_log.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(f"# invocation: {' '.join(sys.argv)} {ts}\n")
+
         if args.command == "package":
             run_package(spec, args.repo, root_dir=root_dir, tasks_root=args.out_dir, skip_upstream=args.skip_upstream)
             return 0

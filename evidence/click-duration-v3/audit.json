@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "DURATION"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_duration_type.py": true
+  }
+}

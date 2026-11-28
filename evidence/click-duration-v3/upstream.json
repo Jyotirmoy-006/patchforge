@@ -1,0 +1,42 @@
+{
+  "skipped": false,
+  "manual_intervention": null,
+  "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "upstream_date": "2026-11-16 09:03:40 -0800",
+  "default_branch": "main",
+  "newest_tag": "8.5.1",
+  "checked_refs": [
+    "main",
+    "8.5.1"
+  ],
+  "checked_names": [
+    "DURATION",
+    "DurationParamType"
+  ],
+  "derived_terms": [
+    "duration"
+  ],
+  "hit_counts": {
+    "main": {
+      "DURATION": {
+        "src": 0,
+        "docs": 0
+      },
+      "DurationParamType": {
+        "src": 0,
+        "docs": 0
+      }
+    },
+    "8.5.1": {
+      "DURATION": {
+        "src": 0,
+        "docs": 0
+      },
+      "DurationParamType": {
+        "src": 0,
+        "docs": 0
+      }
+    }
+  },
+  "warnings": []
+}

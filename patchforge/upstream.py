@@ -11,6 +11,32 @@ from typing import Callable
 from patchforge.gate import GateError
 from patchforge.spec import TaskSpec
 
+_GENERIC_TERMS = {
+    "param",
+    "type",
+    "types",
+    "info",
+    "click",
+    "parameter",
+    "option",
+    "command",
+    "group",
+    "context",
+}
+
+
+def derive_search_terms(names: list[str]) -> list[str]:
+    """Split CamelCase and UPPER_CASE names into lowercase >=5-char non-generic terms."""
+    terms: set[str] = set()
+    for name in names:
+        spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name)
+        spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", spaced)
+        for part in re.split(r"[^A-Za-z0-9]+", spaced):
+            w = part.lower()
+            if len(w) >= 5 and w not in _GENERIC_TERMS:
+                terms.add(w)
+    return sorted(terms)
+
 
 def _git_logged(
     args: list[str],
@@ -28,7 +54,7 @@ def check_upstream(
     *,
     skip: bool = False,
 ) -> dict[str, object]:
-    """Check upstream default branch, newest tag, and base tag for public_names."""
+    """Check upstream default branch, newest tag, and base tag for public_names + new_symbols."""
     if skip:
         return {
             "skipped": True,
@@ -38,6 +64,8 @@ def check_upstream(
             "default_branch": None,
             "newest_tag": None,
             "checked_refs": [],
+            "checked_names": [],
+            "derived_terms": [],
             "hit_counts": {},
             "warnings": [],
         }
@@ -88,6 +116,7 @@ def check_upstream(
         if ref and ref not in checked_refs:
             checked_refs.append(ref)
 
+    checked_names = list(dict.fromkeys([*spec.public_names, *spec.new_symbols]))
     hit_counts: dict[str, dict[str, dict[str, int]]] = {}
     src_hits_upstream: list[str] = []
     doc_hits_upstream: list[str] = []
@@ -95,7 +124,7 @@ def check_upstream(
     for ref in checked_refs:
         hit_counts[ref] = {}
         is_upstream_ref = ref in (default_branch, newest_tag)
-        for name in spec.public_names:
+        for name in checked_names:
             src_res = _git_logged(["-C", str(upstream_dir), "grep", "-w", "-n", name, ref, "--", "src"], log_cmd)
             src_lines = [ln for ln in src_res.stdout.splitlines() if ln.strip()] if src_res.returncode == 0 else []
 
@@ -112,17 +141,17 @@ def check_upstream(
                 for ln in doc_lines:
                     doc_hits_upstream.append(f"{ref}: {ln}")
 
-    # Merged-feature wording search (warnings only)
+    terms = derive_search_terms(checked_names)
+    print(f"DERIVED UPSTREAM TERMS: {terms}")
     warnings: list[str] = []
-    words = sorted({w.lower() for w in re.findall(r"[A-Za-z]{5,}", spec.title)})
-    for word in words:
+    for term in terms:
         log_res = _git_logged(
-            ["-C", str(upstream_dir), "log", "-n", "300", default_branch, "--oneline", "-i", f"--grep={word}"],
+            ["-C", str(upstream_dir), "log", "-n", "300", default_branch, "--oneline", "-i", f"--grep={term}"],
             log_cmd,
         )
         matches = [ln.strip() for ln in log_res.stdout.splitlines() if ln.strip()] if log_res.returncode == 0 else []
-        if matches:
-            msg = f"WARNING upstream log --grep={word} ({len(matches)} matches): {matches[0]}"
+        for match in matches[:3]:
+            msg = f"WARNING upstream log --grep={term}: {match}"
             print(msg)
             warnings.append(msg)
 
@@ -145,6 +174,8 @@ def check_upstream(
         "default_branch": default_branch,
         "newest_tag": newest_tag,
         "checked_refs": checked_refs,
+        "checked_names": checked_names,
+        "derived_terms": terms,
         "hit_counts": hit_counts,
         "warnings": warnings,
     }

@@ -325,6 +325,15 @@ def generate_candidates_for_file(
     return candidates
 
 
+def cap_mutants(valid_mutants: list[AutoMutant], cap: int = 60) -> tuple[list[AutoMutant], int]:
+    """Deterministically cap valid mutants by taking every k-th element where k = ceil(len / cap)."""
+    total_valid = len(valid_mutants)
+    if total_valid > cap:
+        k = math.ceil(total_valid / cap)
+        return valid_mutants[::k], k
+    return list(valid_mutants), 1
+
+
 def generate_auto_mutants(
     agent_image: str,
     patch_text: str,
@@ -380,12 +389,7 @@ def generate_auto_mutants(
         )
 
     total_valid = len(valid_mutants)
-    if total_valid > cap:
-        k = math.ceil(total_valid / cap)
-        selected = valid_mutants[::k]
-    else:
-        k = 1
-        selected = valid_mutants
+    selected, k = cap_mutants(valid_mutants, cap=cap)
 
     stats: dict[str, object] = {
         "generated": len(all_raw),
