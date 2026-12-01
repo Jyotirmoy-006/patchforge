@@ -2,17 +2,17 @@
   "models": [
     {
       "model": "models/gemini-3.1-flash-lite",
-      "requests": 7,
-      "successes": 7,
+      "requests": 12,
+      "successes": 12,
       "failures": 0,
-      "input_tokens": 25146,
-      "output_tokens": 8273
+      "input_tokens": 43031,
+      "output_tokens": 13472
     },
     {
       "model": "models/gemini-3.5-flash",
-      "requests": 13,
+      "requests": 18,
       "successes": 2,
-      "failures": 11,
+      "failures": 16,
       "input_tokens": 5320,
       "output_tokens": 1999
     },
@@ -26,9 +26,9 @@
     },
     {
       "model": "models/gemini-3.6-flash",
-      "requests": 21,
+      "requests": 26,
       "successes": 1,
-      "failures": 20,
+      "failures": 25,
       "input_tokens": 241,
       "output_tokens": 185
     },
@@ -66,9 +66,9 @@
     },
     {
       "model": "models/gemini-4-hydrogen",
-      "requests": 27,
+      "requests": 32,
       "successes": 4,
-      "failures": 23,
+      "failures": 28,
       "input_tokens": 7708,
       "output_tokens": 7844
     },

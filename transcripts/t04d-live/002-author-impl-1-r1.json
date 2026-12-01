@@ -1,0 +1,121 @@
+{
+  "purpose": "author-impl-1-r1",
+  "prompt": "Implement feature: {\"slug\": \"regex-param-type\", \"title\": \"Regex Pattern Parameter Type\", \"category\": \"new parameter type\", \"behavior\": \"Introduce a RegexParamType that validates input against a provided regular expression pattern during parsing. If the input does not match, it raises a BadParameter exception with a customizable error message. This simplifies input validation for formats like UUIDs, phone numbers, or specific ID structures without requiring manual validation logic inside the command function.\", \"target_file\": \"src/click/types.py\", \"model_after\": \"Choice\", \"new_symbols\": [\"RegexParamType\"], \"public_names\": [\"Regex\"]}\nTarget file src/click/types.py (lines=1437), model_after source:\nclass Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n    \"\"\"The choice type allows a value to be checked against a fixed set\n    of supported values.\n\n    You may pass any iterable value which will be converted to a tuple\n    and thus will only be iterated once.\n\n    The resulting value will always be one of the originally passed choices.\n    See :meth:`normalize_choice` for more info on the mapping of strings\n    to choices. See :ref:`choice-opts` for an example.\n\n    :param case_sensitive: Set to false to make choices case\n        insensitive. Defaults to true.\n\n    .. versionchanged:: 8.4.0\n        Now generic in the choice value type. Parameterize with the type of\n        the choice values (``Choice[HashType]`` for an enum, ``Choice[str]``\n        for plain strings) to enable type-checked consumers.\n\n    .. versionchanged:: 8.2.0\n        Non-``str`` ``choices`` are now supported. It can additionally be any\n        iterable. Before you were not recommended to pass anything but a list or\n        tuple.\n\n    .. versionadded:: 8.2.0\n        Choice normalization can be overridden via :meth:`normalize_choice`.\n    \"\"\"\n\n    name: str = \"choice\"\n\n    choices: tuple[_ValueT_co, ...]\n    case_sensitive: bool\n\n    def __init__(\n        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n\n    def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n        return {\n            \"choices\": self.choices,\n            \"case_sensitive\": self.case_sensitive,\n            **super().to_info_dict(),\n        }\n\n    def _normalized_mapping(\n        self, ctx: Context | None = None\n    ) -> cabc.Mapping[_ValueT_co, str]:\n        \"\"\"\n        Returns mapping where keys are the original choices and the values are\n        the normalized values that are accepted via the command line.\n\n        This is a simple wrapper around :meth:`normalize_choice`, use that\n        instead which is supported.\n        \"\"\"\n        return {\n            choice: self.normalize_choice(\n                choice=choice,\n                ctx=ctx,\n            )\n            for choice in self.choices\n        }\n\n    def normalize_choice(self, choice: object, ctx: Context | None) -> str:\n        \"\"\"\n        Normalize a choice value, used to map a passed string to a choice.\n        Each choice must have a unique normalized value.\n\n        By default uses :meth:`Context.token_normalize_func` and if not case\n        sensitive, convert it to a casefolded value.\n\n        .. versionadded:: 8.2.0\n        \"\"\"\n        normed_value = choice.name if isinstance(choice, enum.Enum) else str(choice)\n\n        if ctx is not None and ctx.token_normalize_func is not None:\n            normed_value = ctx.token_normalize_func(normed_value)\n\n        if not self.case_sensitive:\n            normed_value = normed_value.casefold()\n\n        return normed_value\n\n    def get_metavar(self, param: Parameter, ctx: Context) -> str | None:\n        if param.param_type_name == \"option\" and not param.show_choices:  # type: ignore[attr-defined]\n            choice_metavars = [\n                convert_type(type(choice)).name.upper() for choice in self.choices\n            ]\n            choices_str = \"|\".join([*dict.fromkeys(choice_metavars)])\n        else:\n            choices_str = \"|\".join(\n                [str(i) for i in self._normalized_mapping(ctx=ctx).values()]\n            )\n\n        # Use curly braces to indicate a required argument.\n        if param.required and param.param_type_name == \"argument\":\n            return f\"{{{choices_str}}}\"\n\n        # Use square braces to indicate an option or optional argument.\n        return f\"[{choices_str}]\"\n\n    def get_missing_message(self, param: Parameter, ctx: Context | None) -> str:\n        \"\"\"\n        Message shown when no choice is passed.\n\n        .. versionchanged:: 8.2.0 Added ``ctx`` argument.\n        \"\"\"\n        return _(\"Choose from:\\n\\t{choices}\").format(\n            choices=\",\\n\\t\".join(self._normalized_mapping(ctx=ctx).values())\n        )\n\n    def convert(\n        self, value: t.Any, param: Parameter | None, ctx: Context | None\n    ) -> _ValueT_co:\n        \"\"\"\n        For a given value from the parser, normalize it and find its\n        matching normalized value in the list of choices. Then return the\n        matched \"original\" choice.\n        \"\"\"\n        normed_value = self.normalize_choice(choice=value, ctx=ctx)\n        normalized_mapping = self._normalized_mapping(ctx=ctx)\n\n        try:\n            return next(\n                original\n                for original, normalized in normalized_mapping.items()\n                if normalized == normed_value\n            )\n        except StopIteration:\n            self.fail(\n                self.get_invalid_choice_message(value=value, ctx=ctx),\n                param=param,\n                ctx=ctx,\n            )\n\n    def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:\n        \"\"\"Get the error message when the given choice is invalid.\n\n        :param value: The invalid value.\n\n        .. versionadded:: 8.2\n        \"\"\"\n        choices_str = \", \".join(map(repr, self._normalized_mapping(ctx=ctx).values()))\n        return ngettext(\n            \"{value!r} is not {choice}.\",\n            \"{value!r} is not one of {choices}.\",\n            len(self.choices),\n        ).format(value=value, choice=choices_str, choices=choices_str)\n\n    def __repr__(self) -> str:\n        return _(\"Choice({choices})\").format(choices=list(self.choices))\n\n    def shell_complete(\n        self, ctx: Context, param: Parameter, incomplete: str\n    ) -> list[CompletionItem]:\n        \"\"\"Complete choices that start with the incomplete value.\n\n        :param ctx: Invocation context for this command.\n        :param param: The parameter that is requesting completion.\n        :param incomplete: Value being completed. May be empty.\n\n        .. versionadded:: 8.0\n        \"\"\"\n        from click.shell_completion import CompletionItem\n\n        str_choices = [self.normalize_choice(choice, ctx) for choice in self.choices]\n        if self.case_sensitive:\n            matched = (c for c in str_choices if c.startswith(incomplete))\n        else:\n            incomplete = incomplete.lower()\n            matched = (c for c in str_choices if c.lower().startswith(incomplete))\n\n        return [CompletionItem(c) for c in matched]\n\n\n[src/click/types.py] anchors:\nL1046: def _is_file_like(value: t.Any) -> te.TypeIs[t.IO[t.Any]]:\nL1050: class PathInfoDict(ParamTypeInfoDict):\nL1059: class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\nL1254: class TupleInfoDict(ParamTypeInfoDict):\nL1258: class Tuple(CompositeParamType[tuple[t.Any, ...]]):\nL1311: def _guess_type(\nL1347: def convert_type(ty: None, default: None = None) -> StringParamType: ...\nL1349: def convert_type(\nL1353: def convert_type(\nL1356: def convert_type(\nL1418: #: type.\nL1419: INT: t.Final[IntParamType] = IntParamType()\nL1420: \nL1421: #: A floating point value parameter.  This can also be selected by using\nL1422: #: ``float`` as type.\nL1423: FLOAT: t.Final[FloatParamType] = FloatParamType()\nL1424: \nL1425: #: A boolean parameter.  This is the default for boolean flags.  This can\nL1426: #: also be selected by using ``bool`` as a type.\nL1427: BOOL: t.Final[BoolParamType] = BoolParamType()\nL1428: \nL1429: #: A UUID parameter.\nL1430: UUID: t.Final[UUIDParameterType] = UUIDParameterType()\nL1431: \nL1432: \nL1433: class OptionHelpExtra(t.TypedDict, total=False):\nL1434:     envvars: tuple[str, ...]\nL1435:     default: str\nL1436:     range: str\nL1437:     required: str\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: Regex.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n",
+  "prompt_sha256": "d3a77f77ba9e993a68ac23464dc4debd6af44380849868be64e0a2add3cfb3bc",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 429,
+      "latency_sec": 0.375,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h27m48.682565532s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-4-hydrogen\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"73668s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 429,
+      "latency_sec": 0.922,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h27m47.934259689s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"73667s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "status": 429,
+      "latency_sec": 0.39,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h27m47.374259712s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"73667s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 3.594
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implement the `Regex` parameter type in `src/click/types.py`. This class inherits from `ParamType` and validates input against a compiled regular expression. It includes a `convert` method that raises a `BadParameter` exception if the input does not match the pattern. The `Regex` class is exported in `src/click/__init__.py`.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/types.py\",\n      \"anchor\": \"class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\",\n      \"position\": \"before\",\n      \"new_text\": \"import re\\n\\nclass Regex(ParamType):\\n    \\\"\\\"\\\"A parameter that validates input against a regular expression.\\n\\n    :param pattern: The regular expression pattern to match.\\n    :param message: The error message to display if the input does not match.\\n    \\\"\\\"\\\"\\n    name = \\\"regex\\\"\\n\\n    def __init__(self, pattern: str | re.Pattern[str], message: str | None = None) -> None:\\n        self.pattern = re.compile(pattern) if isinstance(pattern, str) else pattern\\n        self.message = message\\n\\n    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> str:\\n        if isinstance(value, str) and self.pattern.search(value):\\n            return value\\n        self.fail(\\n            self.message or _(\\\"{value!r} does not match the pattern {pattern!r}.\\\").format(value=value, pattern=self.pattern.pattern),\\n            param,\\n            ctx,\\n        )\\n\\n    def __repr__(self) -> str:\\n        return _(\\\"Regex({pattern!r})\\\").format(pattern=self.pattern.pattern)\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .types import Path as Path\",\n      \"position\": \"after\",\n      \"new_text\": \"from .types import Regex as Regex\"\n    }\n  ],\n  \"test_file_text\": \"import pytest\\nimport click\\nfrom click.types import Regex\\n\\ndef test_regex_match():\\n    param = Regex(r\\\"^\\\\d{3}$\\\")\\n    assert param.convert(\\\"123\\\", None, None) == \\\"123\\\"\\n\\ndef test_regex_mismatch():\\n    param = Regex(r\\\"^\\\\d{3}$\\\")\\n    with pytest.raises(click.BadParameter) as exc:\\n        param.convert(\\\"abc\\\", None, None)\\n    assert \\\"does not match the pattern\\\" in str(exc.value)\\n\\ndef test_regex_custom_message():\\n    param = Regex(r\\\"^\\\\d{3}$\\\", message=\\\"Invalid format\\\")\\n    with pytest.raises(click.BadParameter, match=\\\"Invalid format\\\"):\\n        param.convert(\\\"abc\\\", None, None)\\n\\ndef test_regex_repr():\\n    param = Regex(r\\\"[a-z]+\\\")\\n    assert repr(param) == \\\"Regex('[a-z]+')\\\"\\n\\ndef test_regex_integration():\\n    @click.command()\\n    @click.option(\\\"--id\\\", type=Regex(r\\\"^[A-Z]{2}-\\\\d{4}$\\\"))\\n    def cli(id):\\n        click.echo(id)\\n    \\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"--id\\\", \\\"AB-1234\\\"])\\n    assert result.exit_code == 0\\n    assert result.output.strip() == \\\"AB-1234\\\"\\n\\ndef test_regex_integration_fail():\\n    @click.command()\\n    @click.option(\\\"--id\\\", type=Regex(r\\\"^[A-Z]{2}-\\\\d{4}$\\\"))\\n    def cli(id):\\n        click.echo(id)\\n    \\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"--id\\\", \\\"1234-AB\\\"])\\n    assert result.exit_code != 0\\n\",\n  \"equivalent_mutants\": []\n}",
+  "usage": {
+    "promptTokenCount": 2860,
+    "candidatesTokenCount": 1005,
+    "totalTokenCount": 3865,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2860
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

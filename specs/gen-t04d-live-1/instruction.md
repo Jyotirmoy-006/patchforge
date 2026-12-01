@@ -1,0 +1,1 @@
+Implement the `Regex` parameter type in `src/click/types.py`. This class inherits from `ParamType` and validates input against a compiled regular expression. It includes a `convert` method that raises a `BadParameter` exception if the input does not match the pattern. The `Regex` class is exported in `src/click/__init__.py`.

@@ -1,0 +1,48 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..207e13b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -63,6 +63,7 @@ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
++from .types import Regex as Regex
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..c115972 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -339,6 +339,31 @@ else:
+         case_sensitive: bool
+ 
+ 
++import re
++
++class Regex(ParamType[str]):
++    """A parameter that validates input against a regular expression.
++
++    :param pattern: The regular expression pattern to match.
++    :param message: The error message to display if the input does not match.
++    """
++    name = "regex"
++
++    def __init__(self, pattern: str | re.Pattern[str], message: str | None = None) -> None:
++        self.pattern = re.compile(pattern) if isinstance(pattern, str) else pattern
++        self.message = message
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> str:
++        if isinstance(value, str) and self.pattern.search(value):
++            return value
++        self.fail(
++            self.message or _("{value!r} does not match the pattern {pattern!r}.").format(value=value, pattern=self.pattern.pattern),
++            param,
++            ctx,
++        )
++
++    def __repr__(self) -> str:
++        return _("Regex({pattern!r})").format(pattern=self.pattern.pattern)
+ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+     """The choice type allows a value to be checked against a fixed set
+     of supported values.
