@@ -865,6 +865,25 @@ def _load_resume_seed(
             "resume_provenance_mismatch",
             f"Validation evidence {val_path} does not match {spec_json_path} at {base_commit}",
         )
+    tree_hashes = val_json.get("task_tree_sha256")
+    if not isinstance(tree_hashes, dict):
+        raise GateError(
+            "resume_provenance_mismatch",
+            f"Validation evidence {val_path} is missing task_tree_sha256 for {spec.id}",
+        )
+    seed_files: list[tuple[str, Path]] = [
+        ("instruction.md", spec.instruction_path),
+        ("solution/solution.patch", spec.solution_patch_path),
+        *[(f"tests/{tp.name}", tp) for tp in spec.test_paths],
+    ]
+    for rel_key, fp in seed_files:
+        expected_hash = tree_hashes.get(rel_key)
+        actual_file_hash = hashlib.sha256(fp.read_bytes()).hexdigest() if fp.is_file() else None
+        if not expected_hash or actual_file_hash != expected_hash:
+            raise GateError(
+                "resume_provenance_mismatch",
+                f"Seed artifact {rel_key} ({fp}) does not match validation evidence {val_path}",
+            )
     patch_text = spec.solution_patch_path.read_text(encoding="utf-8")
     target_file = "src/click/types.py"
     for m in re.finditer(r"^diff --git a/(src/[^\s]+) b/", patch_text, flags=re.MULTILINE):

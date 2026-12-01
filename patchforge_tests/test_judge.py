@@ -188,6 +188,39 @@ class TestJudgeVerify(unittest.TestCase):
             self.assertEqual(rc, 0)
             self.assertEqual(mock_auth.call_args.kwargs["repair_goal"], "FIX_IT")
 
+    def test_t07_resume_rejects_altered_test_with_unchanged_spec_json(self) -> None:
+        from patchforge.author import _load_resume_seed
+        from patchforge.gate import GateError
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            pkg = _write_minimal_pkg(root, "gen-seed-1")
+            spec_dir = root / "specs" / "gen-seed-1"
+            ev_dir = root / "evidence" / "gen-seed-1"
+            ev_dir.mkdir(parents=True, exist_ok=True)
+            val_json = {
+                "task_id": "gen-seed-1",
+                "base_commit": "a" * 40,
+                "spec_sha256": pkg["spec_sha256"],
+                "task_tree_sha256": {
+                    "instruction.md": hashlib.sha256((spec_dir / "instruction.md").read_bytes()).hexdigest(),
+                    "solution/solution.patch": hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest(),
+                    "tests/test_feat.py": hashlib.sha256((spec_dir / "test_feat.py").read_bytes()).hexdigest(),
+                },
+            }
+            (ev_dir / "validation.json").write_text(json.dumps(val_json), encoding="utf-8")
+
+            # Baseline succeeds when all seed artifacts match
+            seed = _load_resume_seed(spec_dir, root, root, "a" * 40)
+            self.assertEqual(seed["spec"].id, "gen-seed-1")
+
+            # Mutate the referenced test file while keeping spec.json unchanged
+            (spec_dir / "test_feat.py").write_text("def test_ok():\n    assert 1 == 2\n", encoding="utf-8")
+            with self.assertRaises(GateError) as ctx:
+                _load_resume_seed(spec_dir, root, root, "a" * 40)
+            self.assertIn("resume_provenance_mismatch", str(ctx.exception))
+            self.assertIn("tests/test_feat.py", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

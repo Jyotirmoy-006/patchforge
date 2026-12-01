@@ -825,6 +825,13 @@ class TestAuthor(unittest.TestCase):
                 "task_id": "gen-src-1",
                 "base_commit": head,
                 "spec_sha256": src_sha,
+                "task_tree_sha256": {
+                    "instruction.md": hashlib.sha256((src_spec_dir / "instruction.md").read_bytes()).hexdigest(),
+                    "solution/solution.patch": hashlib.sha256((src_spec_dir / "solution.patch").read_bytes()).hexdigest(),
+                    "tests/test_regex_param_type.py": hashlib.sha256(
+                        (src_spec_dir / "test_regex_param_type.py").read_bytes()
+                    ).hexdigest(),
+                },
                 "harbor_runs": [
                     {"run": "nop-1", "reward": 0.0},
                     {"run": "nop-2", "reward": 0.0},
