@@ -2,33 +2,33 @@
   "models": [
     {
       "model": "models/gemini-3.1-flash-lite",
-      "requests": 12,
-      "successes": 12,
-      "failures": 0,
-      "input_tokens": 43031,
-      "output_tokens": 13472
+      "requests": 18,
+      "successes": 16,
+      "failures": 2,
+      "input_tokens": 53035,
+      "output_tokens": 17365
     },
     {
       "model": "models/gemini-3.5-flash",
-      "requests": 18,
+      "requests": 23,
       "successes": 2,
-      "failures": 16,
+      "failures": 21,
       "input_tokens": 5320,
       "output_tokens": 1999
     },
     {
       "model": "models/gemini-3.5-flash-lite",
-      "requests": 2,
-      "successes": 2,
+      "requests": 3,
+      "successes": 3,
       "failures": 0,
-      "input_tokens": 248,
-      "output_tokens": 265
+      "input_tokens": 5401,
+      "output_tokens": 1386
     },
     {
       "model": "models/gemini-3.6-flash",
-      "requests": 26,
+      "requests": 31,
       "successes": 1,
-      "failures": 25,
+      "failures": 30,
       "input_tokens": 241,
       "output_tokens": 185
     },
@@ -66,9 +66,9 @@
     },
     {
       "model": "models/gemini-4-hydrogen",
-      "requests": 32,
+      "requests": 37,
       "successes": 4,
-      "failures": 28,
+      "failures": 33,
       "input_tokens": 7708,
       "output_tokens": 7844
     },

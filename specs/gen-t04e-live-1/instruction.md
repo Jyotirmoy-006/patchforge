@@ -1,0 +1,1 @@
+This change introduces `RegexParamType` in `src/click/types.py`, allowing parameters to be validated against a compiled regular expression. It provides a `convert` method that raises a `BadParameter` exception if the input does not match the pattern. The `RegexParamType` is exported for public use.
