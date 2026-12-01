@@ -531,7 +531,7 @@ def build_mutation_repair_prompt(
             "alignment around the observable type `.name`, default diagnostic, or `__repr__`, return "
             "mode='instruction_and_test' with revised `instruction_md` and `test_file_text` (preserving "
             "`solution.patch` unchanged).\n"
-            "- When `solution.patch` itself must change, return mode='full_repair' to align `instruction_md`, "
+            "- When `solution.patch` itself must change (or a surviving mutant touches dead/unreachable code that should be simplified while preserving public behavior), return mode='full_repair' to align `instruction_md`, "
             "`edits`, and `test_file_text`.\n"
             "- Avoid requirements about private implementation details added solely to kill a mutant.\n"
             "- Preserve all existing behavioral coverage and assertions.\n"
