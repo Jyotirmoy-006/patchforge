@@ -1,0 +1,31 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..62af76b 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -378,6 +378,26 @@ class CliRunner:
+         self.catch_exceptions = catch_exceptions
+         self.capture = capture
+ 
++    def assert_snapshot(self, result: Result, snapshot_path: str | os.PathLike[str]) -> None:
++        """Asserts that the command output matches the content of the snapshot file.
++
++        If the file does not exist, it is created with the current output.
++        If the output differs, an AssertionError is raised.
++        """
++        import difflib
++        import pathlib
++
++        path = pathlib.Path(snapshot_path)
++        output = result.output
++
++        if not path.exists():
++            path.write_text(output, encoding=self.charset)
++            return
++
++        expected = path.read_text(encoding=self.charset)
++        if output != expected:
++            diff = list(difflib.unified_diff(expected.splitlines(), output.splitlines(), fromfile="expected", tofile="actual"))
++            raise AssertionError(f"Snapshot mismatch:\n{'\n'.join(diff)}")
+     def get_default_prog_name(self, cli: Command) -> str:
+         """Given a command object it will return the default program name
+         for it.  The default is the `name` attribute or ``"root"`` if not

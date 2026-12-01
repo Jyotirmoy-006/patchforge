@@ -1,0 +1,1 @@
+Added `JSONParamType` to `src/click/types.py` which parses string inputs into Python dictionaries or lists using the `json` module. The public name `JSON` is exported. It validates input and raises a `BadParameter` error if the input is not valid JSON. The `__repr__` method is implemented to return 'JSON'.

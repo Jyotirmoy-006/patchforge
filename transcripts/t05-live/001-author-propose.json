@@ -1,0 +1,113 @@
+{
+  "purpose": "author-propose",
+  "prompt": "Propose 15 distinct new feature ideas for pallets/click (base cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).\nAllowed categories: ['new parameter type', 'option or argument validation', 'command behaviour or help formatting', 'terminal or shell utility', 'testing utility', 'decorator or API convenience']\nAvailable src/click modules: [\"src/click/__init__.py:\", \"src/click/_compat.py:CYGWIN,WIN,is_ascii_encoding,get_best_encoding,get_binary_stdin,get_binary_stdout,get_binary_stderr,get_text_stdin\", \"src/click/_termui_impl.py:V,ProgressBar,get_pager_file,Editor,open_url\", \"src/click/_textwrap.py:TextWrapper\", \"src/click/_utils.py:Sentinel,UNSET,FLAG_NEEDS_VALUE,T_UNSET,T_FLAG_NEEDS_VALUE\", \"src/click/_winconsole.py:c_ssize_p,kernel32,GetStdHandle,ReadConsoleW,WriteConsoleW,GetConsoleMode,GetLastError,CommandLineToArgvW\", \"src/click/core.py:F,V,batch,augment_usage_errors,iter_params_for_processing,ParameterSource,Context,Command\", \"src/click/decorators.py:R,T,FC,pass_context,pass_obj,make_pass_decorator,pass_meta_key,CmdType\", \"src/click/exceptions.py:ClickException,UsageError,BadParameter,MissingParameter,NoSuchOption,NoSuchCommand,BadOptionUsage,BadArgumentUsage\", \"src/click/formatting.py:FORCED_WIDTH,measure_table,iter_rows,wrap_text,HelpFormatter,join_options\", \"src/click/globals.py:get_current_context,get_current_context,get_current_context,push_context,pop_context,resolve_color_default\", \"src/click/parser.py:V\", \"src/click/shell_completion.py:shell_complete,CompletionItem,ShellComplete,BashComplete,ZshComplete,FishComplete,PowerShellComplete,add_completion_class\", \"src/click/termui.py:V,visible_prompt_func,hidden_prompt_func,prompt,prompt,prompt,confirm,get_pager_file\", \"src/click/testing.py:ExceptionInfo,EchoingStdin,BytesIOCopy,StreamMixer,make_input_stream,Result,CliRunner\", \"src/click/types.py:ParamTypeInfoDict,ParamType,CompositeParamType,FuncParamType,UnprocessedParamType,StringParamType,Choice,DateTimeInfoDict\", \"src/click/utils.py:R,make_str,echo,open_file,format_filename,get_app_dir\"]\nPrioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants of the same behavior. Each behavior <= 120 words. Return JSON matching the schema.",
+  "prompt_sha256": "8b8352961beb363426f3b9920691e01d56a548d4d6781616044096bb591957a1",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "proposals": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "slug": {
+                "type": "STRING"
+              },
+              "title": {
+                "type": "STRING"
+              },
+              "category": {
+                "type": "STRING"
+              },
+              "behavior": {
+                "type": "STRING"
+              },
+              "target_file": {
+                "type": "STRING"
+              },
+              "model_after": {
+                "type": "STRING"
+              },
+              "new_symbols": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "public_names": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "category",
+              "behavior",
+              "target_file",
+              "model_after",
+              "new_symbols",
+              "public_names"
+            ]
+          }
+        }
+      },
+      "required": [
+        "proposals"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 429,
+      "latency_sec": 0.672,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h50m35.528915809s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-4-hydrogen\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67835s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 429,
+      "latency_sec": 0.735,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h50m34.693584887s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.6-flash\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67834s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "status": 429,
+      "latency_sec": 0.5,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h50m34.179777491s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.6-flash\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67834s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 9.312
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"proposals\": [\n    {\n      \"slug\": \"json-param-type\",\n      \"title\": \"JSON Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds a JSONParamType that automatically parses string inputs into Python dictionaries or lists using the json module, providing validation errors if the input is not valid JSON.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"Choice\",\n      \"new_symbols\": [\"JSON\"],\n      \"public_names\": [\"JSON\"]\n    },\n    {\n      \"slug\": \"regex-validation\",\n      \"title\": \"Regex Argument Validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Introduces a RegexType that validates parameter values against a compiled regular expression pattern, raising a BadParameter exception if the match fails.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"RegexType\"],\n      \"public_names\": [\"Regex\"]\n    },\n    {\n      \"slug\": \"dynamic-help-formatter\",\n      \"title\": \"Dynamic Help Formatting\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allows commands to define a custom help formatter class via a decorator, enabling dynamic generation of help text based on runtime state or environment variables.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"DynamicHelpFormatter\"],\n      \"public_names\": [\"DynamicHelpFormatter\"]\n    },\n    {\n      \"slug\": \"terminal-spinner-utility\",\n      \"title\": \"Terminal Spinner Utility\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Provides a context manager that displays an animated terminal spinner during long-running operations, automatically cleaning up the line upon completion.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"ProgressBar\",\n      \"new_symbols\": [\"spinner\"],\n      \"public_names\": [\"spinner\"]\n    },\n    {\n      \"slug\": \"cli-runner-snapshot-testing\",\n      \"title\": \"Snapshot Testing for CliRunner\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Adds a snapshot assertion method to CliRunner that compares command output against stored reference files, simplifying regression testing for complex CLI outputs.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"CliRunner\",\n      \"new_symbols\": [\"assert_snapshot\"],\n      \"public_names\": [\"assert_snapshot\"]\n    },\n    {\n      \"slug\": \"async-command-decorator\",\n      \"title\": \"Async Command Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"A decorator that wraps async functions, automatically running them within an event loop when the command is invoked, allowing for native async/await CLI logic.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"command\",\n      \"new_symbols\": [\"async_command\"],\n      \"public_names\": [\"async_command\"]\n    },\n    {\n      \"slug\": \"env-var-prefix-support\",\n      \"title\": \"Environment Variable Prefixing\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allows setting a global prefix for all environment variables used by a command group, preventing collisions in environments with many shared variables.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Context\",\n      \"new_symbols\": [\"env_prefix\"],\n      \"public_names\": [\"env_prefix\"]\n    },\n    {\n      \"slug\": \"file-size-param-type\",\n      \"title\": \"File Size Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"A parameter type that accepts human-readable file sizes (e.g., '10MB', '2GB') and converts them into integer byte counts.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"FileSize\"],\n      \"public_names\": [\"FileSize\"]\n    },\n    {\n      \"slug\": \"shell-completion-cache\",\n      \"title\": \"Shell Completion Caching\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Adds a caching mechanism for shell completion scripts to reduce latency in large command trees by storing generated completion results on disk.\",\n      \"target_file\": \"src/click/shell_completion.py\",\n      \"model_after\": \"ShellComplete\",\n      \"new_symbols\": [\"CachedShellComplete\"],\n      \"public_names\": [\"CachedShellComplete\"]\n    },\n    {\n      \"slug\": \"dependency-injection-decorator\",\n      \"title\": \"Dependency Injection Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"A decorator that injects registered services or objects into command functions based on type hints, facilitating cleaner dependency management.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"pass_obj\",\n      \"new_symbols\": [\"inject\"],\n      \"public_names\": [\"inject\"]\n    },\n    {\n      \"slug\": \"table-output-formatter\",\n      \"title\": \"Table Output Formatter\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"A utility that formats lists of data into aligned, ASCII-bordered tables, supporting column width calculation and text wrapping.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"TableFormatter\"],\n      \"public_names\": [\"TableFormatter\"]\n    },\n    {\n      \"slug\": \"input-stream-mocking\",\n      \"title\": \"Input Stream Mocking\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Enhances CliRunner to allow mocking of stdin with specific sequences of inputs, including delays between inputs to test interactive prompts.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"make_input_stream\",\n      \"new_symbols\": [\"MockStdin\"],\n      \"public_names\": [\"MockStdin\"]\n    },\n    {\n      \"slug\": \"range-validation\",\n      \"title\": \"Numeric Range Validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"A parameter type that enforces numeric inputs to be within a specified min/max range, providing clear error messages when values are out of bounds.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"RangeType\"],\n      \"public_names\": [\"Range\"]\n    },\n    {\n      \"slug\": \"color-theme-manager\",\n      \"title\": \"Color Theme Manager\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Provides a central registry for defining and applying color themes across all Click output, ensuring consistent styling for errors, headers, and prompts.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"echo\",\n      \"new_symbols\": [\"ThemeManager\"],\n      \"public_names\": [\"ThemeManager\"]\n    },\n    {\n      \"slug\": \"lazy-command-loading\",\n      \"title\": \"Lazy Command Loading\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Enables lazy loading of subcommands from external modules, improving startup time for large CLI applications with many commands.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Command\",\n      \"new_symbols\": [\"LazyCommand\"],\n      \"public_names\": [\"LazyCommand\"]\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 691,
+    "candidatesTokenCount": 1821,
+    "totalTokenCount": 2512,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 691
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

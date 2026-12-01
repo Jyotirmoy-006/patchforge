@@ -1,0 +1,131 @@
+{
+  "purpose": "author-impl-1-r3",
+  "prompt": "Focused repair for oracle_feature_test_failed (assertion failure(s) with solution.patch applied).\n\nFailing test IDs: tests/test_json_param_type.py::test_json_type_repr\n\nExpected/actual mismatches from pytest:\n>       assert repr(JSON) == \"JSON\"\nE         - JSON\nE         + <click.types.JSONParamType object at 0x7f943c6ee300>\n\nFeature contract:\nBehavior: Adds a JSONParamType that automatically parses string inputs into Python dictionaries or lists using the json module, providing validation errors if the input is not valid JSON.\n\ninstruction.md:\nAdded `JSONParamType` to `src/click/types.py` which parses string inputs into Python dictionaries or lists using the `json` module. The public name `JSON` is exported. It validates input and raises a `BadParameter` error if the input is not valid JSON.\n\nCurrent test_file_text:\nimport pytest\nimport click\n\ndef test_json_type_parsing():\n    from click.types import JSON\n    assert JSON.convert('{\"a\": 1}', None, None) == {\"a\": 1}\n    assert JSON.convert('[1, 2, 3]', None, None) == [1, 2, 3]\n\ndef test_json_type_invalid():\n    from click.types import JSON\n    with pytest.raises(click.BadParameter, match=\"is not valid JSON\"):\n        JSON.convert('invalid', None, None)\n\ndef test_json_type_name():\n    from click.types import JSON\n    assert JSON.name == \"json\"\n\ndef test_json_type_repr():\n    from click.types import JSON\n    assert repr(JSON) == \"JSON\"\n\ndef test_json_type_already_parsed():\n    from click.types import JSON\n    val = {\"x\": 1}\n    assert JSON.convert(val, None, None) is val\n\ndef test_json_type_integration():\n    # Use getattr to avoid import errors at collection time if JSON is not yet present\n    if not hasattr(click, 'JSON'):\n        pytest.skip(\"JSON type not implemented yet\")\n    @click.command()\n    @click.option('--data', type=click.JSON)\n    def cmd(data):\n        click.echo(data)\n    runner = click.testing.CliRunner()\n    result = runner.invoke(cmd, ['--data', '{\"foo\": \"bar\"}'])\n    assert result.exit_code == 0\n    assert result.output.strip() == \"{'foo': 'bar'}\"\n\nLast 40 lines of pytest output:\nFeature test(s) failed with solution.patch (rc=1): tests/test_json_param_type.py::test_json_type_repr\n...F..                                                                   [100%]\n=================================== FAILURES ===================================\n_____________________________ test_json_type_repr ______________________________\n\n    def test_json_type_repr():\n        from click.types import JSON\n>       assert repr(JSON) == \"JSON\"\nE       AssertionError: assert '<click.types...7f943c6ee300>' == 'JSON'\nE         \nE         - JSON\nE         + <click.types.JSONParamType object at 0x7f943c6ee300>\n\ntests/test_json_param_type.py:20: AssertionError\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_json_param_type.py::test_json_type_parsing\nPASSED tests/test_json_param_type.py::test_json_type_invalid\nPASSED tests/test_json_param_type.py::test_json_type_name\nPASSED tests/test_json_param_type.py::test_json_type_already_parsed\nPASSED tests/test_json_param_type.py::test_json_type_integration\nFAILED tests/test_json_param_type.py::test_json_type_repr - AssertionError: a...\n1 failed, 5 passed in 0.03s\n\nInstructions:\n- If the implementation already matches the feature contract, return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n- If the failure requires an implementation change, return mode='full_repair', explain in contract_explanation which contract requirement the implementation violates, and provide revised edits, instruction_md, and test_file_text.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\nValid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n[src/click/types.py] anchors:\nL1046: def _is_file_like(value: t.Any) -> te.TypeIs[t.IO[t.Any]]:\nL1050: class PathInfoDict(ParamTypeInfoDict):\nL1059: class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\nL1254: class TupleInfoDict(ParamTypeInfoDict):\nL1258: class Tuple(CompositeParamType[tuple[t.Any, ...]]):\nL1311: def _guess_type(\nL1347: def convert_type(ty: None, default: None = None) -> StringParamType: ...\nL1349: def convert_type(\nL1353: def convert_type(\nL1356: def convert_type(\nL1418: #: type.\nL1419: INT: t.Final[IntParamType] = IntParamType()\nL1420: \nL1421: #: A floating point value parameter.  This can also be selected by using\nL1422: #: ``float`` as type.\nL1423: FLOAT: t.Final[FloatParamType] = FloatParamType()\nL1424: \nL1425: #: A boolean parameter.  This is the default for boolean flags.  This can\nL1426: #: also be selected by using ``bool`` as a type.\nL1427: BOOL: t.Final[BoolParamType] = BoolParamType()\nL1428: \nL1429: #: A UUID parameter.\nL1430: UUID: t.Final[UUIDParameterType] = UUIDParameterType()\nL1431: \nL1432: \nL1433: class OptionHelpExtra(t.TypedDict, total=False):\nL1434:     envvars: tuple[str, ...]\nL1435:     default: str\nL1436:     range: str\nL1437:     required: str\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "050a65bbb393d3b716484aa1a23bdec6f431b0278e6956621a21bd2d0871eac5",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 429,
+      "latency_sec": 0.703,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h48m24.184647648s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-4-hydrogen\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67704s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 429,
+      "latency_sec": 0.516,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h48m23.758474006s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.6-flash\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67703s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "status": 429,
+      "latency_sec": 0.921,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h48m22.875871194s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"67702s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 3.094
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"mode\": \"full_repair\",\n  \"test_file_text\": \"import pytest\\nimport click\\n\\ndef test_json_type_parsing():\\n    from click.types import JSON\\n    assert JSON.convert('{\\\"a\\\": 1}', None, None) == {\\\"a\\\": 1}\\n    assert JSON.convert('[1, 2, 3]', None, None) == [1, 2, 3]\\n\\ndef test_json_type_invalid():\\n    from click.types import JSON\\n    with pytest.raises(click.BadParameter, match=\\\"is not valid JSON\\\"):\\n        JSON.convert('invalid', None, None)\\n\\ndef test_json_type_name():\\n    from click.types import JSON\\n    assert JSON.name == \\\"json\\\"\\n\\ndef test_json_type_repr():\\n    from click.types import JSON\\n    assert repr(JSON) == \\\"JSON\\\"\\n\\ndef test_json_type_already_parsed():\\n    from click.types import JSON\\n    val = {\\\"x\\\": 1}\\n    assert JSON.convert(val, None, None) is val\\n\\ndef test_json_type_integration():\\n    @click.command()\\n    @click.option('--data', type=click.JSON)\\n    def cmd(data):\\n        click.echo(data)\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cmd, ['--data', '{\\\"foo\\\": \\\"bar\\\"}'])\\n    assert result.exit_code == 0\\n    assert result.output.strip() == \\\"{'foo': 'bar'}\\\"\",\n  \"contract_explanation\": \"The implementation of JSONParamType lacked a __repr__ method, causing it to default to the standard object representation instead of the expected 'JSON' string required for consistent CLI type representation.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/types.py\",\n      \"anchor\": \"class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\",\n      \"position\": \"before\",\n      \"new_text\": \"class JSONParamType(ParamType):\\n    name = \\\"json\\\"\\n\\n    def __repr__(self) -> str:\\n        return \\\"JSON\\\"\\n\\n    def convert(self, value: t.Any, param: click.Parameter | None, ctx: click.Context | None) -> t.Any:\\n        if isinstance(value, (dict, list)):\\n            return value\\n        try:\\n            import json\\n            return json.loads(value)\\n        except (ValueError, TypeError):\\n            self.fail(f\\\"{value!r} is not valid JSON\\\", param, ctx)\\n\\nJSON = JSONParamType()\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .types import INT as INT\",\n      \"position\": \"after\",\n      \"new_text\": \"from .types import JSON as JSON\"\n    }\n  ],\n  \"instruction_md\": \"Added `JSONParamType` to `src/click/types.py` which parses string inputs into Python dictionaries or lists using the `json` module. The public name `JSON` is exported. It validates input and raises a `BadParameter` error if the input is not valid JSON. The `__repr__` method is implemented to return 'JSON'.\"\n}",
+  "usage": {
+    "promptTokenCount": 2190,
+    "candidatesTokenCount": 801,
+    "totalTokenCount": 2991,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2190
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

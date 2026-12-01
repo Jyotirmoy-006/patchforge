@@ -1,0 +1,1 @@
+Implemented `async_command` decorator in `src/click/decorators.py`. This decorator wraps an asynchronous function, ensuring it is executed within an event loop using `asyncio.run` when the command is invoked. Added `async_command` to `src/click/__init__.py` to expose it as a public API.

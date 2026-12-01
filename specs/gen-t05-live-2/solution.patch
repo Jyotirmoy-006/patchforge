@@ -1,0 +1,16 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..1ba4839 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -108,6 +108,11 @@ def wrap_text(
+ 
+ 
+ class HelpFormatter:
++class DynamicHelpFormatter(HelpFormatter):
++    """A subclass of :class:`HelpFormatter` that allows for dynamic
++    help text generation based on runtime state.
++    """
++    pass
+     """This class helps with formatting text-based help pages.  It's
+     usually just needed for very special internal cases, but it's also
+     exposed so that developers can write their own fancy outputs.

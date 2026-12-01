@@ -1,0 +1,1 @@
+Added `assert_snapshot` method to `CliRunner` to facilitate regression testing of CLI output. This method compares the `output` of a `Result` object against a reference file. If the file does not exist, it creates it. If the output differs, it raises an `AssertionError` with a diff. The `assert_snapshot` method is intended to be used in conjunction with `invoke`.

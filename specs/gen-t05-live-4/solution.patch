@@ -1,0 +1,24 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ee7b013 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .decorators import async_command as async_command
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..34803d0 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -136,6 +136,7 @@ CmdType = t.TypeVar("CmdType", bound=Command)
+ # variant: no call, directly as decorator for a function.
+ @t.overload
+ def command(name: _AnyCallable) -> Command: ...
++def async_command(name: _AnyCallable = None, **attrs: t.Any) -> t.Callable[[_AnyCallable], Command]: import asyncio; from functools import wraps; from .core import Command; def decorator(f: _AnyCallable) -> Command: @wraps(f) def wrapper(*args, **kwargs): return asyncio.run(f(*args, **kwargs)); return command(name, **attrs)(wrapper) if callable(name) else command(name, **attrs)(wrapper); return decorator(name) if callable(name) else decorator
+ 
+ 
+ # variant: with positional name and with positional or keyword cls argument:

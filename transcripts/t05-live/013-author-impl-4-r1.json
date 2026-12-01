@@ -1,0 +1,121 @@
+{
+  "purpose": "author-impl-4-r1",
+  "prompt": "Implement feature: {\"slug\": \"async-command-decorator\", \"title\": \"Async Command Decorator\", \"category\": \"decorator or API convenience\", \"behavior\": \"A decorator that wraps async functions, automatically running them within an event loop when the command is invoked, allowing for native async/await CLI logic.\", \"target_file\": \"src/click/decorators.py\", \"model_after\": \"command\", \"new_symbols\": [\"async_command\"], \"public_names\": [\"async_command\"]}\nTarget file src/click/decorators.py (lines=625), model_after source:\ndef command(name: _AnyCallable) -> Command: ...\n\n\n[src/click/decorators.py] anchors:\nL288: def group(\nL293: def group(\nL314: def _param_memo(f: t.Callable[..., t.Any], param: Parameter) -> None:\nL324: def argument(\nL352: def option(\nL380: def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL404: def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL421: def version_option(\nL559: def custom_version_option(\nL601: def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL606:         value ``\"--help\"``.\nL607:     :param kwargs: Extra arguments are passed to :func:`option`.\nL608:     \"\"\"\nL609: \nL610:     def show_help(ctx: Context, param: Parameter, value: bool) -> None:\nL611:         \"\"\"Callback that print the help page on ``<stdout>`` and exits.\"\"\"\nL612:         if value and not ctx.resilient_parsing:\nL613:             echo(ctx.get_help(), color=ctx.color)\nL614:             ctx.exit()\nL615: \nL616:     if not param_decls:\nL617:         param_decls = (\"--help\",)\nL618: \nL619:     kwargs.setdefault(\"is_flag\", True)\nL620:     kwargs.setdefault(\"expose_value\", False)\nL621:     kwargs.setdefault(\"is_eager\", True)\nL622:     kwargs.setdefault(\"help\", _(\"Show this message and exit.\"))\nL623:     kwargs.setdefault(\"callback\", show_help)\nL624: \nL625:     return option(*param_decls, **kwargs)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: async_command.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n",
+  "prompt_sha256": "861e0ce33005e72b4d7ee77841c43029264c41715487017626a3c6ffae7f3d8c",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 429,
+      "latency_sec": 0.328,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h24m12.743708578s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-4-hydrogen\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"66252s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 429,
+      "latency_sec": 0.687,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h24m12.060960991s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"66252s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "status": 429,
+      "latency_sec": 0.313,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 18h24m11.740895142s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"66251s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 2.578
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implemented `async_command` decorator in `src/click/decorators.py`. This decorator wraps an asynchronous function, ensuring it is executed within an event loop using `asyncio.run` when the command is invoked. Added `async_command` to `src/click/__init__.py` to expose it as a public API.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/decorators.py\",\n      \"anchor\": \"def command(name: _AnyCallable) -> Command: ...\",\n      \"position\": \"after\",\n      \"new_text\": \"def async_command(name: _AnyCallable) -> Command: import asyncio; from functools import wraps; from .core import Command; def decorator(f: _AnyCallable) -> Command: @wraps(f) def wrapper(*args, **kwargs): return asyncio.run(f(*args, **kwargs)); return command(name)(wrapper) if callable(name) else command(name)(wrapper); return decorator(name) if callable(name) else decorator\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .utils import open_file as open_file\",\n      \"position\": \"after\",\n      \"new_text\": \"from .decorators import async_command as async_command\"\n    }\n  ],\n  \"test_file_text\": \"import click\\nimport asyncio\\nimport pytest\\n\\ndef test_async_command_execution():\\n    @click.group()\\n    def cli(): pass\\n    @cli.command()\\n    @click.async_command\\n    async def run(): return \\\"done\\\"\\n    assert asyncio.run(run()) == \\\"done\\\"\\n\\ndef test_async_command_with_args():\\n    @click.async_command\\n    async def run(val):\\n        await asyncio.sleep(0.01)\\n        return val\\n    assert asyncio.run(run(\\\"test\\\")) == \\\"test\\\"\\n\\ndef test_async_command_integration():\\n    @click.command()\\n    @click.async_command\\n    async def run(): return 42\\n    ctx = click.Context(run)\\n    assert run.callback() == 42\\n\\ndef test_async_command_decorator_name():\\n    from click import async_command\\n    assert async_command.__name__ == \\\"async_command\\\"\\n\\ndef test_async_command_is_callable():\\n    import click\\n    assert callable(click.async_command)\"\n}",
+  "usage": {
+    "promptTokenCount": 1347,
+    "candidatesTokenCount": 591,
+    "totalTokenCount": 1938,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1347
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}
