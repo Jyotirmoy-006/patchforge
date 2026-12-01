@@ -557,7 +557,11 @@ def _load_resume_seed(
         )
     val_path = root_dir / "evidence" / spec.id / "validation.json"
     if not val_path.is_file():
-        raise GateError("resume_evidence_missing", f"Matching validation.json not found: {val_path}")
+        alt_val = spec_json_path.parent.parent.parent / "evidence" / spec.id / "validation.json"
+        if alt_val.is_file():
+            val_path = alt_val
+        else:
+            raise GateError("resume_evidence_missing", f"Matching validation.json not found: {val_path}")
     val_json = json.loads(val_path.read_text(encoding="utf-8"))
     actual_sha = hashlib.sha256(spec_json_path.read_bytes()).hexdigest()
     if (
