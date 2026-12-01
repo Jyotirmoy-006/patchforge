@@ -1,0 +1,38 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..347c61b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -67,6 +67,7 @@ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
++from .types import RegexParamType as RegexParamType
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..f6f561b 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1435,3 +1435,21 @@ class OptionHelpExtra(t.TypedDict, total=False):
+     default: str
+     range: str
+     required: str
++class RegexParamType(ParamType):
++    name = "regex"
++
++    def __init__(self, pattern: str, message: str | None = None) -> None:
++        import re
++        self.pattern = pattern
++        self.re = re.compile(pattern)
++        self.message = message
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> t.Any:
++        if self.re.search(value):
++            return value
++        if self.message:
++            self.fail(self.message, param, ctx)
++        self.fail(f"{value!r} is not a valid match for pattern {self.pattern!r}.", param, ctx)
++
++    def __repr__(self) -> str:
++        return f"RegexParamType({self.pattern!r})"
