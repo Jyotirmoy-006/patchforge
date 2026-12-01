@@ -120,12 +120,39 @@ def _run_feature_tests_in_container(
         py_cmd = ["docker", "exec", cid, "pytest", "-q", "-rA", "-p", "no:cacheprovider", *rel_tests]
         log_cmd(py_cmd)
         res = subprocess.run(py_cmd, capture_output=True, text=True)
-        passed, failed, errored = _parse_pytest_ra(res.stdout)
-        return res.returncode, passed, failed, errored, res.stdout
+        combined = res.stdout
+        if res.stderr and res.stderr.strip():
+            combined = f"{res.stdout.rstrip()}\n[stderr]\n{res.stderr.strip()}\n" if res.stdout.strip() else res.stderr
+        passed, failed, errored = _parse_pytest_ra(combined)
+        return res.returncode, passed, failed, errored, combined
     finally:
         kill_cmd = ["docker", "kill", cid]
         log_cmd(kill_cmd)
         subprocess.run(kill_cmd, capture_output=True)
+
+
+def _is_collection_failure(
+    rc: int,
+    passed: set[str],
+    failed: set[str],
+    errored: set[str],
+    output: str,
+) -> bool:
+    """Return True if pytest aborted or errored during test collection."""
+    low = output.lower()
+    if rc == 2 or "error during collection" in low or "errors during collection" in low or "error collecting " in low:
+        return True
+    if errored and not passed and not failed and all("::" not in e for e in errored):
+        return True
+    return False
+
+
+def _bound_pytest_excerpt(output: str, max_lines: int = 40, max_chars: int = 2500) -> str:
+    lines = output.strip().splitlines()
+    excerpt = "\n".join(lines[:max_lines])
+    if len(excerpt) > max_chars:
+        excerpt = excerpt[:max_chars] + "\n...[truncated]"
+    return excerpt
 
 
 def derive_fail_to_pass(
@@ -135,13 +162,19 @@ def derive_fail_to_pass(
     log_cmd: Callable[[list[str]], None],
 ) -> list[str]:
     """P5: Derive fail_to_pass.json from base-fail and patched-pass runs."""
-    _, base_passed, base_failed, base_errored, _ = _run_feature_tests_in_container(
+    base_rc, base_passed, base_failed, base_errored, base_out = _run_feature_tests_in_container(
         agent_image, spec.test_paths, None, log_cmd
     )
     if base_passed:
         raise GateError(
             "passes_without_feature",
             f"Feature test(s) passed at base commit: {', '.join(sorted(base_passed))}",
+        )
+    if _is_collection_failure(base_rc, base_passed, base_failed, base_errored, base_out):
+        excerpt = _bound_pytest_excerpt(base_out)
+        raise GateError(
+            "baseline_collection_failed",
+            f"Feature test collection failed at base commit (rc={base_rc}).\n{excerpt}",
         )
 
     patch_text = spec.solution_patch_path.read_text(encoding="utf-8")
@@ -155,7 +188,8 @@ def derive_fail_to_pass(
             f"Feature test(s) failed with solution.patch (rc={rc}): {', '.join(bad)}\n{out}",
         )
 
-    f2p = sorted((base_failed | base_errored) & patch_passed)
+    base_node_failures = base_failed | {e for e in base_errored if "::" in e}
+    f2p = sorted(base_node_failures & patch_passed)
     if not f2p:
         raise GateError("empty_fail_to_pass", "No fail_to_pass node ids derived")
     _write_json(task_dir / "tests" / "fail_to_pass.json", f2p)

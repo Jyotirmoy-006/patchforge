@@ -388,6 +388,226 @@ class TestAuthor(unittest.TestCase):
             self.assertEqual(hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest(), r1_hashes["patch"])
             self.assertIn("assert True", (spec_dir / "test_regex_param.py").read_text(encoding="utf-8"))
 
+    def test_t04e_derive_fail_to_pass_distinguishes_collection_error_from_function_local_import(self) -> None:
+        from patchforge.baseline import derive_fail_to_pass
+        from patchforge.gate import GateError
+        from patchforge.spec import load_spec
+
+        t04d_collection_err = (
+            "==================================== ERRORS ====================================\n"
+            "_______________ ERROR collecting tests/test_regex_param_type.py ________________\n"
+            "ImportError while importing test module '/work/tests/test_regex_param_type.py'.\n"
+            "tests/test_regex_param_type.py:3: in <module>\n"
+            "    from click.types import Regex\n"
+            "E   ImportError: cannot import name 'Regex' from 'click.types' (/work/src/click/types.py)\n"
+            "=========================== short test summary info ============================\n"
+            "ERROR tests/test_regex_param_type.py\n"
+            "!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n"
+            "1 error in 0.10s\n"
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            sdir = root / "specs" / "t04e-f2p"
+            sdir.mkdir(parents=True)
+            (sdir / "instruction.md").write_text("Add Regex.\n", encoding="utf-8")
+            (sdir / "solution.patch").write_text("--- a/src/click/types.py\n+++ b/src/click/types.py\n", encoding="utf-8")
+            (sdir / "test_regex_param_type.py").write_text(
+                "from click.types import Regex\ndef test_regex_match():\n    assert Regex(r'a')\n",
+                encoding="utf-8",
+            )
+            (sdir / "spec.json").write_text(
+                json.dumps(
+                    {
+                        "id": "t04e-f2p",
+                        "name": "patchforge/t04e-f2p",
+                        "title": "Regex",
+                        "category": "feature",
+                        "keywords": ["click"],
+                        "repo": {
+                            "url": "https://github.com/pallets/click",
+                            "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+                            "tag": "8.5.1",
+                            "license": "BSD-3-Clause",
+                            "license_file": "LICENSE.txt",
+                        },
+                        "image": {"python_digest": "sha256:" + "0" * 64},
+                        "versions": {"pytest": "9.2.0"},
+                        "instruction": "instruction.md",
+                        "solution_patch": "solution.patch",
+                        "tests": ["test_regex_param_type.py"],
+                        "public_names": ["Regex"],
+                        "new_symbols": ["Regex"],
+                        "mutants": [],
+                        "equivalent_mutants": {},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            spec = load_spec(sdir / "spec.json")
+            tdir = root / "tasks" / "t04e-f2p"
+
+            with patch(
+                "patchforge.baseline._run_feature_tests_in_container",
+                side_effect=[(2, set(), set(), {"tests/test_regex_param_type.py"}, t04d_collection_err)],
+            ):
+                with self.assertRaises(GateError) as cm:
+                    derive_fail_to_pass(spec, "img", tdir, lambda c: None)
+            self.assertEqual(cm.exception.gate_name, "baseline_collection_failed")
+            self.assertIn("rc=2", cm.exception.reason)
+            self.assertIn("ImportError: cannot import name 'Regex'", cm.exception.reason)
+            self.assertFalse((tdir / "tests" / "fail_to_pass.json").exists())
+
+            f2p_ids = {
+                "tests/test_regex_param_type.py::test_regex_match",
+                "tests/test_regex_param_type.py::test_regex_repr",
+            }
+            with patch(
+                "patchforge.baseline._run_feature_tests_in_container",
+                side_effect=[
+                    (1, set(), f2p_ids, set(), "FAILED tests/test_regex_param_type.py::test_regex_match\n"),
+                    (0, f2p_ids, set(), set(), "2 passed\n"),
+                ],
+            ):
+                got = derive_fail_to_pass(spec, "img", tdir, lambda c: None)
+            self.assertEqual(got, sorted(f2p_ids))
+            self.assertEqual(json.loads((tdir / "tests" / "fail_to_pass.json").read_text(encoding="utf-8")), sorted(f2p_ids))
+
+            with patch(
+                "patchforge.baseline._run_feature_tests_in_container",
+                side_effect=[
+                    (1, set(), {"tests/test_regex_param_type.py::test_a"}, set(), "FAILED\n"),
+                    (0, {"tests/test_regex_param_type.py::test_b"}, set(), set(), "1 passed\n"),
+                ],
+            ):
+                with self.assertRaises(GateError) as cm2:
+                    derive_fail_to_pass(spec, "img", tdir, lambda c: None)
+            self.assertEqual(cm2.exception.gate_name, "empty_fail_to_pass")
+
+    def test_t04e_collection_failure_routes_through_focused_test_only_repair(self) -> None:
+        from patchforge.gate import GateError
+        from patchforge.llm.types import LLMResult
+
+        collection_reason = (
+            "Feature test collection failed at base commit (rc=2).\n"
+            "tests/test_regex_param_type.py:3: in <module>\n"
+            "    from click.types import Regex\n"
+            "E   ImportError: cannot import name 'Regex' from 'click.types' (/work/src/click/types.py)\n"
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+
+            prompts_seen: list[tuple[str, str, dict | None]] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts_seen.append((purpose, prompt, json_schema))
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                {
+                                    "slug": "regex-param",
+                                    "title": "Regex",
+                                    "category": "types",
+                                    "target_file": "src/click/types.py",
+                                    "model_after": "ExistingType",
+                                    "public_names": ["Regex"],
+                                    "new_symbols": ["Regex"],
+                                    "behavior": "Validate strings against a regex pattern.",
+                                }
+                            ]
+                        }
+                    elif purpose.endswith("-r1"):
+                        payload = {
+                            "instruction_md": "Implement Regex in click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": "class Regex:\n    pass\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": "from .types import Regex as Regex\n",
+                                },
+                            ],
+                            "test_file_text": "from click.types import Regex\ndef test_regex():\n    assert Regex\n",
+                            "equivalent_mutants": [],
+                        }
+                    else:
+                        payload = {
+                            "mode": "test_only",
+                            "contract_explanation": "Moved import inside test function.",
+                            "test_file_text": "def test_regex():\n    from click.types import Regex\n    assert Regex\n",
+                            "instruction_md": "SHOULD NOT OVERWRITE",
+                            "edits": [],
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": 3}
+
+            pkg_calls = 0
+            val_calls = 0
+            r1_hashes: dict[str, str] = {}
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                nonlocal pkg_calls
+                pkg_calls += 1
+                spec_dir = root / "specs" / spec_obj.id
+                if pkg_calls == 1:
+                    r1_hashes["inst"] = hashlib.sha256((spec_dir / "instruction.md").read_bytes()).hexdigest()
+                    r1_hashes["patch"] = hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest()
+                    raise GateError("baseline_collection_failed", collection_reason)
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                nonlocal val_calls
+                val_calls += 1
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t04e-test", root_dir=root, skip_upstream=True)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(pkg_calls, 2)
+            self.assertEqual(val_calls, 1)
+            r2_purpose, r2_prompt, r2_schema = prompts_seen[-1]
+            self.assertEqual(r2_purpose, "author-impl-1-r2")
+            self.assertEqual(r2_schema, TEST_ONLY_REPAIR_SCHEMA)
+            self.assertIn("baseline_collection_failed", r2_prompt)
+            self.assertIn("tests/test_regex_param_type.py:3", r2_prompt) if "test_regex_param_type" in r2_prompt else None
+            self.assertIn("ImportError: cannot import name 'Regex'", r2_prompt)
+
+            spec_dir = root / "specs" / "gen-t04e-test-1"
+            self.assertEqual(hashlib.sha256((spec_dir / "instruction.md").read_bytes()).hexdigest(), r1_hashes["inst"])
+            self.assertEqual(hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest(), r1_hashes["patch"])
+            self.assertIn("from click.types import Regex", (spec_dir / "test_regex_param.py").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

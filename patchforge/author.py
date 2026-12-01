@@ -104,6 +104,11 @@ TEST_ONLY_REPAIR_SCHEMA = {
 }
 
 _PROMPT_REPR_RULES = (
+    "- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n"
+    "- NEVER import newly introduced symbols at module top level (for example, do not write top-level "
+    "`from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve "
+    "them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` "
+    "or `from click.types import NewSymbol` inside `def test_...()`).\n"
     "- Derive expected Python representations from input values using repr() or !r when representation "
     "is part of the contract; avoid hardcoding escaped strings.\n"
     "- For diagnostics whose exact wording is unspecified, test the exception type and required content "
@@ -363,6 +368,38 @@ def build_test_repair_prompt(
     return "\n\n".join(parts)
 
 
+def build_collection_repair_prompt(
+    *,
+    prop: dict[str, Any],
+    instruction_md: str,
+    test_file_text: str,
+    reason: str,
+) -> str:
+    """Build focused test-only repair prompt for baseline_collection_failed errors."""
+    location_lines = [
+        ln
+        for ln in reason.splitlines()
+        if ln.startswith(("ERROR collecting", "E   ", "tests/")) or re.search(r"tests/[^\s:]+:\d+:", ln)
+    ]
+    parts = [
+        "Focused repair for baseline_collection_failed (pytest failed to collect tests at the pinned base commit).",
+        "Import/collection error details:\n" + ("\n".join(location_lines) if location_lines else reason),
+        f"Pytest output:\n{reason}",
+        f"Feature contract:\nBehavior: {prop.get('behavior', '')}\n\ninstruction.md:\n{instruction_md}",
+        f"Current test_file_text:\n{test_file_text}",
+        (
+            "Instructions:\n"
+            "- Return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch "
+            "will be preserved unchanged).\n"
+            "- Move imports of newly introduced symbols inside each test function or resolve them through an "
+            "existing module inside the test so pytest collects all tests at both the pinned base commit and "
+            "the patched commit.\n"
+            f"{_PROMPT_REPR_RULES}"
+        ),
+    ]
+    return "\n\n".join(parts)
+
+
 def build_repair_feedback(
     stage: str,
     error_msg: str,
@@ -592,6 +629,17 @@ def run_author(
                 with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                     rf.write(f"=== round {round_idx}: REJECTED ===\n{'; '.join(reasons)}\n")
             except GateError as exc:
+                if exc.gate_name == "baseline_collection_failed":
+                    focused_prompt = build_collection_repair_prompt(
+                        prop=prop,
+                        instruction_md=(spec_dir / "instruction.md").read_text(encoding="utf-8"),
+                        test_file_text=(spec_dir / test_name).read_text(encoding="utf-8"),
+                        reason=exc.reason,
+                    )
+                    with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                        rf.write(f"=== round {round_idx}: {exc.gate_name} (focused) ===\n{exc.reason}\n")
+                    continue
+
                 if exc.gate_name == "oracle_feature_test_failed":
                     parsed = parse_pytest_assertion_failures(exc.reason)
                     if parsed["is_assertion"]:
