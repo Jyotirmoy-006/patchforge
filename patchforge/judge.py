@@ -68,9 +68,8 @@ def check_agent_environment(
     rel_test = test_file.lstrip("/")
     probe = (
         "import pathlib, sys; "
-        "bad = []; "
-        "for p in ['/work/solution.patch', '/solution', '/tests', f'/work/{sys.argv[1]}']: "
-        "  if pathlib.Path(p).exists(): bad.append(p); "
+        "bad = [p for p in ['/work/solution.patch', '/solution', '/tests', f'/work/{sys.argv[1]}'] "
+        "if pathlib.Path(p).exists()]; "
         "print('CLEAN' if not bad else 'LEAK:' + ','.join(bad)); "
         "sys.exit(0 if not bad else 1)"
     )
