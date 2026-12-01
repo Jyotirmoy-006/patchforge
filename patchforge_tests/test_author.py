@@ -608,6 +608,156 @@ class TestAuthor(unittest.TestCase):
             self.assertEqual(hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest(), r1_hashes["patch"])
             self.assertIn("from click.types import Regex", (spec_dir / "test_regex_param.py").read_text(encoding="utf-8"))
 
+    def test_t04f_mutation_repair_prompt_from_t04e_fixture(self) -> None:
+        from patchforge.author import build_mutation_repair_prompt
+
+        root = Path(__file__).resolve().parent.parent
+        val_json = json.loads((root / "evidence" / "gen-t04e-live-1" / "validation.json").read_text(encoding="utf-8"))
+        inst_md = (root / "specs" / "gen-t04e-live-1" / "instruction.md").read_text(encoding="utf-8")
+        test_txt = (root / "specs" / "gen-t04e-live-1" / "test_regex_param_type.py").read_text(encoding="utf-8")
+        survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
+        self.assertEqual([s["id"] for s in survs], ["auto_001_str_const_types_L351_C11", "auto_007_str_const_types_L364_C20"])
+
+        prompt = build_mutation_repair_prompt(
+            prop={"slug": "regex-param-type", "title": "RegexParamType", "public_names": ["RegexParamType"], "behavior": "Validate strings against regex."},
+            instruction_md=inst_md,
+            test_file_text=test_txt,
+            reasons=val_json.get("rejection_reasons") or ["surviving mutants: auto_001_str_const_types_L351_C11, auto_007_str_const_types_L364_C20"],
+            survivors=survs,
+            available_anchors="src/click/types.py: class Choice:",
+        )
+        for s in survs:
+            self.assertIn(s["id"], prompt)
+            self.assertIn(f"{s['file']}:{s['line']}:{s['col']}", prompt)
+            self.assertIn(repr(s["old_text"]), prompt)
+            self.assertIn(repr(s["new_text"]), prompt)
+        self.assertIn("RegexParamType", prompt)
+        self.assertIn("test_regex_param_type_failure", prompt)
+        self.assertIn("backed by `instruction_md`", prompt)
+        self.assertIn("private implementation details", prompt)
+
+    def test_t04f_run_author_routes_survivors_through_mutation_repair(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        root_repo = Path(__file__).resolve().parent.parent
+        val_fixture = json.loads((root_repo / "evidence" / "gen-t04e-live-1" / "validation.json").read_text(encoding="utf-8"))
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+
+            prompts_seen: list[tuple[str, str, dict | None]] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts_seen.append((purpose, prompt, json_schema))
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                {
+                                    "slug": "regex-param",
+                                    "title": "RegexParamType",
+                                    "category": "types",
+                                    "target_file": "src/click/types.py",
+                                    "model_after": "ExistingType",
+                                    "public_names": ["RegexParamType"],
+                                    "new_symbols": ["RegexParamType"],
+                                    "behavior": "Validate strings against a regex pattern.",
+                                }
+                            ]
+                        }
+                    elif purpose.endswith("-r1"):
+                        payload = {
+                            "instruction_md": "Implement RegexParamType in click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": "class RegexParamType:\n    name = 'regex'\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": "from .types import RegexParamType as RegexParamType\n",
+                                },
+                            ],
+                            "test_file_text": "def test_regex():\n    from click.types import RegexParamType\n    assert RegexParamType\n",
+                            "equivalent_mutants": [],
+                        }
+                    else:
+                        payload = {
+                            "mode": "full_repair",
+                            "contract_explanation": "Instruction omitted RegexParamType.name='regex' and default error content.",
+                            "instruction_md": "Implement RegexParamType (name='regex') in click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": "class RegexParamType:\n    name = 'regex'\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": "from .types import RegexParamType as RegexParamType\n",
+                                },
+                            ],
+                            "test_file_text": "def test_regex():\n    from click.types import RegexParamType\n    assert RegexParamType.name == 'regex'\n",
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": 3}
+
+            val_calls = 0
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                nonlocal val_calls
+                val_calls += 1
+                ev_dir = root / "evidence" / spec_obj.id
+                ev_dir.mkdir(parents=True, exist_ok=True)
+                if val_calls == 1:
+                    (ev_dir / "validation.json").write_text(json.dumps(val_fixture), encoding="utf-8")
+                    return "REJECTED", ["surviving mutants: auto_001_str_const_types_L351_C11, auto_007_str_const_types_L364_C20"]
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t04f-test", root_dir=root, skip_upstream=True)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(val_calls, 2)
+            r2_purpose, r2_prompt, r2_schema = prompts_seen[-1]
+            self.assertEqual(r2_purpose, "author-impl-1-r2")
+            self.assertEqual(r2_schema, TEST_ONLY_REPAIR_SCHEMA)
+            self.assertIn("auto_001_str_const_types_L351_C11", r2_prompt)
+            self.assertIn("auto_007_str_const_types_L364_C20", r2_prompt)
+            self.assertIn("RegexParamType.name == 'regex'", (root / "specs" / "gen-t04f-test-1" / "test_regex_param.py").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

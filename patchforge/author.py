@@ -109,6 +109,9 @@ _PROMPT_REPR_RULES = (
     "`from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve "
     "them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` "
     "or `from click.types import NewSymbol` inside `def test_...()`).\n"
+    "- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content "
+    "(including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and "
+    "`test_file_text`, without adding requirements about private implementation details.\n"
     "- Derive expected Python representations from input values using repr() or !r when representation "
     "is part of the contract; avoid hardcoding escaped strings.\n"
     "- For diagnostics whose exact wording is unspecified, test the exception type and required content "
@@ -400,6 +403,50 @@ def build_collection_repair_prompt(
     return "\n\n".join(parts)
 
 
+def build_mutation_repair_prompt(
+    *,
+    prop: dict[str, Any],
+    instruction_md: str,
+    test_file_text: str,
+    reasons: list[str],
+    survivors: list[dict[str, Any]],
+    available_anchors: str,
+) -> str:
+    """Build focused repair prompt for surviving mutants from validation."""
+    surv_lines = []
+    for s in survivors:
+        surv_lines.append(
+            f"- {s.get('id')}: operator={s.get('operator')} site={s.get('file')}:{s.get('line')}:{s.get('col')} "
+            f"before={s.get('old_text')!r} after={s.get('new_text')!r}"
+        )
+    inst_excerpt = "\n".join(instruction_md.strip().splitlines()[:30])
+    test_excerpt = "\n".join(test_file_text.strip().splitlines()[:80])
+    parts = [
+        "Focused repair for surviving mutants (validation status: REJECTED).",
+        f"Rejection reasons: {'; '.join(reasons)}",
+        "Surviving mutants (site, before, after):\n" + "\n".join(surv_lines),
+        f"Feature contract:\nBehavior: {prop.get('behavior', '')}\n\nRelevant instruction_md excerpt:\n{inst_excerpt}",
+        f"Relevant test_file_text excerpt:\n{test_excerpt}",
+        (
+            "Instructions:\n"
+            "- For each surviving mutant, specify in contract_explanation the public observable behavior that "
+            "changed between `before` and `after`, and write an assertion backed by `instruction_md` that "
+            "distinguishes it.\n"
+            "- When `instruction_md` already specifies that public behavior, return mode='test_only' with only "
+            "the revised `test_file_text` (preserving `instruction.md` and `solution.patch`).\n"
+            "- When a meaningful public requirement is missing from `instruction_md` (such as a public `.name`, "
+            "default error diagnostic content, or `__repr__` format), return mode='full_repair' to align "
+            "`instruction_md`, `edits`, and `test_file_text`.\n"
+            "- Avoid requirements about private implementation details added solely to kill a mutant.\n"
+            "- Preserve all existing behavioral coverage and assertions.\n"
+            f"{_PROMPT_REPR_RULES}"
+        ),
+    ]
+    if available_anchors:
+        parts.append(f"Valid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n{available_anchors}")
+    return "\n\n".join(parts)
+
+
 def build_repair_feedback(
     stage: str,
     error_msg: str,
@@ -619,13 +666,23 @@ def run_author(
                     break
                 val_json = json.loads((root_dir / "evidence" / spec_id / "validation.json").read_text(encoding="utf-8"))
                 survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
-                feedback = build_repair_feedback(
-                    "validate",
-                    "; ".join(reasons),
-                    survivors=survs,
-                    previous_attempt=last_impl,
-                    available_anchors=anchor_ctx,
-                )
+                if survs:
+                    focused_prompt = build_mutation_repair_prompt(
+                        prop=prop,
+                        instruction_md=(spec_dir / "instruction.md").read_text(encoding="utf-8"),
+                        test_file_text=(spec_dir / test_name).read_text(encoding="utf-8"),
+                        reasons=reasons,
+                        survivors=survs,
+                        available_anchors=anchor_ctx,
+                    )
+                else:
+                    feedback = build_repair_feedback(
+                        "validate",
+                        "; ".join(reasons),
+                        survivors=survs,
+                        previous_attempt=last_impl,
+                        available_anchors=anchor_ctx,
+                    )
                 with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                     rf.write(f"=== round {round_idx}: REJECTED ===\n{'; '.join(reasons)}\n")
             except GateError as exc:
