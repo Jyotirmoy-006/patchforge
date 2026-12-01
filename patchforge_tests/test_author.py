@@ -239,6 +239,8 @@ class TestAuthor(unittest.TestCase):
 
     def test_t04d_parse_and_prompt_t04c_fixture(self) -> None:
         log_path = Path(__file__).resolve().parent.parent / "evidence" / "gen-t04c-live-1" / "repair.log"
+        if not log_path.is_file():
+            self.skipTest("optional historical local evidence not in release clone")
         raw = log_path.read_text(encoding="utf-8")
         r1_block = raw.split("=== round 2:")[0].split("=== round 1: oracle_feature_test_failed ===\n", 1)[1].strip()
         parsed = parse_pytest_assertion_failures(r1_block)
@@ -271,6 +273,8 @@ class TestAuthor(unittest.TestCase):
         from patchforge.llm.types import LLMResult
 
         log_path = Path(__file__).resolve().parent.parent / "evidence" / "gen-t04c-live-1" / "repair.log"
+        if not log_path.is_file():
+            self.skipTest("optional historical local evidence not in release clone")
         r1_block = log_path.read_text(encoding="utf-8").split("=== round 2:")[0].split("=== round 1: oracle_feature_test_failed ===\n", 1)[1].strip()
 
         with tempfile.TemporaryDirectory() as td:
@@ -612,7 +616,10 @@ class TestAuthor(unittest.TestCase):
         from patchforge.author import build_mutation_repair_prompt
 
         root = Path(__file__).resolve().parent.parent
-        val_json = json.loads((root / "evidence" / "gen-t04e-live-1" / "validation.json").read_text(encoding="utf-8"))
+        val_path = root / "evidence" / "gen-t04e-live-1" / "validation.json"
+        if not val_path.is_file():
+            self.skipTest("optional historical local evidence not in release clone")
+        val_json = json.loads(val_path.read_text(encoding="utf-8"))
         inst_md = (root / "specs" / "gen-t04e-live-1" / "instruction.md").read_text(encoding="utf-8")
         test_txt = (root / "specs" / "gen-t04e-live-1" / "test_regex_param_type.py").read_text(encoding="utf-8")
         survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
@@ -640,7 +647,10 @@ class TestAuthor(unittest.TestCase):
         from patchforge.llm.types import LLMResult
 
         root_repo = Path(__file__).resolve().parent.parent
-        val_fixture = json.loads((root_repo / "evidence" / "gen-t04e-live-1" / "validation.json").read_text(encoding="utf-8"))
+        val_path = root_repo / "evidence" / "gen-t04e-live-1" / "validation.json"
+        if not val_path.is_file():
+            self.skipTest("optional historical local evidence not in release clone")
+        val_fixture = json.loads(val_path.read_text(encoding="utf-8"))
 
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

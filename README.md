@@ -4,26 +4,39 @@ Deterministic feature-task authoring, packaging, and Harbor validation pipeline 
 
 ## Prerequisites
 - Python `3.12+` with virtual environment (`.venv`)
-- Docker Desktop running (`docker info`)
+- Docker Engine / Docker Desktop running (`docker info`)
 - Harbor CLI `0.25.0` (`harbor --version`)
 - Git
 
-## Pinned Click Checkout
-Clone `pallets/click` at the pinned base commit (read-only reference for PatchForge):
-```powershell
-git clone https://github.com/pallets/click C:\projects\click
-git -C C:\projects\click checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+## Pinned Click Checkout (Only Required for Authoring / `package`)
+The five release tasks under `tasks/<id>/` are self-contained and build their own Docker environments directly from GitHub at commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` — no local Click checkout or Gemini API key is required for `judge-verify`.
+
+If you want to author new tasks or run `patchforge package`:
+```bash
+git clone https://github.com/pallets/click ./click-pinned
+git -C ./click-pinned checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
 ```
 
 ## Harbor & Environment Setup
+
+### Windows (PowerShell)
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip install harbor==0.25.0
 docker info --format "{{.ServerVersion}}"
+.\.venv\Scripts\harbor.exe --version
+```
+
+### Linux (Bash)
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install harbor==0.25.0
+docker info --format "{{.ServerVersion}}"
 harbor --version
 ```
 
-## Model Configuration
+## Model Configuration (Only Required for Live Authoring)
 - Model chains and caps live in [config/llm.json](config/llm.json):
   - `author_models`: `["models/gemini-3.1-flash-lite", "models/gemini-3.5-flash-lite", "models/gemini-3.5-flash", "models/gemini-3.6-flash", "models/gemini-4-hydrogen"]`
   - `models`: saved benchmark ranking from `llm-check`.
@@ -36,43 +49,101 @@ harbor --version
 
 ## Commands
 
-### 1. Offline Unit Tests (No Gemini Key Required)
+### 1. Judge Verification (Recommended — No Gemini Key Required)
+Verifies all five manifest packages in [docs/manifest.json](docs/manifest.json): checks SHA-256 hashes, verifies `/work` in the agent image contains neither `solution.patch` nor feature tests, runs `harbor lint`, `harbor nop` (`reward == 0.0`, `2434/2434` baseline regression tests passing), and `harbor oracle` (`reward == 1.0`, all feature and baseline tests passing), and saves raw evidence to `out/judge-verify/`:
+
+Windows:
+```powershell
+.\.venv\Scripts\python.exe -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/judge-verify
+```
+
+Linux:
+```bash
+python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/judge-verify
+```
+
+### 2. Offline Unit Tests (No Gemini Key Required)
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s patchforge_tests -v
 ```
+(On Linux: `python -m unittest discover -s patchforge_tests -v`. Tests that inspect un-committed historical experiment logs skip automatically in a release clone.)
 
-### 2. Validate the Five Accepted Packages with Harbor (No Gemini Key Required)
-Each accepted package lives under `tasks/<id>/` (with its spec in `specs/<id>/` and recorded acceptance evidence in `evidence/<id>/`). Write fresh validation outputs to `out/` so original acceptance records stay untouched:
+### 3. Author a New Batch or Resume Repair (Requires Gemini API Key)
 ```powershell
-$ids = @("gen-t04g-live-1", "gen-t05-live-1", "gen-t05c-live-3", "gen-t05d-12-live-1", "gen-t05d-2-live-1")
-foreach ($id in $ids) {
-  .\.venv\Scripts\harbor.exe lint "tasks\$id"
-  .\.venv\Scripts\harbor.exe run -p "tasks\$id" -a nop -k 1 -o "out\verify\$id\nop" -y
-  .\.venv\Scripts\harbor.exe run -p "tasks\$id" -a oracle -k 1 -o "out\verify\$id\oracle" -y
-}
-```
-Full pipeline re-validation (Harbor + `--network none` offline replay + mutation testing, no Gemini key required):
-```powershell
-.\.venv\Scripts\python.exe -m patchforge validate specs\gen-t04g-live-1\spec.json
-```
-
-### 3. Author a New Batch (Requires Gemini API Key)
-```powershell
-.\.venv\Scripts\python.exe -m patchforge author --n 3 --repo C:\projects\click --run-id my-batch --require-clean --max-requests 60 `
+.\.venv\Scripts\python.exe -m patchforge author --n 3 --repo ./click-pinned --run-id my-batch --require-clean --max-requests 60 `
   --exclude-spec specs\gen-t04g-live-1 `
-  --exclude-spec specs\gen-t05-live-1
+  --exclude-spec specs\gen-t07-json-live-1
 ```
-Resume repair on an existing validated candidate (Requires Gemini API Key):
+Resume repair on an existing spec with an optional `--repair-goal`:
 ```powershell
-.\.venv\Scripts\python.exe -m patchforge author --n 1 --repo C:\projects\click --run-id my-resume --require-clean --max-requests 25 `
-  --resume-spec specs\gen-t05c-live-3
+.\.venv\Scripts\python.exe -m patchforge author --n 1 --repo ./click-pinned --run-id my-resume --require-clean --max-requests 25 `
+  --resume-spec specs\gen-t07-pager-live5-1
 ```
 Aggregate model usage into `docs/models-used.json` (No Gemini key required):
 ```powershell
 .\.venv\Scripts\python.exe -m patchforge models-used
 ```
 
+## Accepted Tasks & Usage Examples
+
+1. **`gen-t04g-live-1` (`click.RegexParamType`)**: Validates CLI parameter strings against a regex pattern and raises `BadParameter` on mismatch.
+   ```python
+   import click
+
+   @click.command()
+   @click.option("--code", type=click.RegexParamType(r"^\d{4}$"))
+   def main(code: str) -> None:
+       click.echo(f"Code: {code}")
+   ```
+
+2. **`gen-t07-json-live-1` (`click.JSON` / `JSONParamType`)**: Parses valid JSON strings (objects, arrays, and JSON scalars: strings, numbers, booleans, `null`) via `json.loads` and raises `BadParameter` on invalid JSON.
+   ```python
+   import click
+
+   @click.command()
+   @click.option("--data", type=click.JSON)
+   def main(data: object) -> None:
+       click.echo(repr(data))
+   ```
+
+3. **`gen-t07-pager-live5-1` (`click.use_pager`)**: Decorator that passes any non-`None` return value (string or iterator) through a single `click.termui.echo_via_pager(result)` call and returns `result`.
+   ```python
+   import click
+
+   @click.command()
+   @click.use_pager
+   def show_logs() -> str:
+       return "line 1\nline 2\nline 3"
+   ```
+
+4. **`gen-t05d-12-live-1` (`click.MutuallyExclusiveOption`)**: `Option` subclass rejecting conflicting option pairs with `UsageError`.
+   ```python
+   import click
+
+   @click.command()
+   @click.option("--json", "fmt_json", is_flag=True, cls=click.MutuallyExclusiveOption, mutually_exclusive=["fmt_yaml"])
+   @click.option("--yaml", "fmt_yaml", is_flag=True, cls=click.MutuallyExclusiveOption, mutually_exclusive=["fmt_json"])
+   def export(fmt_json: bool, fmt_yaml: bool) -> None:
+       click.echo("ok")
+   ```
+
+5. **`gen-t05d-2-live-1` (`click.core.CommandAlias`)**: `Command` subclass that delegates invocation, parameters, parser, and help metadata to a target command in a `Group`.
+   ```python
+   import click
+
+   @click.group()
+   def cli() -> None:
+       pass
+
+   @cli.command("list")
+   def list_cmd() -> None:
+       click.echo("listing")
+
+   cli.add_command(click.core.CommandAlias("ls", list_cmd))
+   ```
+
 ## Documentation
+- Machine-readable manifest: [docs/manifest.json](docs/manifest.json)
 - Submission manifest & architecture: [docs/SUBMISSION.md](docs/SUBMISSION.md)
 - Demo script & form drafts: [docs/DEMO_AND_FORM.md](docs/DEMO_AND_FORM.md)
 - Model usage ledger: [docs/models-used.json](docs/models-used.json)
