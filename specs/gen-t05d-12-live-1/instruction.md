@@ -1,0 +1,1 @@
+Implement the MutuallyExclusiveOption class in src/click/core.py as a subclass of Option to provide a validation mechanism allowing groups of options to be marked as mutually exclusive, raising a UsageError if more than one option from the exclusive group is supplied simultaneously. Expose MutuallyExclusiveOption publicly in click and ensure it is properly exported.
