@@ -24,6 +24,7 @@ from patchforge.gate import (
     check_public_names_unused,
 )
 from patchforge.harbor_runner import run_harbor_lint, run_harbor_trial
+from patchforge.judge import verify_manifest
 from patchforge.llm import load_provider
 from patchforge.llm.check import aggregate_models_used, rescore_llm_check, run_llm_check
 from patchforge.mutation import run_all_mutants
@@ -269,6 +270,11 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("models-used", help="Aggregate transcripts/*/ledger.json into docs/models-used.json")
 
+    p_judge = sub.add_parser("judge-verify", help="Verify all submission manifest packages with Harbor")
+    p_judge.add_argument("--manifest", type=Path, default=Path("docs/manifest.json"), help="Path to manifest JSON")
+    p_judge.add_argument("--out-dir", type=Path, default=Path("out/judge-verify"), help="Output evidence directory")
+    p_judge.add_argument("--skip-agent-check", action="store_true", help="Skip agent image leak check")
+
     args = parser.parse_args(argv)
     root_dir = Path.cwd()
 
@@ -313,6 +319,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "models-used":
             aggregate_models_used(root_dir)
             return 0
+        if args.command == "judge-verify":
+            rc, _ = verify_manifest(
+                manifest_path=args.manifest,
+                root_dir=root_dir,
+                out_dir=args.out_dir,
+                skip_agent_check=args.skip_agent_check,
+            )
+            return rc
 
         spec = load_spec(args.spec)
         inv_log = root_dir / "evidence" / spec.id / "commands.log"
