@@ -1,0 +1,23 @@
+{
+  "run_id": "t05b-live",
+  "max_requests": 60,
+  "total_requests": 11,
+  "models": {
+    "models/gemini-3.1-flash-lite": {
+      "requests": 7,
+      "successes": 4,
+      "failures": 3,
+      "input_tokens": 5823,
+      "output_tokens": 3238,
+      "total_tokens": 9061
+    },
+    "models/gemini-3.5-flash-lite": {
+      "requests": 4,
+      "successes": 4,
+      "failures": 0,
+      "input_tokens": 9572,
+      "output_tokens": 67835,
+      "total_tokens": 77407
+    }
+  }
+}

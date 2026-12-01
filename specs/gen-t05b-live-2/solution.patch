@@ -1,0 +1,39 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..e4930a8 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .decorators import validate_regex as validate_regex
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..7595e27 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -598,6 +598,22 @@ def custom_version_option(
+     return option(*param_decls, **kwargs)
+ 
+ 
++def validate_regex(*param_decls: str, match: t.Union[str, t.Pattern[str]], flags: t.Union[int, re.RegexFlag] = 0, message: t.Optional[str] = None, **kwargs: t.Any) -> t.Callable[[FC], FC]:
++    import re
++    from .exceptions import BadParameter
++
++    compiled_pattern = re.compile(match, flags)
++
++    def validate(ctx: Context, param: Parameter, value: t.Any) -> t.Any:
++        if value is None:
++            return value
++        if not compiled_pattern.search(str(value)):
++            msg = message or f"{value!r} does not match the regex pattern {compiled_pattern.pattern!r}."
++            raise BadParameter(msg, ctx=ctx, param=param)
++        return value
++
++    kwargs["callback"] = validate
++    return option(*param_decls, **kwargs)
+ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     """Pre-configured ``--help`` option which immediately prints the help page
+     and exits the program.

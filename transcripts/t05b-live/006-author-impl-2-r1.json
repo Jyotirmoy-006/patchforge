@@ -1,0 +1,103 @@
+{
+  "purpose": "author-impl-2-r1",
+  "prompt": "Implement feature: {\"slug\": \"regex-validation\", \"title\": \"Regex Validation Decorator\", \"category\": \"option or argument validation\", \"behavior\": \"Add a decorator that validates parameter values against a compiled regular expression, raising a BadParameter exception if the input does not match the pattern.\", \"target_file\": \"src/click/decorators.py\", \"model_after\": \"click.option\", \"new_symbols\": [\"validate_regex\"], \"public_names\": [\"validate_regex\"]}\nTarget file src/click/decorators.py (lines=625), model_after source:\n\n\n[src/click/decorators.py] anchors:\nL288: def group(\nL293: def group(\nL314: def _param_memo(f: t.Callable[..., t.Any], param: Parameter) -> None:\nL324: def argument(\nL352: def option(\nL380: def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL404: def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL421: def version_option(\nL559: def custom_version_option(\nL601: def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL606:         value ``\"--help\"``.\nL607:     :param kwargs: Extra arguments are passed to :func:`option`.\nL608:     \"\"\"\nL609: \nL610:     def show_help(ctx: Context, param: Parameter, value: bool) -> None:\nL611:         \"\"\"Callback that print the help page on ``<stdout>`` and exits.\"\"\"\nL612:         if value and not ctx.resilient_parsing:\nL613:             echo(ctx.get_help(), color=ctx.color)\nL614:             ctx.exit()\nL615: \nL616:     if not param_decls:\nL617:         param_decls = (\"--help\",)\nL618: \nL619:     kwargs.setdefault(\"is_flag\", True)\nL620:     kwargs.setdefault(\"expose_value\", False)\nL621:     kwargs.setdefault(\"is_eager\", True)\nL622:     kwargs.setdefault(\"help\", _(\"Show this message and exit.\"))\nL623:     kwargs.setdefault(\"callback\", show_help)\nL624: \nL625:     return option(*param_decls, **kwargs)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: validate_regex.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n",
+  "prompt_sha256": "65df7ec9767f85ffa2fa9886b93d19dba8cf1a2432aa08c5800e6f34597b07b0",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.313
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implement the `validate_regex` decorator in `src/click/decorators.py` and export it in `src/click/__init__.py`. This decorator validates parameter values against a compiled regular expression or regex string pattern, raising a `BadParameter` exception if the input does not match the pattern. The decorator accepts a regular expression pattern or `re.Pattern` object and optional flags, passing a callback to the underlying option or argument validation mechanism.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/decorators.py\",\n      \"anchor\": \"def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\",\n      \"position\": \"before\",\n      \"new_text\": \"def validate_regex(pattern: t.Union[str, t.Pattern[str]], flags: t.Union[int, re.RegexFlag] = 0, message: t.Optional[str] = None) -> t.Callable[[FC], FC]:\\n    import re\\n    from .exceptions import BadParameter\\n\\n    compiled_pattern = re.compile(pattern, flags)\\n\\n    def callback(ctx: Context, param: Parameter, value: t.Any) -> t.Any:\\n        if value is None:\\n            return value\\n        if not compiled_pattern.search(str(value)):\\n            msg = message or f\\\"{value!r} does not match the regex pattern {compiled_pattern.pattern!r}.\\\"\\n            raise BadParameter(msg, ctx=ctx, param=param)\\n        return value\\n\\n    def decorator(f: FC) -> FC:\\n        _param_memo(f, option(callback=callback)(f))\\n        return f\\n\\n    return decorator\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .utils import open_file as open_file\",\n      \"position\": \"after\",\n      \"new_text\": \"from .decorators import validate_regex as validate_regex\"\n    }\n  ],\n  \"test_file_text\": \"import click\\nfrom click.exceptions import BadParameter\\n\\ndef test_validate_regex_success():\\n    from click.decorators import validate_regex\\n\\n    @click.command()\\n    @validate_regex(r\\\"^[a-z]+$\\\")\\n    @click.argument(\\\"text\\\")\\n    def cli(text):\\n        click.echo(text)\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"hello\\\"])\\n    assert result.exit_code == 0\\n    assert result.output.strip() == \\\"hello\\\"\\n\\ndef test_validate_regex_failure():\\n    from click.decorators import validate_regex\\n\\n    @click.command()\\n    @validate_regex(r\\\"^[a-z]+$\\\")\\n    @click.argument(\\\"text\\\")\\n    def cli(text):\\n        click.echo(text)\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"HELLO123\\\"])\\n    assert result.exit_code != 0\\n    assert \\\"does not match\\\" in result.output\\n\\ndef test_validate_regex_custom_message():\\n    from click.decorators import validate_regex\\n\\n    @click.command()\\n    @validate_regex(r\\\"^\\\\d+$\\\", message=\\\"Must be digits only.\\\")\\n    @click.argument(\\\"num\\\")\\n    def cli(num):\\n        click.echo(num)\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"abc\\\"])\\n    assert result.exit_code != 0\\n    assert \\\"Must be digits only.\\\" in result.output\\n\",\n  \"equivalent_mutants\": []\n}",
+  "usage": {
+    "promptTokenCount": 1441,
+    "candidatesTokenCount": 916,
+    "totalTokenCount": 2357,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1441
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

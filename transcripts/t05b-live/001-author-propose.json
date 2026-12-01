@@ -1,0 +1,95 @@
+{
+  "purpose": "author-propose",
+  "prompt": "Propose 12 distinct new feature ideas for pallets/click (base cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).\nAllowed categories: ['new parameter type', 'option or argument validation', 'command behaviour or help formatting', 'terminal or shell utility', 'testing utility', 'decorator or API convenience']\nAvailable src/click modules: [\"src/click/__init__.py:\", \"src/click/_compat.py:CYGWIN,WIN,is_ascii_encoding,get_best_encoding,get_binary_stdin,get_binary_stdout,get_binary_stderr,get_text_stdin\", \"src/click/_termui_impl.py:V,ProgressBar,get_pager_file,Editor,open_url\", \"src/click/_textwrap.py:TextWrapper\", \"src/click/_utils.py:Sentinel,UNSET,FLAG_NEEDS_VALUE,T_UNSET,T_FLAG_NEEDS_VALUE\", \"src/click/_winconsole.py:c_ssize_p,kernel32,GetStdHandle,ReadConsoleW,WriteConsoleW,GetConsoleMode,GetLastError,CommandLineToArgvW\", \"src/click/core.py:F,V,batch,augment_usage_errors,iter_params_for_processing,ParameterSource,Context,Command\", \"src/click/decorators.py:R,T,FC,pass_context,pass_obj,make_pass_decorator,pass_meta_key,CmdType\", \"src/click/exceptions.py:ClickException,UsageError,BadParameter,MissingParameter,NoSuchOption,NoSuchCommand,BadOptionUsage,BadArgumentUsage\", \"src/click/formatting.py:FORCED_WIDTH,measure_table,iter_rows,wrap_text,HelpFormatter,join_options\", \"src/click/globals.py:get_current_context,get_current_context,get_current_context,push_context,pop_context,resolve_color_default\", \"src/click/parser.py:V\", \"src/click/shell_completion.py:shell_complete,CompletionItem,ShellComplete,BashComplete,ZshComplete,FishComplete,PowerShellComplete,add_completion_class\", \"src/click/termui.py:V,visible_prompt_func,hidden_prompt_func,prompt,prompt,prompt,confirm,get_pager_file\", \"src/click/testing.py:ExceptionInfo,EchoingStdin,BytesIOCopy,StreamMixer,make_input_stream,Result,CliRunner\", \"src/click/types.py:ParamTypeInfoDict,ParamType,CompositeParamType,FuncParamType,UnprocessedParamType,StringParamType,Choice,DateTimeInfoDict\", \"src/click/utils.py:R,make_str,echo,open_file,format_filename,get_app_dir\"]\nPrioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants of the same behavior. Choose focused, self-contained features that can be genuinely implemented end-to-end without OS-wide monkeypatching or stubbed I/O. Each behavior <= 120 words. Return JSON matching the schema.",
+  "prompt_sha256": "85e19cd9b4f0437aab92482171c03ff423ad69f0ea96f446b470f248c5d6f4e9",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "proposals": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "slug": {
+                "type": "STRING"
+              },
+              "title": {
+                "type": "STRING"
+              },
+              "category": {
+                "type": "STRING"
+              },
+              "behavior": {
+                "type": "STRING"
+              },
+              "target_file": {
+                "type": "STRING"
+              },
+              "model_after": {
+                "type": "STRING"
+              },
+              "new_symbols": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "public_names": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "category",
+              "behavior",
+              "target_file",
+              "model_after",
+              "new_symbols",
+              "public_names"
+            ]
+          }
+        }
+      },
+      "required": [
+        "proposals"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 6.437
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"proposals\": [\n    {\n      \"slug\": \"json-param-type\",\n      \"title\": \"JSON Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Introduce a JSONParamType that automatically parses string inputs into Python dictionaries or lists using the json module, providing clear error messages if the input is not valid JSON.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"StringParamType\",\n      \"new_symbols\": [\"JSONParamType\"],\n      \"public_names\": [\"JSON\"]\n    },\n    {\n      \"slug\": \"regex-validation\",\n      \"title\": \"Regex Validation Decorator\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Add a decorator that validates parameter values against a compiled regular expression, raising a BadParameter exception if the input does not match the pattern.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"click.option\",\n      \"new_symbols\": [\"validate_regex\"],\n      \"public_names\": [\"validate_regex\"]\n    },\n    {\n      \"slug\": \"command-group-alias\",\n      \"title\": \"Command Group Aliasing\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allow command groups to define aliases, enabling users to invoke a command by multiple names while maintaining a single source of truth for the implementation.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Command\",\n      \"new_symbols\": [\"AliasGroup\"],\n      \"public_names\": [\"AliasGroup\"]\n    },\n    {\n      \"slug\": \"shell-completion-cache\",\n      \"title\": \"Shell Completion Caching\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Implement a caching mechanism for shell completion results to improve performance for commands with expensive completion logic, using a configurable TTL.\",\n      \"target_file\": \"src/click/shell_completion.py\",\n      \"model_after\": \"ShellComplete\",\n      \"new_symbols\": [\"CachedShellComplete\"],\n      \"public_names\": [\"CachedShellComplete\"]\n    },\n    {\n      \"slug\": \"cli-runner-env-isolation\",\n      \"title\": \"CliRunner Environment Isolation\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Enhance CliRunner to support automatic environment variable isolation, ensuring tests do not leak state into the host environment during execution.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"CliRunner\",\n      \"new_symbols\": [\"IsolatedCliRunner\"],\n      \"public_names\": [\"IsolatedCliRunner\"]\n    },\n    {\n      \"slug\": \"pass-meta-decorator\",\n      \"title\": \"Pass Meta Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Create a decorator that simplifies accessing specific keys from the context's meta dictionary, reducing boilerplate code for passing shared state.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"pass_obj\",\n      \"new_symbols\": [\"pass_meta\"],\n      \"public_names\": [\"pass_meta\"]\n    },\n    {\n      \"slug\": \"table-formatter-alignment\",\n      \"title\": \"Table Formatter Alignment\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Extend HelpFormatter to support column alignment (left, right, center) when rendering tables, improving the readability of help output.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"TableAlignment\"],\n      \"public_names\": [\"TableAlignment\"]\n    },\n    {\n      \"slug\": \"prompt-timeout\",\n      \"title\": \"Prompt Timeout\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Add a timeout parameter to the prompt function, allowing the application to provide a default value if the user does not respond within a specified duration.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"prompt\",\n      \"new_symbols\": [\"TimeoutPrompt\"],\n      \"public_names\": [\"prompt_with_timeout\"]\n    },\n    {\n      \"slug\": \"range-param-type\",\n      \"title\": \"Range Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Introduce a Range type that validates numeric inputs against a min/max boundary, supporting both inclusive and exclusive bounds.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"RangeType\"],\n      \"public_names\": [\"Range\"]\n    },\n    {\n      \"slug\": \"dependency-injection-decorator\",\n      \"title\": \"Dependency Injection Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Provide a decorator that injects dependencies into command functions based on type hints, facilitating cleaner unit testing and modularity.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"pass_context\",\n      \"new_symbols\": [\"inject\"],\n      \"public_names\": [\"inject\"]\n    },\n    {\n      \"slug\": \"custom-exception-handler\",\n      \"title\": \"Custom Exception Handler\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allow developers to register custom exception handlers for specific ClickException subclasses to control how errors are displayed to the user.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Context\",\n      \"new_symbols\": [\"ExceptionHandler\"],\n      \"public_names\": [\"register_exception_handler\"]\n    },\n    {\n      \"slug\": \"file-stream-validator\",\n      \"title\": \"File Stream Validator\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Add a validator that checks if a file path is readable, writable, or executable before the command logic executes, preventing runtime failures.\",\n      \"target_file\": \"src/click/utils.py\",\n      \"model_after\": \"open_file\",\n      \"new_symbols\": [\"FileValidator\"],\n      \"public_names\": [\"validate_file\"]\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 722,
+    "candidatesTokenCount": 1463,
+    "totalTokenCount": 2185,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 722
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

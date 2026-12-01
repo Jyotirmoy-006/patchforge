@@ -1,0 +1,1 @@
+Introduced `JSONParamType` in `src/click/types.py` which inherits from `ParamType`. It parses string inputs into Python objects using `json.loads`. If parsing fails, it raises a `BadParameter` exception with a descriptive error message. The public name `JSON` is exported in `src/click/__init__.py` and `src/click/types.py`.

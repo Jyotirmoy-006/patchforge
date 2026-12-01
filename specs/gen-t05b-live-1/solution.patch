@@ -1,0 +1,50 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..da26a23 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -60,6 +60,8 @@ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
++from .types import JSON as JSON
++
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..162d753 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -301,6 +301,22 @@ class UnprocessedParamType(ParamType[t.Any]):
+         return "UNPROCESSED"
+ 
+ 
++import json
++from .exceptions import BadParameter
++
++class JSONParamType(ParamType[t.Any]):
++    name = "json"
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> t.Any:
++        if isinstance(value, (dict, list)):
++            return value
++        try:
++            return json.loads(value)
++        except (ValueError, TypeError):
++            self.fail(f"{value!r} is not valid JSON", param, ctx)
++
++    def __repr__(self) -> str:
++        return "JSON"
+ class StringParamType(ParamType[str]):
+     name = "text"
+ 
+@@ -1428,6 +1444,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
++#: A JSON parameter. This can be selected by using ``JSON`` as a type.
++JSON: t.Final[JSONParamType] = JSONParamType()
++
+ 
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):

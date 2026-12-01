@@ -1,0 +1,113 @@
+{
+  "purpose": "author-impl-1-r2",
+  "prompt": "Focused repair for baseline_collection_failed (pytest failed to collect tests at the pinned base commit).\n\nImport/collection error details:\ntests/test_json_param_type.py:3: in <module>\nE   ImportError: cannot import name 'JSONParamType' from 'click.types' (/work/src/click/types.py). Did you mean: 'ParamType'?\n\nPytest output:\nFeature test collection failed at base commit (rc=2).\n==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_json_param_type.py ________________\nImportError while importing test module '/work/tests/test_json_param_type.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_json_param_type.py:3: in <module>\n    from click.types import JSONParamType\nE   ImportError: cannot import name 'JSONParamType' from 'click.types' (/work/src/click/types.py). Did you mean: 'ParamType'?\n=========================== short test summary info ============================\nERROR tests/test_json_param_type.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.11s\n\nFeature contract:\nBehavior: Introduce a JSONParamType that automatically parses string inputs into Python dictionaries or lists using the json module, providing clear error messages if the input is not valid JSON.\n\ninstruction.md:\nIntroduced `JSONParamType` in `src/click/types.py` which inherits from `ParamType`. It parses string inputs into Python objects using `json.loads`. If parsing fails, it raises a `BadParameter` exception with a descriptive error message. The public name `JSON` is exported in `src/click/__init__.py` and `src/click/types.py`.\n\nCurrent test_file_text:\nimport pytest\nimport click\nfrom click.types import JSONParamType\n\ndef test_json_param_parsing():\n    param = JSONParamType()\n    assert param.convert('{\"a\": 1}', None, None) == {\"a\": 1}\n    assert param.convert('[1, 2, 3]', None, None) == [1, 2, 3]\n    assert param.convert('\"string\"', None, None) == \"string\"\n\ndef test_json_param_invalid():\n    param = JSONParamType()\n    with pytest.raises(click.BadParameter) as exc:\n        param.convert('invalid', None, None)\n    assert \"not valid JSON\" in str(exc.value)\n\ndef test_json_param_repr():\n    assert repr(JSONParamType()) == \"JSON\"\n\ndef test_json_param_already_parsed():\n    param = JSONParamType()\n    val = {\"key\": \"val\"}\n    assert param.convert(val, None, None) is val\n\ndef test_json_integration():\n    @click.command()\n    @click.option('--data', type=click.JSON)\n    def cmd(data):\n        click.echo(data)\n    \n    runner = click.testing.CliRunner()\n    result = runner.invoke(cmd, ['--data', '{\"foo\": \"bar\"}'])\n    assert result.exit_code == 0\n    assert result.output.strip() == \"{'foo': 'bar'}\"\n\nInstructions:\n- Return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n- Move imports of newly introduced symbols inside each test function or resolve them through an existing module inside the test so pytest collects all tests at both the pinned base commit and the patched commit.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.",
+  "prompt_sha256": "c3ad011a5c57d6261a05a68a7c4c363214ea0fa5a5a54ea62135820cd476e4bb",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 1.875
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"mode\": \"test_only\",\n  \"test_file_text\": \"import pytest\\nimport click\\n\\ndef test_json_param_parsing():\\n    from click.types import JSONParamType\\n    param = JSONParamType()\\n    assert param.convert('{\\\"a\\\": 1}', None, None) == {\\\"a\\\": 1}\\n    assert param.convert('[1, 2, 3]', None, None) == [1, 2, 3]\\n    assert param.convert('\\\"string\\\"', None, None) == \\\"string\\\"\\n\\ndef test_json_param_invalid():\\n    from click.types import JSONParamType\\n    param = JSONParamType()\\n    with pytest.raises(click.BadParameter) as exc:\\n        param.convert('invalid', None, None)\\n    assert \\\"not valid JSON\\\" in str(exc.value)\\n\\ndef test_json_param_repr():\\n    from click.types import JSONParamType\\n    assert repr(JSONParamType()) == \\\"JSON\\\"\\n\\ndef test_json_param_already_parsed():\\n    from click.types import JSONParamType\\n    param = JSONParamType()\\n    val = {\\\"key\\\": \\\"val\\\"}\\n    assert param.convert(val, None, None) is val\\n\\ndef test_json_integration():\\n    @click.command()\\n    @click.option('--data', type=click.JSON)\\n    def cmd(data):\\n        click.echo(repr(data))\\n    \\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cmd, ['--data', '{\\\"foo\\\": \\\"bar\\\"}'])\\n    assert result.exit_code == 0\\n    assert result.output.strip() == \\\"{'foo': 'bar'}\\\"\"\n}",
+  "usage": {
+    "promptTokenCount": 1258,
+    "candidatesTokenCount": 421,
+    "totalTokenCount": 1679,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1258
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}
