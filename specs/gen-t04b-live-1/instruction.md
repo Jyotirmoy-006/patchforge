@@ -1,0 +1,1 @@
+Implement a `ByteSize` parameter type that parses human-readable byte strings (e.g., '10KB', '2.5MiB'). It supports binary mode (powers of 1024), configurable min/max bounds, and case-insensitive units. Add `ByteSize` and `BYTE_SIZE` to `src/click/types.py` and export them in `src/click/__init__.py`.

@@ -1,0 +1,165 @@
+{
+  "purpose": "author-impl-1-r4",
+  "prompt": "Implement feature: {\"slug\": \"byte-size-param-type\", \"title\": \"ByteSize parameter type for human-readable sizes\", \"category\": \"new parameter type\", \"behavior\": \"Adds a ByteSize parameter type that parses human-readable byte size strings such as 512, 10KB, 2.5MiB, or 1G into an integer byte count. Supports optional binary mode (powers of 1024 when enabled) and configurable minimum/maximum byte bounds. Accepts case-insensitive units (B, K/KB/KiB, M/MB/MiB, G/GB/GiB, T/TB/TiB) with optional whitespace between the number and unit. Raises BadParameter with contextual messages on invalid formats, negative values, unknown units, or out-of-range sizes.\", \"target_file\": \"src/click/types.py\", \"model_after\": \"Choice\", \"new_symbols\": [\"ByteSize\", \"BYTE_SIZE\"], \"public_names\": [\"ByteSize\", \"BYTE_SIZE\"]}\nTarget file src/click/types.py (lines=1437), model_after source:\nclass Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\n    \"\"\"The choice type allows a value to be checked against a fixed set\n    of supported values.\n\n    You may pass any iterable value which will be converted to a tuple\n    and thus will only be iterated once.\n\n    The resulting value will always be one of the originally passed choices.\n    See :meth:`normalize_choice` for more info on the mapping of strings\n    to choices. See :ref:`choice-opts` for an example.\n\n    :param case_sensitive: Set to false to make choices case\n        insensitive. Defaults to true.\n\n    .. versionchanged:: 8.4.0\n        Now generic in the choice value type. Parameterize with the type of\n        the choice values (``Choice[HashType]`` for an enum, ``Choice[str]``\n        for plain strings) to enable type-checked consumers.\n\n    .. versionchanged:: 8.2.0\n        Non-``str`` ``choices`` are now supported. It can additionally be any\n        iterable. Before you were not recommended to pass anything but a list or\n        tuple.\n\n    .. versionadded:: 8.2.0\n        Choice normalization can be overridden via :meth:`normalize_choice`.\n    \"\"\"\n\n    name: str = \"choice\"\n\n    choices: tuple[_ValueT_co, ...]\n    case_sensitive: bool\n\n    def __init__(\n        self, choices: cabc.Iterable[_ValueT_co], case_sensitive: bool = True\n    ) -> None:\n        self.choices = tuple(choices)\n        self.case_sensitive = case_sensitive\n\n    def to_info_dict(self) -> ChoiceInfoDict[_ValueT_co]:\n        return {\n            \"choices\": self.choices,\n            \"case_sensitive\": self.case_sensitive,\n            **super().to_info_dict(),\n        }\n\n    def _normalized_mapping(\n        self, ctx: Context | None = None\n    ) -> cabc.Mapping[_ValueT_co, str]:\n        \"\"\"\n        Returns mapping where keys are the original choices and the values are\n        the normalized values that are accepted via the command line.\n\n        This is a simple wrapper around :meth:`normalize_choice`, use that\n        instead which is supported.\n        \"\"\"\n        return {\n            choice: self.normalize_choice(\n                choice=choice,\n                ctx=ctx,\n            )\n            for choice in self.choices\n        }\n\n    def normalize_choice(self, choice: object, ctx: Context | None) -> str:\n        \"\"\"\n        Normalize a choice value, used to map a passed string to a choice.\n        Each choice must have a unique normalized value.\n\n        By default uses :meth:`Context.token_normalize_func` and if not case\n        sensitive, convert it to a casefolded value.\n\n        .. versionadded:: 8.2.0\n        \"\"\"\n        normed_value = choice.name if isinstance(choice, enum.Enum) else str(choice)\n\n        if ctx is not None and ctx.token_normalize_func is not None:\n            normed_value = ctx.token_normalize_func(normed_value)\n\n        if not self.case_sensitive:\n            normed_value = normed_value.casefold()\n\n        return normed_value\n\n    def get_metavar(self, param: Parameter, ctx: Context) -> str | None:\n        if param.param_type_name == \"option\" and not param.show_choices:  # type: ignore[attr-defined]\n            choice_metavars = [\n                convert_type(type(choice)).name.upper() for choice in self.choices\n            ]\n            choices_str = \"|\".join([*dict.fromkeys(choice_metavars)])\n        else:\n            choices_str = \"|\".join(\n                [str(i) for i in self._normalized_mapping(ctx=ctx).values()]\n            )\n\n        # Use curly braces to indicate a required argument.\n        if param.required and param.param_type_name == \"argument\":\n            return f\"{{{choices_str}}}\"\n\n        # Use square braces to indicate an option or optional argument.\n        return f\"[{choices_str}]\"\n\n    def get_missing_message(self, param: Parameter, ctx: Context | None) -> str:\n        \"\"\"\n        Message shown when no choice is passed.\n\n        .. versionchanged:: 8.2.0 Added ``ctx`` argument.\n        \"\"\"\n        return _(\"Choose from:\\n\\t{choices}\").format(\n            choices=\",\\n\\t\".join(self._normalized_mapping(ctx=ctx).values())\n        )\n\n    def convert(\n        self, value: t.Any, param: Parameter | None, ctx: Context | None\n    ) -> _ValueT_co:\n        \"\"\"\n        For a given value from the parser, normalize it and find its\n        matching normalized value in the list of choices. Then return the\n        matched \"original\" choice.\n        \"\"\"\n        normed_value = self.normalize_choice(choice=value, ctx=ctx)\n        normalized_mapping = self._normalized_mapping(ctx=ctx)\n\n        try:\n            return next(\n                original\n                for original, normalized in normalized_mapping.items()\n                if normalized == normed_value\n            )\n        except StopIteration:\n            self.fail(\n                self.get_invalid_choice_message(value=value, ctx=ctx),\n                param=param,\n                ctx=ctx,\n            )\n\n    def get_invalid_choice_message(self, value: t.Any, ctx: Context | None) -> str:\n        \"\"\"Get the error message when the given choice is invalid.\n\n        :param value: The invalid value.\n\n        .. versionadded:: 8.2\n        \"\"\"\n        choices_str = \", \".join(map(repr, self._normalized_mapping(ctx=ctx).values()))\n        return ngettext(\n            \"{value!r} is not {choice}.\",\n            \"{value!r} is not one of {choices}.\",\n            len(self.choices),\n        ).format(value=value, choice=choices_str, choices=choices_str)\n\n    def __repr__(self) -> str:\n        return _(\"Choice({choices})\").format(choices=list(self.choices))\n\n    def shell_complete(\n        self, ctx: Context, param: Parameter, incomplete: str\n    ) -> list[CompletionItem]:\n        \"\"\"Complete choices that start with the incomplete value.\n\n        :param ctx: Invocation context for this command.\n        :param param: The parameter that is requesting completion.\n        :param incomplete: Value being completed. May be empty.\n\n        .. versionadded:: 8.0\n        \"\"\"\n        from click.shell_completion import CompletionItem\n\n        str_choices = [self.normalize_choice(choice, ctx) for choice in self.choices]\n        if self.case_sensitive:\n            matched = (c for c in str_choices if c.startswith(incomplete))\n        else:\n            incomplete = incomplete.lower()\n            matched = (c for c in str_choices if c.lower().startswith(incomplete))\n\n        return [CompletionItem(c) for c in matched]\n\nsrc/click/__init__.py exports snippet:\n\"\"\"\nClick is a simple Python module inspired by the stdlib optparse to make\nwriting command line scripts fun. Unlike other modules, it's based\naround a simple API that does not come with too much magic and is\ncomposable.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom .core import Argument as Argument\nfrom .core import Command as Command\nfrom .core import CommandCollection as CommandCollection\nfrom .core import Context as Context\nfrom .core import Group as Group\nfrom .core import Option as Option\nfrom .core import Parameter as Parameter\nfrom .core import ParameterSource as ParameterSource\nfrom .decorators import argument as argument\nfrom .decorators import command as command\nfrom .decorators import confirmation_option as confirmation_option\nfrom .decorators import custom_version_option as custom_version_option\nfrom .decorators import group as group\nfrom .decorators import help_option as help_option\nfrom .decorators import make_pass_decorator as make_pass_decorator\nfrom .decorators import option as option\nfrom .decorators import pass_context as pass_context\nfrom .decorators import pass_obj as pass_obj\nfrom .decorators import password_option as password_option\nfrom .decorators import version_option as version_option\nfrom .exceptions import Abort as Abort\nfrom .exceptions import BadArgumentUsage as BadArgumentUsage\nfrom .exceptions import BadOptionUsage as BadOptionUsage\nfrom .exceptions import BadParameter as BadParameter\nfrom .exceptions import ClickException as ClickException\nfrom .exceptions import FileError as FileError\nfrom .exceptions import MissingParameter as MissingParameter\nfrom .exceptions import NoSuchCommand as NoSuchCommand\nfrom .exceptions import NoSuchOption as NoSuchOption\nfrom .exceptions import UsageError as UsageError\nfrom .formatting import HelpFormatter as HelpFormatter\nfrom .formatting import wrap_text as wrap_text\nfrom .globals import get_current_context as get_current_context\nfrom .termui import clear as clear\nfrom .termui import confirm as confirm\nfrom .termui import echo_via_pager as echo_via_pager\nfrom .termui import edit as edit\nfrom .termui import get_pager_file as get_pager_file\nfrom .termui import getchar as getchar\nfrom .termui import launch as launch\nfrom .termui import pause as pause\nfrom .termui import progressbar as progressbar\nfrom .termui import prompt as prompt\nfrom .termui import secho as secho\nfrom .termui import style as style\nfrom .termui import unstyle as unstyle\nfrom .types import BOOL as BOOL\nfrom .types import Choice as Choice\nfrom .types import DateTime as DateTime\nfrom .types import File as File\nfrom .types import FLOAT as FLOAT\nfrom .types import FloatRange as FloatRange\nfrom .types import INT as INT\nfrom .types import IntRange as IntRange\nfrom .types import ParamType as ParamType\nfrom .types import Path as Path\nfrom .types import STRING as STRING\nfrom .types import Tuple as Tuple\nfrom .types import UNPROCESSED as UNPROCESSED\nfrom .types import UUID as UUID\nfrom .utils import echo as echo\nfrom .utils import format_filename as format_filename\nfrom .utils import get_app_dir as get_app_dir\nfrom .utils import open_file as open_file\n\n\ndef __getattr__(name: str) -> object:\n    import warnings\n\n    if name == \"BaseCommand\":\n        from .core import _BaseCommand\n\nRepair required (failed stage: instruction_audit).\n\nError: missing public_names in instruction.md: BYTE_SIZE",
+  "prompt_sha256": "c09b54ee53a28b25bbabebaf7e145025e332f80562216bb335c20178807ad6fa",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING"
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 503,
+      "latency_sec": 1.922,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 503,
+      "latency_sec": 4.281,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 503,
+      "latency_sec": 11.312,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 503,
+      "latency_sec": 34.157,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 429,
+      "latency_sec": 0.391,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-4-hydrogen, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h48m21.082223371s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-4-hydrogen\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"74901s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 503,
+      "latency_sec": 1.328,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 503,
+      "latency_sec": 0.954,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 503,
+      "latency_sec": 61.359,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 503,
+      "latency_sec": 15.422,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 429,
+      "latency_sec": 0.532,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h46m25.002690089s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"location\": \"global\",\n              \"model\": \"gemini-3.6-flash\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"74785s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "status": 429,
+      "latency_sec": 0.515,
+      "error": "{\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.6-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h46m24.620459835s.\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.Help\",\n        \"links\": [\n          {\n            \"description\": \"Learn more about Gemini API quotas\",\n            \"url\": \"https://aistudio.google.com/docs/rate-limits\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.QuotaFailure\",\n        \"violations\": [\n          {\n            \"description\": \"Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\",\n            \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\",\n            \"quotaId\": \"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\n            \"quotaDimensions\": {\n              \"model\": \"gemini-3.6-flash\",\n              \"location\": \"global\"\n            },\n            \"quotaValue\": \"20\"\n          }\n        ]\n      },\n      {\n        \"@type\": \"type.googleapis.com/google.rpc.RetryInfo\",\n        \"retryDelay\": \"74784s\"\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 4.5
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implement a `ByteSize` parameter type that parses human-readable byte strings (e.g., '10KB', '2.5MiB'). It supports binary mode (powers of 1024), configurable min/max bounds, and case-insensitive units. Add `ByteSize` and `BYTE_SIZE` to `src/click/types.py` and export them in `src/click/__init__.py`.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/types.py\",\n      \"anchor\": \"class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):\",\n      \"position\": \"before\",\n      \"new_text\": \"import re\\n\\nclass ByteSize(ParamType):\\n    name = \\\"bytes\\\"\\n\\n    def __init__(self, binary: bool = False, min: int | None = None, max: int | None = None) -> None:\\n        self.binary = binary\\n        self.min = min\\n        self.max = max\\n\\n    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> int:\\n        if isinstance(value, int):\\n            return value\\n\\n        match = re.match(r\\\"^(\\\\d+(?:\\\\.\\\\d+)?)\\\\s*([a-zA-Z]*)$\\\", value.strip())\\n        if not match:\\n            self.fail(f\\\"{value!r} is not a valid byte size.\\\", param, ctx)\\n\\n        number_str, unit = match.groups()\\n        number = float(number_str)\\n        base = 1024 if self.binary else 1000\\n        units = {\\n            \\\"B\\\": 1,\\n            \\\"K\\\": base, \\\"KB\\\": base, \\\"KIB\\\": 1024,\\n            \\\"M\\\": base**2, \\\"MB\\\": base**2, \\\"MIB\\\": 1024**2,\\n            \\\"G\\\": base**3, \\\"GB\\\": base**3, \\\"GIB\\\": 1024**3,\\n            \\\"T\\\": base**4, \\\"TB\\\": base**4, \\\"TIB\\\": 1024**4,\\n        }\\n\\n        unit = unit.upper()\\n        if unit not in units and unit != \\\"\\\":\\n            self.fail(f\\\"{unit!r} is not a valid unit.\\\", param, ctx)\\n\\n        result = int(number * units.get(unit, 1))\\n\\n        if self.min is not None and result < self.min:\\n            self.fail(f\\\"{result} is smaller than the minimum {self.min}.\\\", param, ctx)\\n        if self.max is not None and result > self.max:\\n            self.fail(f\\\"{result} is larger than the maximum {self.max}.\\\", param, ctx)\\n\\n        return result\\n\\nBYTE_SIZE = ByteSize()\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .types import BOOL as BOOL\",\n      \"position\": \"after\",\n      \"new_text\": \"from .types import BYTE_SIZE as BYTE_SIZE\\nfrom .types import ByteSize as ByteSize\"\n    }\n  ],\n  \"test_file_text\": \"import pytest\\nfrom click.types import ByteSize\\n\\ndef test_byte_size():\\n    bs = ByteSize()\\n    assert bs.convert(\\\"1KB\\\", None, None) == 1000\\n    assert bs.convert(\\\"2.5MB\\\", None, None) == 2500000\\n    \\n    bs_bin = ByteSize(binary=True)\\n    assert bs_bin.convert(\\\"1KiB\\\", None, None) == 1024\\n    \\n    with pytest.raises(Exception):\\n        bs.convert(\\\"invalid\\\", None, None)\",\n  \"equivalent_mutants\": []\n}",
+  "usage": {
+    "promptTokenCount": 2697,
+    "candidatesTokenCount": 937,
+    "totalTokenCount": 3634,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2697
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

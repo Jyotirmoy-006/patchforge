@@ -1,0 +1,102 @@
+{
+  "purpose": "author-propose",
+  "prompt": "Propose 8 distinct new feature ideas for pallets/click (base cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).\nAllowed categories: ['new parameter type', 'option or argument validation', 'command behaviour or help formatting', 'terminal or shell utility', 'testing utility', 'decorator or API convenience']\nAvailable src/click modules: [\"src/click/__init__.py:\", \"src/click/_compat.py:CYGWIN,WIN,is_ascii_encoding,get_best_encoding,get_binary_stdin,get_binary_stdout,get_binary_stderr,get_text_stdin\", \"src/click/_termui_impl.py:V,ProgressBar,get_pager_file,Editor,open_url\", \"src/click/_textwrap.py:TextWrapper\", \"src/click/_utils.py:Sentinel,UNSET,FLAG_NEEDS_VALUE,T_UNSET,T_FLAG_NEEDS_VALUE\", \"src/click/_winconsole.py:c_ssize_p,kernel32,GetStdHandle,ReadConsoleW,WriteConsoleW,GetConsoleMode,GetLastError,CommandLineToArgvW\", \"src/click/core.py:F,V,batch,augment_usage_errors,iter_params_for_processing,ParameterSource,Context,Command\", \"src/click/decorators.py:R,T,FC,pass_context,pass_obj,make_pass_decorator,pass_meta_key,CmdType\", \"src/click/exceptions.py:ClickException,UsageError,BadParameter,MissingParameter,NoSuchOption,NoSuchCommand,BadOptionUsage,BadArgumentUsage\", \"src/click/formatting.py:FORCED_WIDTH,measure_table,iter_rows,wrap_text,HelpFormatter,join_options\", \"src/click/globals.py:get_current_context,get_current_context,get_current_context,push_context,pop_context,resolve_color_default\", \"src/click/parser.py:V\", \"src/click/shell_completion.py:shell_complete,CompletionItem,ShellComplete,BashComplete,ZshComplete,FishComplete,PowerShellComplete,add_completion_class\", \"src/click/termui.py:V,visible_prompt_func,hidden_prompt_func,prompt,prompt,prompt,confirm,get_pager_file\", \"src/click/testing.py:ExceptionInfo,EchoingStdin,BytesIOCopy,StreamMixer,make_input_stream,Result,CliRunner\", \"src/click/types.py:ParamTypeInfoDict,ParamType,CompositeParamType,FuncParamType,UnprocessedParamType,StringParamType,Choice,DateTimeInfoDict\", \"src/click/utils.py:R,make_str,echo,open_file,format_filename,get_app_dir\"]\nEach behavior <= 120 words. Return JSON matching the schema.",
+  "prompt_sha256": "6de45a6e5154748ae0b74eb6ac589cd19a23c7e22fb5151ca41fe5594f713366",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "proposals": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "slug": {
+                "type": "STRING"
+              },
+              "title": {
+                "type": "STRING"
+              },
+              "category": {
+                "type": "STRING"
+              },
+              "behavior": {
+                "type": "STRING"
+              },
+              "target_file": {
+                "type": "STRING"
+              },
+              "model_after": {
+                "type": "STRING"
+              },
+              "new_symbols": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "public_names": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "category",
+              "behavior",
+              "target_file",
+              "model_after",
+              "new_symbols",
+              "public_names"
+            ]
+          }
+        }
+      },
+      "required": [
+        "proposals"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.6-flash",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 200,
+      "latency_sec": 49.343
+    }
+  ],
+  "model": "models/gemini-4-hydrogen",
+  "model_version": "gemini-4-hydrogen",
+  "text": "{\n  \"proposals\": [\n    {\n      \"slug\": \"byte-size-param-type\",\n      \"title\": \"ByteSize parameter type for human-readable sizes\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds a ByteSize parameter type that parses human-readable byte size strings such as 512, 10KB, 2.5MiB, or 1G into an integer byte count. Supports optional binary mode (powers of 1024 when enabled) and configurable minimum/maximum byte bounds. Accepts case-insensitive units (B, K/KB/KiB, M/MB/MiB, G/GB/GiB, T/TB/TiB) with optional whitespace between the number and unit. Raises BadParameter with contextual messages on invalid formats, negative values, unknown units, or out-of-range sizes.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"Choice\",\n      \"new_symbols\": [\"ByteSize\", \"BYTE_SIZE\"],\n      \"public_names\": [\"ByteSize\", \"BYTE_SIZE\"]\n    },\n    {\n      \"slug\": \"key-value-param-type\",\n      \"title\": \"KeyValue parameter type for delimited pairs\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds a KeyValue parameter type that parses delimited key-value strings (default separator '=') into a (key, value) tuple. Configurable options include separator string, value_type (a ParamType or converter applied to the value portion), allow_empty_value, and strip_whitespace. When the key is empty or the separator is missing, raises BadParameter with a clear error message. Integrates cleanly with multiple=True options so repeated flags like -e A=1 -e B=2 produce a list of converted tuples.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"CompositeParamType\",\n      \"new_symbols\": [\"KeyValue\", \"KEY_VALUE\"],\n      \"public_names\": [\"KeyValue\", \"KEY_VALUE\"]\n    },\n    {\n      \"slug\": \"mutually-exclusive-options\",\n      \"title\": \"Mutually exclusive option group validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Adds support for validating mutually exclusive parameter sets via a check_mutually_exclusive helper and exclusive group metadata using ParameterSource. During parameter processing, it tracks which parameters in each exclusive group were supplied from command-line, environment, or prompt sources while ignoring default values. If two or more conflicting parameters in the same group are explicitly provided, it raises UsageError listing the conflicting parameter names before invoking the command callback.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"iter_params_for_processing\",\n      \"new_symbols\": [\"check_mutually_exclusive\", \"MutuallyExclusiveGroup\"],\n      \"public_names\": [\"check_mutually_exclusive\", \"MutuallyExclusiveGroup\"]\n    },\n    {\n      \"slug\": \"help-table-formatting\",\n      \"title\": \"Aligned multi-column table helper in HelpFormatter\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Adds write_table and format_table utilities to HelpFormatter for rendering aligned multi-column tables with optional column headers, separator rule, and column alignment inside help sections. Built on measure_table and iter_rows, it automatically wraps the final column to respect formatter width and current indentation while preserving existing definition-list output. Enables commands and extensions to display structured matrices such as exit codes or configuration keys cleanly across narrow and wide terminals.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"format_table\", \"HelpFormatter.write_table\"],\n      \"public_names\": [\"format_table\", \"HelpFormatter\"]\n    },\n    {\n      \"slug\": \"prompt-choice-termui\",\n      \"title\": \"Interactive numbered choice selection prompt\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Adds prompt_choice to terminal UI helpers for selecting an item from a sequence of choices via an interactive numbered prompt. Displays each choice with a 1-based index, highlights any default selection, and accepts either the numeric index or the choice text (respecting case_sensitive). Re-prompts with a clear error message on invalid selections and supports show_default, err, and abort behavior consistent with prompt and confirm.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"prompt\",\n      \"new_symbols\": [\"prompt_choice\"],\n      \"public_names\": [\"prompt_choice\"]\n    },\n    {\n      \"slug\": \"nushell-completion\",\n      \"title\": \"Nushell shell completion backend\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Adds NushellComplete shell completion support registered under the 'nushell' shell name via add_completion_class. Generates a Nushell completer script template that delegates dynamic argument and option completion to the Click CLI through environment variables and formats returned CompletionItem entries including value and help description. Enables Click applications to support native Nushell tab completion alongside bash, zsh, fish, and PowerShell without custom user boilerplate.\",\n      \"target_file\": \"src/click/shell_completion.py\",\n      \"model_after\": \"PowerShellComplete\",\n      \"new_symbols\": [\"NushellComplete\"],\n      \"public_names\": [\"NushellComplete\"]\n    },\n    {\n      \"slug\": \"mock-terminal-testing\",\n      \"title\": \"Deterministic TTY and terminal size mocking for tests\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Adds a mock_terminal context manager to testing utilities for simulating TTY streams and custom terminal dimensions during CliRunner invocations. Temporarily overrides stream isatty() behavior and terminal column and line dimensions within the managed block, restoring original attributes and environment variables on exit even if exceptions occur. Allows tests to deterministically verify color output, pager invocation, progress bars, and help text wrapping without requiring a real pseudo-terminal.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"StreamMixer\",\n      \"new_symbols\": [\"mock_terminal\"],\n      \"public_names\": [\"mock_terminal\"]\n    },\n    {\n      \"slug\": \"compose-decorators\",\n      \"title\": \"Reusable decorator composition helper\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Adds compose_decorators to click decorators to bundle multiple Click option, argument, or pass-style decorators into a single reusable decorator. Applies the wrapped decorators in bottom-up Click order so parameter ordering and help output match manual stacking, while preserving the decorated function's signature and metadata. Reduces duplication across multi-command CLIs that share common flag sets such as output format, authentication, or logging options.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"make_pass_decorator\",\n      \"new_symbols\": [\"compose_decorators\"],\n      \"public_names\": [\"compose_decorators\"]\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 1100,
+    "candidatesTokenCount": 1623,
+    "totalTokenCount": 8540,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1100
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1623
+      }
+    ],
+    "thoughtsTokenCount": 5817,
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

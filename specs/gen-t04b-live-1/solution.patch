@@ -1,0 +1,67 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..c3ff2a6 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -54,6 +54,8 @@ from .termui import secho as secho
+ from .termui import style as style
+ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
++from .types import BYTE_SIZE as BYTE_SIZE
++from .types import ByteSize as ByteSize
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
+ from .types import File as File
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..8ad68cb 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -339,6 +339,49 @@ else:
+         case_sensitive: bool
+ 
+ 
++import re
++
++class ByteSize(ParamType):
++    name = "bytes"
++
++    def __init__(self, binary: bool = False, min: int | None = None, max: int | None = None) -> None:
++        self.binary = binary
++        self.min = min
++        self.max = max
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> int:
++        if isinstance(value, int):
++            return value
++
++        match = re.match(r"^(\d+(?:\.\d+)?)\s*([a-zA-Z]*)$", value.strip())
++        if not match:
++            self.fail(f"{value!r} is not a valid byte size.", param, ctx)
++
++        number_str, unit = match.groups()
++        number = float(number_str)
++        base = 1024 if self.binary else 1000
++        units = {
++            "B": 1,
++            "K": base, "KB": base, "KIB": 1024,
++            "M": base**2, "MB": base**2, "MIB": 1024**2,
++            "G": base**3, "GB": base**3, "GIB": 1024**3,
++            "T": base**4, "TB": base**4, "TIB": 1024**4,
++        }
++
++        unit = unit.upper()
++        if unit not in units and unit != "":
++            self.fail(f"{unit!r} is not a valid unit.", param, ctx)
++
++        result = int(number * units.get(unit, 1))
++
++        if self.min is not None and result < self.min:
++            self.fail(f"{result} is smaller than the minimum {self.min}.", param, ctx)
++        if self.max is not None and result > self.max:
++            self.fail(f"{result} is larger than the maximum {self.max}.", param, ctx)
++
++        return result
++
++BYTE_SIZE = ByteSize()
+ class Choice(ParamType[_ValueT_co], t.Generic[_ValueT_co]):
+     """The choice type allows a value to be checked against a fixed set
+     of supported values.
