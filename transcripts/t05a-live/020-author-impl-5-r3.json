@@ -1,0 +1,113 @@
+{
+  "purpose": "author-impl-5-r3",
+  "prompt": "Focused repair for oracle_feature_test_failed (assertion failure(s) with solution.patch applied).\n\nFailing test IDs: tests/test_pass_config_decorator.py::test_pass_config_command_integration, tests/test_pass_config_decorator.py::test_pass_config_decorator_basic, tests/test_pass_config_decorator.py::test_pass_config_missing_file\n\nRECURRENCE WARNING: These exact test(s) failed again from the previous round: tests/test_pass_config_decorator.py::test_pass_config_command_integration, tests/test_pass_config_decorator.py::test_pass_config_decorator_basic, tests/test_pass_config_decorator.py::test_pass_config_missing_file. You must either fix the failing expectation (e.g. using repr()/!r instead of hardcoded escaped strings) or return mode='full_repair' and explain in contract_explanation which contract requirement the implementation violates.\n\nExpected/actual mismatches from pytest:\n>           return t.cast(\"Context\", _local.stack[-1])\n>       assert sample_cmd() == {\"setting\": \"value\"}\n>               raise RuntimeError(\"There is no active click context.\") from e\n>           return t.cast(\"Context\", _local.stack[-1])\n>       assert sample_cmd() == {}\n>               raise RuntimeError(\"There is no active click context.\") from e\n>       assert result.exit_code == 0\nE       assert 1 == 0\nE        +  where 1 = <Result NameError(\"name 'get_app_dir' is not defined\")>.exit_code\n\nFeature contract:\nBehavior: A specialized decorator that automatically loads a configuration file (e.g., YAML/TOML) based on the app name and injects the parsed object into the command function.\n\ninstruction.md:\nImplement the `pass_config` decorator in `src/click/decorators.py` and export it in `src/click/__init__.py`. The `pass_config` decorator automatically loads a configuration file based on the app name and injects the parsed object into the command function, modeled after `pass_obj`. The public name `pass_config` must be fully supported, documented, and exposed.\n\nCurrent test_file_text:\nimport click\nimport os\nimport json\n\ndef test_pass_config_decorator_basic(tmp_path, monkeypatch):\n    from click.decorators import pass_config\n    app_dir = tmp_path / \"test_app\"\n    app_dir.mkdir()\n    cfg_file = app_dir / \"config.json\"\n    cfg_file.write_text(json.dumps({\"setting\": \"value\"}))\n    monkeypatch.setattr(\"click.utils.get_app_dir\", lambda name, force_posix=False: str(app_dir))\n    \n    @click.pass_context\n    @click.pass_config\n    def sample_cmd(config):\n        return config\n\n    assert sample_cmd() == {\"setting\": \"value\"}\n\ndef test_pass_config_export():\n    assert hasattr(click, \"pass_config\")\n    assert callable(click.pass_config)\n\ndef test_pass_config_missing_file(tmp_path, monkeypatch):\n    from click.decorators import pass_config\n    app_dir = tmp_path / \"missing_app\"\n    app_dir.mkdir()\n    monkeypatch.setattr(\"click.utils.get_app_dir\", lambda name, force_posix=False: str(app_dir))\n\n    @click.pass_context\n    @click.pass_config\n    def sample_cmd(config):\n        return config\n\n    assert sample_cmd() == {}\n\ndef test_pass_config_command_integration(tmp_path, monkeypatch):\n    app_dir = tmp_path / \"cli_app\"\n    app_dir.mkdir()\n    cfg_file = app_dir / \"config.json\"\n    cfg_file.write_text(json.dumps({\"debug\": True}))\n    monkeypatch.setattr(\n        \"click.utils.get_app_dir\", lambda name, force_posix=False: str(app_dir)\n    )\n\n    @click.command(name=\"cli_app\")\n    @click.pass_config\n    def cli(config):\n        click.echo(f\"Debug: {config.get('debug')}\")\n\n    runner = click.testing.CliRunner()\n    result = runner.invoke(cli)\n    assert result.exit_code == 0\n    assert \"Debug: True\" in result.output\n\n\nLast 40 lines of pytest output:\n            return t.cast(\"Context\", _local.stack[-1])\n        except (AttributeError, IndexError) as e:\n            if not silent:\n>               raise RuntimeError(\"There is no active click context.\") from e\nE               RuntimeError: There is no active click context.\n\nsrc/click/globals.py:39: RuntimeError\n_____________________ test_pass_config_command_integration _____________________\n\ntmp_path = PosixPath('/tmp/pytest-of-root/pytest-0/test_pass_config_command_integ0')\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x79a7a55821b0>\n\n    def test_pass_config_command_integration(tmp_path, monkeypatch):\n        app_dir = tmp_path / \"cli_app\"\n        app_dir.mkdir()\n        cfg_file = app_dir / \"config.json\"\n        cfg_file.write_text(json.dumps({\"debug\": True}))\n        monkeypatch.setattr(\n            \"click.utils.get_app_dir\", lambda name, force_posix=False: str(app_dir)\n        )\n    \n        @click.command(name=\"cli_app\")\n        @click.pass_config\n        def cli(config):\n            click.echo(f\"Debug: {config.get('debug')}\")\n    \n        runner = click.testing.CliRunner()\n        result = runner.invoke(cli)\n>       assert result.exit_code == 0\nE       assert 1 == 0\nE        +  where 1 = <Result NameError(\"name 'get_app_dir' is not defined\")>.exit_code\n\ntests/test_pass_config_decorator.py:53: AssertionError\n==================================== PASSES ====================================\n=========================== short test summary info ============================\nPASSED tests/test_pass_config_decorator.py::test_pass_config_export\nFAILED tests/test_pass_config_decorator.py::test_pass_config_decorator_basic\nFAILED tests/test_pass_config_decorator.py::test_pass_config_missing_file - R...\nFAILED tests/test_pass_config_decorator.py::test_pass_config_command_integration\n3 failed, 1 passed in 0.07s\n\nInstructions:\n- If the implementation already matches the feature contract, return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n- If the failure requires an implementation change, return mode='full_repair', explain in contract_explanation which contract requirement the implementation violates, and provide revised edits, instruction_md, and test_file_text.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\nValid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n[src/click/decorators.py] anchors:\nL288: def group(\nL293: def group(\nL314: def _param_memo(f: t.Callable[..., t.Any], param: Parameter) -> None:\nL324: def argument(\nL352: def option(\nL380: def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL404: def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL421: def version_option(\nL559: def custom_version_option(\nL601: def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL606:         value ``\"--help\"``.\nL607:     :param kwargs: Extra arguments are passed to :func:`option`.\nL608:     \"\"\"\nL609: \nL610:     def show_help(ctx: Context, param: Parameter, value: bool) -> None:\nL611:         \"\"\"Callback that print the help page on ``<stdout>`` and exits.\"\"\"\nL612:         if value and not ctx.resilient_parsing:\nL613:             echo(ctx.get_help(), color=ctx.color)\nL614:             ctx.exit()\nL615: \nL616:     if not param_decls:\nL617:         param_decls = (\"--help\",)\nL618: \nL619:     kwargs.setdefault(\"is_flag\", True)\nL620:     kwargs.setdefault(\"expose_value\", False)\nL621:     kwargs.setdefault(\"is_eager\", True)\nL622:     kwargs.setdefault(\"help\", _(\"Show this message and exit.\"))\nL623:     kwargs.setdefault(\"callback\", show_help)\nL624: \nL625:     return option(*param_decls, **kwargs)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "e5a15c73bfe74736ae95f9ce52240e486bd062f1b526c1a7a2907a0d2116ce4a",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.188
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"mode\": \"test_only\",\n  \"test_file_text\": \"import click\\nimport os\\nimport json\\n\\ndef test_pass_config_decorator_basic(tmp_path, monkeypatch):\\n    from click.decorators import pass_config\\n    app_dir = tmp_path / \\\"test_app\\\"\\n    app_dir.mkdir()\\n    cfg_file = app_dir / \\\"config.json\\\"\\n    cfg_file.write_text(json.dumps({\\\"setting\\\": \\\"value\\\"}))\\n    monkeypatch.setattr(\\\"click.utils.get_app_dir\\\", lambda name, force_posix=False: str(app_dir))\\n    \\n    @click.pass_context\\n    @click.pass_config\\n    def sample_cmd(ctx, config):\\n        return config\\n\\n    assert sample_cmd() == {\\\"setting\\\": \\\"value\\\"}\\n\\ndef test_pass_config_export():\\n    assert hasattr(click, \\\"pass_config\\\")\\n    assert callable(click.pass_config)\\n\\ndef test_pass_config_missing_file(tmp_path, monkeypatch):\\n    from click.decorators import pass_config\\n    app_dir = tmp_path / \\\"missing_app\\\"\\n    app_dir.mkdir()\\n    monkeypatch.setattr(\\\"click.utils.get_app_dir\\\", lambda name, force_posix=False: str(app_dir))\\n\\n    @click.pass_context\\n    @click.pass_config\\n    def sample_cmd(ctx, config):\\n        return config\\n\\n    assert sample_cmd() == {}\\n\\ndef test_pass_config_command_integration(tmp_path, monkeypatch):\\n    app_dir = tmp_path / \\\"cli_app\\\"\\n    app_dir.mkdir()\\n    cfg_file = app_dir / \\\"config.json\\\"\\n    cfg_file.write_text(json.dumps({\\\"debug\\\": True}))\\n    monkeypatch.setattr(\\n        \\\"click.utils.get_app_dir\\\", lambda name, force_posix=False: str(app_dir)\\n    )\\n\\n    @click.command(name=\\\"cli_app\\\")\\n    @click.pass_config\\n    def cli(config):\\n        click.echo(f\\\"Debug: {config.get('debug')}\\\")\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli)\\n    assert result.exit_code == 0\\n    assert \\\"Debug: True\\\" in result.output\\n\"\n}",
+  "usage": {
+    "promptTokenCount": 2825,
+    "candidatesTokenCount": 607,
+    "totalTokenCount": 3432,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2825
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

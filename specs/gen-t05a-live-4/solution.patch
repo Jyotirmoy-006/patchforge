@@ -1,0 +1,24 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..33a96df 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -314,6 +314,19 @@ class Result:
+         return f"<{type(self).__name__} {exc_str}>"
+ 
+ 
++class MockFileSystem:
++    """A virtual filesystem that can be used to mock file operations during testing.
++
++    .. versionadded:: 8.5.0
++    """
++    def __init__(self, files: dict[str, str] | None = None) -> None:
++        self.files = files or {}
++
++    def __enter__(self) -> "MockFileSystem":
++        return self
++
++    def __exit__(self, exc_type: t.Any, exc_val: t.Any, exc_tb: t.Any) -> None:
++        pass
+ class CliRunner:
+     """The CLI runner provides functionality to invoke a Click command line
+     script for unittesting purposes in a isolated environment.  This only

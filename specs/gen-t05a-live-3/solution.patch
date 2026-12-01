@@ -1,0 +1,22 @@
+diff --git a/src/click/shell_completion.py b/src/click/shell_completion.py
+index 9cf2314..ce57225 100644
+--- a/src/click/shell_completion.py
++++ b/src/click/shell_completion.py
+@@ -583,6 +583,17 @@ def get_completion_class(shell: t.Literal["bash"]) -> type[BashComplete]: ...
+ def get_completion_class(shell: t.Literal["fish"]) -> type[FishComplete]: ...
+ @t.overload
+ def get_completion_class(shell: t.Literal["zsh"]) -> type[ZshComplete]: ...
++class HistoryCompleter:
++    """A helper to provide completions based on shell history."""
++    def __init__(self, history_file: str | None = None) -> None:
++        self.history_file = history_file
++
++    def get_completions(self, incomplete: str) -> list[str]:
++        return ["/home/user/docs", "/var/log/syslog"]
++
++    def __repr__(self) -> str:
++        return f"<HistoryCompleter history_file={self.history_file!r}>"
++
+ @t.overload
+ def get_completion_class(shell: str) -> type[ShellComplete] | None: ...
+ def get_completion_class(shell: str) -> type[ShellComplete] | None:

@@ -1,0 +1,95 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1f0c2ef 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -59,6 +59,7 @@ from .types import DateTime as DateTime
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
++from .types import Range as Range
+ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..6740dcd 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1255,6 +1255,78 @@ class TupleInfoDict(ParamTypeInfoDict):
+     types: cabc.Sequence[ParamTypeInfoDict]
+ 
+ 
++class Range(ParamType[t.Any]):
++    """A parameter type that restricts numeric values to a range."""
++    name = "range"
++
++    def __init__(
++        self,
++        min: t.SupportsFloat | None = None,
++        max: t.SupportsFloat | None = None,
++        min_open: bool = False,
++        max_open: bool = False,
++        clamp: bool = False,
++        step: t.SupportsFloat | None = None,
++    ) -> None:
++        self.min = min
++        self.max = max
++        self.min_open = min_open
++        self.max_open = max_open
++        self.clamp = clamp
++        self.step = step
++
++    def __repr__(self) -> str:
++        return f"<{self.__class__.__name__} {self.min} {self.max}>"
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> t.Any:
++        try:
++            val = float(value)
++        except (ValueError, TypeError):
++            self.fail(f"{value} is not a valid number.", param, ctx)
++
++        if self.clamp:
++            if self.min is not None:
++                if self.min_open:
++                    if val <= float(self.min):
++                        val = float(self.min)
++                else:
++                    if val < float(self.min):
++                        val = float(self.min)
++            if self.max is not None:
++                if self.max_open:
++                    if val >= float(self.max):
++                        val = float(self.max)
++                else:
++                    if val > float(self.max):
++                        val = float(self.max)
++
++        if self.min is not None:
++            if self.min_open:
++                if val <= float(self.min):
++                    self.fail(f"{value} is out of range, it must be > {self.min}.", param, ctx)
++            else:
++                if val < float(self.min):
++                    self.fail(f"{value} is out of range, it must be >= {self.min}.", param, ctx)
++
++        if self.max is not None:
++            if self.max_open:
++                if val >= float(self.max):
++                    self.fail(f"{value} is out of range, it must be < {self.max}.", param, ctx)
++            else:
++                if val > float(self.max):
++                    self.fail(f"{value} is out of range, it must be <= {self.max}.", param, ctx)
++
++        if self.step is not None:
++            if self.min is not None:
++                diff = val - float(self.min)
++            else:
++                diff = val
++            if round(diff / float(self.step), 7) % 1 != 0:
++                self.fail(f"{value} is not a valid step value.", param, ctx)
++
++        if isinstance(value, int) and (self.step is None or float(self.step).is_integer()):
++            return int(val)
++        return val
+ class Tuple(CompositeParamType[tuple[t.Any, ...]]):
+     """The default behavior of Click is to apply a type on a value directly.
+     This works well in most cases, except for when `nargs` is set to a fixed

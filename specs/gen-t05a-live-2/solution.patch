@@ -1,0 +1,45 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..8cc402a 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -1,4 +1,5 @@
+ from __future__ import annotations
++import typing as t
+ 
+ import collections.abc as cabc
+ from contextlib import contextmanager
+@@ -107,6 +108,7 @@ def wrap_text(
+     return "\n\n".join(rv)
+ 
+ 
++HelpSectionCallback = t.Callable[['HelpFormatter'], None]
+ class HelpFormatter:
+     """This class helps with formatting text-based help pages.  It's
+     usually just needed for very special internal cases, but it's also
+@@ -122,6 +124,7 @@ class HelpFormatter:
+     indent_increment: int
+     width: int
+     current_indent: int
++    section_callbacks: list[HelpSectionCallback]
+     buffer: list[str]
+ 
+     def __init__(
+@@ -141,6 +144,7 @@ class HelpFormatter:
+                 width = max(min(shutil.get_terminal_size().columns, max_width) - 2, 50)
+         self.width = width
+         self.current_indent = 0
++        self.section_callbacks = []
+         self.buffer = []
+ 
+     def write(self, string: str) -> None:
+@@ -297,6 +301,10 @@ class HelpFormatter:
+     def getvalue(self) -> str:
+         """Returns the buffer contents."""
+         return "".join(self.buffer)
++    def write_custom_sections(self) -> None:
++        """Executes all registered section callbacks."""
++        for callback in self.section_callbacks:
++            callback(self)
+ 
+ 
+ def join_options(options: cabc.Iterable[str]) -> tuple[str, bool]:

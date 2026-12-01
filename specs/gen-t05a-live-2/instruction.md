@@ -1,0 +1,1 @@
+This change introduces `HelpSectionCallback` as a type alias for a callable that accepts a `HelpFormatter` instance. This allows developers to register custom help section generators. The `HelpFormatter` class now supports a `section_callbacks` list, which is invoked during help generation to append dynamic content.

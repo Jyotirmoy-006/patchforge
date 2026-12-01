@@ -1,0 +1,54 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..7b83daf 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -67,6 +67,7 @@ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
++from .types import RegexType as RegexType
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..9789e09 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1428,6 +1428,37 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
++class RegexType(ParamType[str, str]):
++    """A parameter type that validates string values against a regular expression pattern."""
++
++    name = "regex"
++
++    def __init__(self, pattern: str | re.Pattern[str]) -> None:
++        if isinstance(pattern, str):
++            self.pattern: re.Pattern[str] = re.compile(pattern)
++        else:
++            self.pattern = pattern
++
++    def to_info_dict(self) -> ParamTypeInfoDict:
++        d = super().to_info_dict()
++        d["pattern"] = self.pattern.pattern
++        return d
++
++    def convert(
++        self, value: str, param: Parameter | None, ctx: Context | None
++    ) -> str:
++        if not isinstance(value, str):
++            value = str(value)
++        if not self.pattern.match(value):
++            self.fail(
++                f"{value!r} does not match the regular expression {self.pattern.pattern!r}.",
++                param,
++                ctx,
++            )
++        return value
++
++    def __repr__(self) -> str:
++        return f"<{type(self).__name__} {self.pattern.pattern!r}>"
+ 
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):

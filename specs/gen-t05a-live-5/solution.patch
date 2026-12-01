@@ -1,0 +1,41 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..8ec2bda 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -70,6 +70,8 @@ from .types import UUID as UUID
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
++from .decorators import pass_config as pass_config
++
+ from .utils import open_file as open_file
+ 
+ 
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..3a193a2 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -36,6 +36,23 @@ def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P,
+     return update_wrapper(new_func, f)
+ 
+ 
++def pass_config(f: t.Callable[te.Concatenate[t.Any, P], R]) -> t.Callable[P, R]:
++    """Similar to :func:`pass_obj`, but loads a configuration file based on the app name
++    and injects the parsed object into the command function.
++    """
++    def new_func(*args: P.args, **kwargs: P.kwargs) -> R:
++        ctx = get_current_context()
++        app_dir = get_app_dir(ctx.find_root().info_name or "click")
++        import os
++        import json
++        config_path = os.path.join(app_dir, "config.json")
++        config_data = {}
++        if os.path.exists(config_path):
++            with open(config_path, "r") as f_cfg:
++                config_data = json.load(f_cfg)
++        return f(config_data, *args, **kwargs)
++
++    return update_wrapper(new_func, f)
+ def pass_obj(f: t.Callable[te.Concatenate[T, P], R]) -> t.Callable[P, R]:
+     """Similar to :func:`pass_context`, but only pass the object on the
+     context onwards (:attr:`Context.obj`).  This is useful if that object

@@ -1,0 +1,1 @@
+Implement the `pass_config` decorator in `src/click/decorators.py` and export it in `src/click/__init__.py`. The `pass_config` decorator automatically loads a configuration file based on the app name and injects the parsed object into the command function.

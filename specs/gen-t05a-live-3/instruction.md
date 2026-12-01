@@ -1,0 +1,1 @@
+This patch introduces the `HistoryCompleter` class in `src/click/shell_completion.py` to support shell history completion. The `HistoryCompleter` class is a public utility for suggesting values based on the user's command history.

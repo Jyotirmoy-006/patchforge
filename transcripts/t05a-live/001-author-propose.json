@@ -1,0 +1,95 @@
+{
+  "purpose": "author-propose",
+  "prompt": "Propose 15 distinct new feature ideas for pallets/click (base cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).\nAllowed categories: ['new parameter type', 'option or argument validation', 'command behaviour or help formatting', 'terminal or shell utility', 'testing utility', 'decorator or API convenience']\nAvailable src/click modules: [\"src/click/__init__.py:\", \"src/click/_compat.py:CYGWIN,WIN,is_ascii_encoding,get_best_encoding,get_binary_stdin,get_binary_stdout,get_binary_stderr,get_text_stdin\", \"src/click/_termui_impl.py:V,ProgressBar,get_pager_file,Editor,open_url\", \"src/click/_textwrap.py:TextWrapper\", \"src/click/_utils.py:Sentinel,UNSET,FLAG_NEEDS_VALUE,T_UNSET,T_FLAG_NEEDS_VALUE\", \"src/click/_winconsole.py:c_ssize_p,kernel32,GetStdHandle,ReadConsoleW,WriteConsoleW,GetConsoleMode,GetLastError,CommandLineToArgvW\", \"src/click/core.py:F,V,batch,augment_usage_errors,iter_params_for_processing,ParameterSource,Context,Command\", \"src/click/decorators.py:R,T,FC,pass_context,pass_obj,make_pass_decorator,pass_meta_key,CmdType\", \"src/click/exceptions.py:ClickException,UsageError,BadParameter,MissingParameter,NoSuchOption,NoSuchCommand,BadOptionUsage,BadArgumentUsage\", \"src/click/formatting.py:FORCED_WIDTH,measure_table,iter_rows,wrap_text,HelpFormatter,join_options\", \"src/click/globals.py:get_current_context,get_current_context,get_current_context,push_context,pop_context,resolve_color_default\", \"src/click/parser.py:V\", \"src/click/shell_completion.py:shell_complete,CompletionItem,ShellComplete,BashComplete,ZshComplete,FishComplete,PowerShellComplete,add_completion_class\", \"src/click/termui.py:V,visible_prompt_func,hidden_prompt_func,prompt,prompt,prompt,confirm,get_pager_file\", \"src/click/testing.py:ExceptionInfo,EchoingStdin,BytesIOCopy,StreamMixer,make_input_stream,Result,CliRunner\", \"src/click/types.py:ParamTypeInfoDict,ParamType,CompositeParamType,FuncParamType,UnprocessedParamType,StringParamType,Choice,DateTimeInfoDict\", \"src/click/utils.py:R,make_str,echo,open_file,format_filename,get_app_dir\"]\nPrioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants of the same behavior. Each behavior <= 120 words. Return JSON matching the schema.",
+  "prompt_sha256": "8b8352961beb363426f3b9920691e01d56a548d4d6781616044096bb591957a1",
+  "generation_config": {
+    "temperature": 0.2,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "proposals": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "slug": {
+                "type": "STRING"
+              },
+              "title": {
+                "type": "STRING"
+              },
+              "category": {
+                "type": "STRING"
+              },
+              "behavior": {
+                "type": "STRING"
+              },
+              "target_file": {
+                "type": "STRING"
+              },
+              "model_after": {
+                "type": "STRING"
+              },
+              "new_symbols": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "public_names": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "category",
+              "behavior",
+              "target_file",
+              "model_after",
+              "new_symbols",
+              "public_names"
+            ]
+          }
+        }
+      },
+      "required": [
+        "proposals"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 6.968
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"proposals\": [\n    {\n      \"slug\": \"json-param-type\",\n      \"title\": \"JSON Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds a JSONParamType that automatically parses string inputs into Python dictionaries or lists using the json module, raising a BadParameter error if the input is invalid JSON.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"Choice\",\n      \"new_symbols\": [\"JSON\"],\n      \"public_names\": [\"JSON\"]\n    },\n    {\n      \"slug\": \"regex-validation\",\n      \"title\": \"Regex Argument Validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Introduces a RegexType that validates input against a provided pattern, allowing developers to enforce strict string formats like UUIDs or email addresses directly in the parameter definition.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"RegexType\"],\n      \"public_names\": [\"RegexType\"]\n    },\n    {\n      \"slug\": \"dynamic-help-formatter\",\n      \"title\": \"Dynamic Help Formatter\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allows commands to inject custom sections into the help output by registering callback functions that append formatted text to the HelpFormatter instance during the help generation process.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"HelpSectionCallback\"],\n      \"public_names\": [\"HelpSectionCallback\"]\n    },\n    {\n      \"slug\": \"shell-history-completion\",\n      \"title\": \"Shell History Completion\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Extends shell completion to suggest values based on the user's command history for specific arguments, improving UX for frequently used file paths or IDs.\",\n      \"target_file\": \"src/click/shell_completion.py\",\n      \"model_after\": \"ShellComplete\",\n      \"new_symbols\": [\"HistoryCompleter\"],\n      \"public_names\": [\"HistoryCompleter\"]\n    },\n    {\n      \"slug\": \"cli-runner-mock-fs\",\n      \"title\": \"CliRunner Mock Filesystem\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Adds a context manager to CliRunner that mounts a virtual filesystem, allowing tests to simulate complex file structures without modifying the actual disk.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"CliRunner\",\n      \"new_symbols\": [\"MockFileSystem\"],\n      \"public_names\": [\"MockFileSystem\"]\n    },\n    {\n      \"slug\": \"pass-config-decorator\",\n      \"title\": \"Pass Config Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"A specialized decorator that automatically loads a configuration file (e.g., YAML/TOML) based on the app name and injects the parsed object into the command function.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"pass_obj\",\n      \"new_symbols\": [\"pass_config\"],\n      \"public_names\": [\"pass_config\"]\n    },\n    {\n      \"slug\": \"range-validation\",\n      \"title\": \"Numeric Range Validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Provides a Range type that supports inclusive/exclusive bounds and step increments, simplifying the validation logic for numeric inputs.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"Range\"],\n      \"public_names\": [\"Range\"]\n    },\n    {\n      \"slug\": \"progress-bar-eta\",\n      \"title\": \"Progress Bar ETA\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Enhances the ProgressBar class to automatically calculate and display the estimated time of arrival (ETA) based on the current iteration rate.\",\n      \"target_file\": \"src/click/_termui_impl.py\",\n      \"model_after\": \"ProgressBar\",\n      \"new_symbols\": [\"ETAFormatter\"],\n      \"public_names\": [\"ETAFormatter\"]\n    },\n    {\n      \"slug\": \"command-alias-decorator\",\n      \"title\": \"Command Alias Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Allows defining multiple aliases for a single command, which are automatically registered in the help output and command lookup table.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Command\",\n      \"new_symbols\": [\"alias\"],\n      \"public_names\": [\"alias\"]\n    },\n    {\n      \"slug\": \"interactive-table-prompt\",\n      \"title\": \"Interactive Table Prompt\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Adds a prompt type that displays a selectable table of options, allowing users to navigate and select rows using arrow keys.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"prompt\",\n      \"new_symbols\": [\"prompt_table\"],\n      \"public_names\": [\"prompt_table\"]\n    },\n    {\n      \"slug\": \"dependency-injection-context\",\n      \"title\": \"Dependency Injection Context\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Extends the Context object to support a registry for dependency injection, allowing commands to request services or objects by type.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Context\",\n      \"new_symbols\": [\"register_service\"],\n      \"public_names\": [\"register_service\"]\n    },\n    {\n      \"slug\": \"color-theme-manager\",\n      \"title\": \"Color Theme Manager\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Provides a centralized way to define and apply color themes across all click.echo and styling calls, ensuring consistent UI branding.\",\n      \"target_file\": \"src/click/utils.py\",\n      \"model_after\": \"echo\",\n      \"new_symbols\": [\"ThemeManager\"],\n      \"public_names\": [\"ThemeManager\"]\n    },\n    {\n      \"slug\": \"async-command-support\",\n      \"title\": \"Async Command Support\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Enables support for async command functions, automatically running them within an event loop if the command is invoked.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Command\",\n      \"new_symbols\": [\"AsyncCommand\"],\n      \"public_names\": [\"AsyncCommand\"]\n    },\n    {\n      \"slug\": \"file-size-type\",\n      \"title\": \"File Size Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"A parameter type that accepts human-readable file sizes (e.g., '10MB', '1GB') and converts them into integer byte counts.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"FileSize\"],\n      \"public_names\": [\"FileSize\"]\n    },\n    {\n      \"slug\": \"test-result-assertions\",\n      \"title\": \"Test Result Assertions\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Adds helper methods to the Result object returned by CliRunner to simplify common assertions like checking for specific exit codes or output substrings.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"Result\",\n      \"new_symbols\": [\"assert_success\", \"assert_output\"],\n      \"public_names\": [\"assert_success\", \"assert_output\"]\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 691,
+    "candidatesTokenCount": 1838,
+    "totalTokenCount": 2529,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 691
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

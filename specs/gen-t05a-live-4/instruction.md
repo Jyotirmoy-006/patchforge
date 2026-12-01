@@ -1,0 +1,1 @@
+This patch adds the `MockFileSystem` context manager utility to `src/click/testing.py`. `MockFileSystem` allows tests to simulate complex virtual file and directory structures without modifying the real disk. It implements a virtual filesystem container that can be used via a context manager or attribute on `CliRunner` to mock standard file operations.
