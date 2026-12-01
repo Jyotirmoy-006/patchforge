@@ -253,16 +253,35 @@ _STOP_TOKENS = frozenset(
 )
 
 
+_CONCEPT_FAMILIES: dict[str, tuple[str, ...]] = {
+    "json_parsing": ("json",),
+    "regex_validation": ("regex", "regexp", "regular expression"),
+}
+
+
+def _proposal_families(prop: dict[str, Any]) -> set[str]:
+    names = " ".join(str(x) for x in [*(prop.get("public_names") or []), *(prop.get("new_symbols") or [])])
+    hay = f"{prop.get('slug', '')} {prop.get('title', '')} {prop.get('behavior', '')} {names}".lower()
+    fams: set[str] = set()
+    for fam, kws in _CONCEPT_FAMILIES.items():
+        if any(re.search(rf"\b{re.escape(kw)}\b" if " " not in kw else re.escape(kw), hay) for kw in kws):
+            fams.add(fam)
+    return fams
+
+
 def _behavior_tokens(prop: dict[str, Any]) -> set[str]:
     text = f"{prop.get('title', '')} {prop.get('behavior', '')}".lower()
     return {w for w in re.findall(r"[a-z0-9]{4,}", text) if w not in _STOP_TOKENS}
 
 
 def _is_duplicate_behavior(cand: dict[str, Any], existing: list[dict[str, Any]]) -> bool:
+    c_fams = _proposal_families(cand)
     c_toks = _behavior_tokens(cand)
-    if not c_toks:
-        return False
     for prev in existing:
+        if c_fams & _proposal_families(prev):
+            return True
+        if not c_toks:
+            continue
         p_toks = _behavior_tokens(prev)
         if not p_toks:
             continue
@@ -642,6 +661,144 @@ def _check_python_syntax(files_to_check: dict[str, str]) -> dict[str, Any] | Non
     return None
 
 
+def _validate_llm_payload(phase_kind: str, obj: Any) -> str | None:
+    """Validate parsed JSON structure before writing candidate files; return error string or None."""
+    if not isinstance(obj, dict):
+        return "top-level JSON must be an object"
+    if phase_kind == "propose":
+        props = obj.get("proposals")
+        if not isinstance(props, list) or not props:
+            return "proposals must be a non-empty list"
+        for i, p in enumerate(props):
+            if not isinstance(p, dict):
+                return f"proposals[{i}] must be an object"
+            for k in ("slug", "title", "category", "target_file", "model_after", "behavior"):
+                if not isinstance(p.get(k), str) or not p[k].strip():
+                    return f"proposals[{i}].{k} missing or empty"
+            if not isinstance(p.get("public_names"), list) or not isinstance(p.get("new_symbols"), list):
+                return f"proposals[{i}] public_names/new_symbols must be lists"
+        return None
+    if phase_kind == "implement":
+        if not isinstance(obj.get("instruction_md"), str) or not obj["instruction_md"].strip():
+            return "instruction_md missing or empty"
+        if not isinstance(obj.get("test_file_text"), str) or not obj["test_file_text"].strip():
+            return "test_file_text missing or empty"
+        edits = obj.get("edits")
+        if not isinstance(edits, list) or not edits:
+            return "edits must be a non-empty list"
+        for i, ed in enumerate(edits):
+            if not isinstance(ed, dict) or not all(isinstance(ed.get(k), str) for k in ("file", "position", "anchor", "new_text")):
+                return f"edits[{i}] invalid edit object"
+        return None
+    if phase_kind == "repair":
+        rmode = obj.get("mode")
+        if rmode not in ("test_only", "instruction_and_test", "full_repair"):
+            return f"invalid repair mode {rmode!r}"
+        if not isinstance(obj.get("test_file_text"), str) or not obj["test_file_text"].strip():
+            return "test_file_text missing or empty"
+        if rmode == "instruction_and_test" and (not isinstance(obj.get("instruction_md"), str) or not obj["instruction_md"].strip()):
+            return "instruction_md missing for instruction_and_test"
+        if rmode == "full_repair":
+            edits = obj.get("edits")
+            if not isinstance(edits, list) or not edits:
+                return "edits must be a non-empty list for full_repair"
+        return None
+    return None
+
+
+def _generate_validated_json(
+    provider: Any,
+    purpose: str,
+    prompt: str,
+    *,
+    json_schema: dict[str, Any],
+    phase_kind: str,
+    compact_prompt: str,
+    repair_log: Path | None = None,
+    max_output_tokens: int = 8192,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Call provider.generate, validate output, and retry once with a compact prompt on malformed/truncated output."""
+
+    def _check(res: Any) -> tuple[dict[str, Any] | None, str | None]:
+        if getattr(res, "finish_reason", None) == "MAX_TOKENS":
+            return None, "finish_reason=MAX_TOKENS"
+        raw = getattr(res, "text", None) or ""
+        if not raw.strip():
+            return None, "empty_response"
+        try:
+            obj = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            return None, f"malformed_json: {exc}"
+        err = _validate_llm_payload(phase_kind, obj)
+        if err is not None:
+            return None, f"invalid_payload: {err}"
+        return obj, None
+
+    def _log_err(phase: str, res: Any, err: str) -> None:
+        msg = f"MODEL OUTPUT ERROR: phase={phase} model={getattr(res, 'model', None)} finish_reason={getattr(res, 'finish_reason', None)} error={err}"
+        print(msg)
+        if repair_log is not None:
+            repair_log.parent.mkdir(parents=True, exist_ok=True)
+            with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                rf.write(f"=== {msg} ===\n")
+
+    res1 = provider.generate(purpose, prompt, json_schema=json_schema, max_output_tokens=max_output_tokens)
+    obj1, err1 = _check(res1)
+    if obj1 is not None:
+        return obj1, None
+    _log_err(purpose, res1, err1 or "unknown")
+
+    retry_purpose = f"{purpose}-compact"
+    res2 = provider.generate(retry_purpose, compact_prompt, json_schema=json_schema, max_output_tokens=max_output_tokens)
+    obj2, err2 = _check(res2)
+    if obj2 is not None:
+        print(f"MODEL OUTPUT RECOVERED: phase={retry_purpose} model={getattr(res2, 'model', None)}")
+        return obj2, None
+    _log_err(retry_purpose, res2, err2 or "unknown")
+    return None, f"model_output_invalid ({purpose}, model={getattr(res2, 'model', None)}, finish_reason={getattr(res2, 'finish_reason', None)}): {err2}"
+
+
+def _load_excluded_specs(
+    exclude_specs: list[Path],
+    base_commit: str,
+    root_dir: Path,
+) -> tuple[set[str], list[dict[str, Any]]]:
+    """Verify excluded accepted specs on base_commit and return (excluded_names, excluded_props)."""
+    ex_names: set[str] = set()
+    ex_props: list[dict[str, Any]] = []
+    for raw_p in exclude_specs:
+        resolved = raw_p if raw_p.is_absolute() else (root_dir / raw_p)
+        spec_json_path = resolved / "spec.json" if resolved.is_dir() else resolved
+        if not spec_json_path.is_file():
+            raise GateError("exclude_spec_missing", f"Excluded spec not found: {spec_json_path}")
+        spec = load_spec(spec_json_path)
+        if spec.repo.base_commit != base_commit:
+            raise GateError(
+                "exclude_base_mismatch",
+                f"Excluded spec {spec.id} base_commit {spec.repo.base_commit} != {base_commit}",
+            )
+        alt_root = spec_json_path.parent.parent.parent
+        ok, reason = _verify_accepted_evidence(spec.id, base_commit, root_dir)
+        if not ok and alt_root != root_dir:
+            ok, reason = _verify_accepted_evidence(spec.id, base_commit, alt_root)
+        if not ok:
+            raise GateError("exclude_evidence_invalid", f"Excluded spec {spec.id} lacks valid ACCEPTED evidence: {reason}")
+        ex_names.update(spec.public_names)
+        ex_names.update(spec.new_symbols)
+        ex_props.append(
+            {
+                "id": spec.id,
+                "slug": spec.id,
+                "title": spec.title,
+                "category": spec.category,
+                "public_names": list(spec.public_names),
+                "new_symbols": list(spec.new_symbols),
+                "behavior": spec.instruction_path.read_text(encoding="utf-8").strip(),
+            }
+        )
+    return ex_names, ex_props
+
+
 def _is_harbor_and_replay_passing(val_json: dict[str, Any]) -> bool:
     """Return True iff Harbor nop=0.0, oracle=1.0 and offline replay + network control pass."""
     h_runs = {r.get("run"): r for r in val_json.get("harbor_runs", []) if isinstance(r, dict)}
@@ -740,6 +897,7 @@ def run_author(
     skip_upstream: bool = False,
     max_requests: int = 60,
     resume_spec: Path | None = None,
+    exclude_specs: list[Path] | None = None,
 ) -> int:
     """Run the full LLM authoring, packaging, validation, and repair loop."""
     from patchforge.__main__ import run_package, run_validate
@@ -776,6 +934,18 @@ def run_author(
     target_n = 1 if resume_spec is not None else n
     resume_seed: dict[str, Any] | None = None
     stop_reason = "completed"
+    excluded_names, excluded_props = _load_excluded_specs(exclude_specs or [], base_commit, root_dir)
+    exclusion_block = ""
+    if excluded_props:
+        ex_lines = [
+            f"- {ep['id']} (names={ep['public_names']}): {ep['behavior'][:180]}"
+            for ep in excluded_props
+        ]
+        exclusion_block = (
+            "EXCLUDED ALREADY-ACCEPTED FEATURES (do NOT propose these names, behaviors, or renamed equivalents):\n"
+            + "\n".join(ex_lines)
+            + "\n"
+        )
 
     if resume_spec is not None:
         resume_seed = _load_resume_seed(resume_spec, repo_dir, root_dir, base_commit)
@@ -807,21 +977,46 @@ def run_author(
             propose_prompt = (
                 f"Propose {propose_count} distinct new feature ideas for pallets/click (base {base_commit}).\n"
                 f"Allowed categories: {CATEGORIES}\n"
+                f"{exclusion_block}"
                 f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
                 "Prioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants "
                 "of the same behavior. Choose focused, self-contained features that can be genuinely implemented "
                 "end-to-end without OS-wide monkeypatching or stubbed I/O. Each behavior <= 120 words. Return JSON matching the schema."
             )
+            compact_propose = (
+                f"Propose 8 distinct new Click feature ideas (base {base_commit}), categories {CATEGORIES}. "
+                f"{exclusion_block}Keep each behavior <= 40 words. Return compact JSON matching schema."
+            )
             try:
-                prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)
+                prop_obj, prop_err = _generate_validated_json(
+                    provider,
+                    "author-propose",
+                    propose_prompt,
+                    json_schema=PROPOSE_SCHEMA,
+                    phase_kind="propose",
+                    compact_prompt=compact_propose,
+                )
             except LLMError as exc:
                 stop_reason = f"proposal_error: {exc}"
                 print(f"AUTHOR BATCH SUMMARY: accepted=0/{target_n} shortfall={target_n} reason={stop_reason}")
                 print(f"AUTHOR LEDGER: {json.dumps(ledger.summary())}")
                 return 1
-            proposals = json.loads(prop_res.text).get("proposals", [])
+            if prop_obj is None:
+                stop_reason = f"proposal_error: {prop_err}"
+                print(f"AUTHOR BATCH SUMMARY: accepted=0/{target_n} shortfall={target_n} reason={stop_reason}")
+                print(f"AUTHOR LEDGER: {json.dumps(ledger.summary())}")
+                return 1
+            proposals = prop_obj.get("proposals", [])
             chosen = select_proposals(
-                proposals, len(proposals), repo_dir, base_commit, cache_dir, lambda c: None, skip_upstream=skip_upstream
+                proposals,
+                len(proposals),
+                repo_dir,
+                base_commit,
+                cache_dir,
+                lambda c: None,
+                skip_upstream=skip_upstream,
+                exclude_names=excluded_names,
+                exclude_props=excluded_props,
             )
             queue = [
                 {"idx": i, "spec_id": f"gen-{run_id}-{i}", "status": "pending", "reason": "", "prop": p}
@@ -873,28 +1068,41 @@ def run_author(
                 stop_reason = "proposal_queue_exhausted"
                 break
             replenish_attempts += 1
-            used_names = {
+            used_names = set(excluded_names) | {
                 nm
                 for e in queue
                 for nm in [*(e["prop"].get("public_names") or []), *(e["prop"].get("new_symbols") or [])]
             }
-            used_props = [e["prop"] for e in queue]
+            used_props = list(excluded_props) + [e["prop"] for e in queue]
             rep_prompt = (
                 f"Propose 10 additional distinct new feature ideas for pallets/click (base {base_commit}).\n"
                 f"Allowed categories: {CATEGORIES}\n"
+                f"{exclusion_block}"
                 f"Do NOT reuse any of these names or behaviors: {json.dumps(sorted(used_names))}.\n"
                 f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
                 "Each behavior <= 120 words. Return JSON matching the schema."
             )
+            compact_rep = (
+                f"Propose 6 distinct Click feature ideas (base {base_commit}), categories {CATEGORIES}. "
+                f"Exclude names: {json.dumps(sorted(used_names))}. Keep behavior <= 40 words. Return compact JSON."
+            )
             try:
-                rep_res = provider.generate(
-                    f"author-propose-extra-{replenish_attempts}", rep_prompt, json_schema=PROPOSE_SCHEMA
+                rep_obj, rep_err = _generate_validated_json(
+                    provider,
+                    f"author-propose-extra-{replenish_attempts}",
+                    rep_prompt,
+                    json_schema=PROPOSE_SCHEMA,
+                    phase_kind="propose",
+                    compact_prompt=compact_rep,
                 )
             except LLMError as exc:
                 stop_reason = f"llm_stopped: {exc}"
                 break
+            if rep_obj is None:
+                stop_reason = f"proposal_refill_error: {rep_err}"
+                break
             more = select_proposals(
-                json.loads(rep_res.text).get("proposals", []),
+                rep_obj.get("proposals", []),
                 10,
                 repo_dir,
                 base_commit,
@@ -1012,8 +1220,23 @@ def run_author(
         for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
             try:
                 if focused_prompt is not None:
-                    res = provider.generate(f"author-impl-{idx}-r{round_idx}", focused_prompt, json_schema=TEST_ONLY_REPAIR_SCHEMA)
-                    rep_obj = json.loads(res.text)
+                    compact_repair = (
+                        f"Return compact JSON matching schema for {prop['title']} ({req_names}). "
+                        "Keep explanations <= 30 words and return only the minimal valid repair."
+                    )
+                    rep_obj, rep_err = _generate_validated_json(
+                        provider,
+                        f"author-impl-{idx}-r{round_idx}",
+                        focused_prompt,
+                        json_schema=TEST_ONLY_REPAIR_SCHEMA,
+                        phase_kind="repair",
+                        compact_prompt=compact_repair,
+                        repair_log=repair_log,
+                    )
+                    if rep_obj is None:
+                        _restore_checkpoint()
+                        cand_last_reason = rep_err or "model_output_invalid"
+                        continue
                     focused_prompt = None
                     rmode = rep_obj.get("mode")
                     if rmode == "test_only" and last_impl is not None:
@@ -1044,8 +1267,24 @@ def run_author(
                         skip_patch_regen = False
                 else:
                     prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
-                    res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
-                    impl = json.loads(res.text)
+                    compact_impl = (
+                        f"Implement {prop['title']} ({req_names}) in {target_file}. "
+                        "Keep instruction_md <= 80 words, concise edits (position before/after), and 3-5 pytest functions. "
+                        "Return compact JSON matching schema."
+                    )
+                    impl, impl_err = _generate_validated_json(
+                        provider,
+                        f"author-impl-{idx}-r{round_idx}",
+                        prompt,
+                        json_schema=IMPLEMENT_SCHEMA,
+                        phase_kind="implement",
+                        compact_prompt=compact_impl,
+                        repair_log=repair_log,
+                    )
+                    if impl is None:
+                        _restore_checkpoint()
+                        cand_last_reason = impl_err or "model_output_invalid"
+                        continue
                     last_impl = impl
                     skip_patch_regen = False
             except LLMError as exc:

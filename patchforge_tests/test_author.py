@@ -1427,6 +1427,287 @@ class TestAuthor(unittest.TestCase):
                 img_id = build_image(tdir / "tests", df, "tag1", lambda c: None)
             self.assertEqual(img_id, "sha256:abc")
 
+    def test_t05c_truncated_repair_output_retains_checkpoint_and_continues_batch(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+
+            calls: list[str] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    calls.append(purpose)
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                {
+                                    "slug": "cand-one",
+                                    "title": "CandOne",
+                                    "category": "new parameter type",
+                                    "target_file": "src/click/types.py",
+                                    "model_after": "ExistingType",
+                                    "public_names": ["CandOne"],
+                                    "new_symbols": ["CandOne"],
+                                    "behavior": "First click parameter type for alpha tokens.",
+                                },
+                                {
+                                    "slug": "cand-two",
+                                    "title": "CandTwo",
+                                    "category": "option or argument validation",
+                                    "target_file": "src/click/types.py",
+                                    "model_after": "ExistingType",
+                                    "public_names": ["CandTwo"],
+                                    "new_symbols": ["CandTwo"],
+                                    "behavior": "Second click validator for numeric ranges.",
+                                },
+                            ]
+                        }
+                        return LLMResult(text=json.dumps(payload), model="m1", model_version="v1", usage={}, latency_sec=0.01, finish_reason="STOP")
+                    if purpose.startswith("author-impl-1-r1"):
+                        payload = {
+                            "instruction_md": "Checkpoint instruction for CandOne.",
+                            "edits": [
+                                {"file": "src/click/types.py", "position": "after", "anchor": "    return 1", "new_text": "class CandOne:\n    pass\n"},
+                                {"file": "src/click/__init__.py", "position": "after", "anchor": "from .types import ExistingType as ExistingType", "new_text": "from .types import CandOne as CandOne\n"},
+                            ],
+                            "test_file_text": "def test_cand_one():\n    assert True\n",
+                            "equivalent_mutants": [],
+                        }
+                        return LLMResult(text=json.dumps(payload), model="m1", model_version="v1", usage={}, latency_sec=0.01, finish_reason="STOP")
+                    if purpose.startswith("author-impl-1-r"):
+                        # Simulate MAX_TOKENS / truncated JSON on cand-1 repair rounds
+                        return LLMResult(text='{"mode": "test_only", "test_file_text": "TRUNC', model="m1", model_version="v1", usage={}, latency_sec=0.01, finish_reason="MAX_TOKENS")
+                    # cand-2 succeeds
+                    payload = {
+                        "instruction_md": "Implement CandTwo in click.",
+                        "edits": [
+                            {"file": "src/click/types.py", "position": "after", "anchor": "    return 1", "new_text": "class CandTwo:\n    pass\n"},
+                            {"file": "src/click/__init__.py", "position": "after", "anchor": "from .types import ExistingType as ExistingType", "new_text": "from .types import CandTwo as CandTwo\n"},
+                        ],
+                        "test_file_text": "def test_cand_two():\n    assert True\n",
+                        "equivalent_mutants": [],
+                    }
+                    return LLMResult(text=json.dumps(payload), model="m1", model_version="v1", usage={}, latency_sec=0.01, finish_reason="STOP")
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": len(calls)}
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                ev_dir = root / "evidence" / spec_obj.id
+                ev_dir.mkdir(parents=True, exist_ok=True)
+                if spec_obj.id.endswith("-1"):
+                    (ev_dir / "validation.json").write_text(
+                        json.dumps(
+                            {
+                                "status": "REJECTED",
+                                "harbor_runs": [
+                                    {"run": "nop-1", "reward": 0.0},
+                                    {"run": "nop-2", "reward": 0.0},
+                                    {"run": "oracle-1", "reward": 1.0},
+                                    {"run": "oracle-2", "reward": 1.0},
+                                ],
+                                "offline_replay": {
+                                    "nop_1": {"reward": 0.0},
+                                    "nop_2": {"reward": 0.0},
+                                    "oracle_1": {"reward": 1.0},
+                                    "oracle_2": {"reward": 1.0},
+                                },
+                                "network_control": True,
+                                "mutants": {
+                                    "auto": [
+                                        {
+                                            "id": "auto_001",
+                                            "operator": "str_const",
+                                            "file": "src/click/types.py",
+                                            "line": 1,
+                                            "col": 1,
+                                            "old_text": '"a"',
+                                            "new_text": '"xa"',
+                                            "applied": True,
+                                            "killed": False,
+                                        }
+                                    ]
+                                },
+                            }
+                        ),
+                        encoding="utf-8",
+                    )
+                    return "REJECTED", ["surviving mutants: auto_001"]
+                (ev_dir / "validation.json").write_text(json.dumps({"status": "ACCEPTED"}), encoding="utf-8")
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t05c-trunc", root_dir=root, skip_upstream=True, max_requests=30)
+
+            self.assertEqual(rc, 0)
+            # cand-1 checkpoint files preserved (never overwritten by truncated repair)
+            self.assertEqual((root / "specs" / "gen-t05c-trunc-1" / "instruction.md").read_text(encoding="utf-8"), "Checkpoint instruction for CandOne.")
+            self.assertIn("def test_cand_one()", (root / "specs" / "gen-t05c-trunc-1" / "test_cand_one.py").read_text(encoding="utf-8"))
+            self.assertIn("author-impl-1-r2-compact", calls)
+            state = json.loads((root / "cache" / "author-t05c-trunc.json").read_text(encoding="utf-8"))
+            self.assertEqual({e["spec_id"]: e["status"] for e in state["queue"]}, {"gen-t05c-trunc-1": "rejected", "gen-t05c-trunc-2": "accepted"})
+
+    def test_t05c_exclude_specs_filters_initial_queue_and_refills(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, head = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+
+            def _make_accepted_spec(spec_id: str, title: str, name: str, inst: str) -> Path:
+                sdir = root / "specs" / spec_id
+                sdir.mkdir(parents=True, exist_ok=True)
+                (sdir / "instruction.md").write_text(inst, encoding="utf-8")
+                (sdir / "solution.patch").write_text("--- a/src/click/types.py\n+++ b/src/click/types.py\n", encoding="utf-8")
+                (sdir / f"test_{spec_id}.py").write_text("def test_x():\n    assert True\n", encoding="utf-8")
+                spec_bytes = json.dumps(
+                    {
+                        "id": spec_id,
+                        "name": f"patchforge/{spec_id}",
+                        "title": title,
+                        "category": "feature",
+                        "keywords": ["click"],
+                        "repo": {
+                            "url": "https://github.com/pallets/click",
+                            "base_commit": head,
+                            "tag": "8.5.1",
+                            "license": "BSD-3-Clause",
+                            "license_file": "LICENSE.txt",
+                        },
+                        "image": {"python_digest": "sha256:" + "0" * 64},
+                        "versions": {"pytest": "9.2.0"},
+                        "instruction": "instruction.md",
+                        "solution_patch": "solution.patch",
+                        "tests": [f"test_{spec_id}.py"],
+                        "public_names": [name],
+                        "new_symbols": [name],
+                        "mutants": [],
+                        "equivalent_mutants": {},
+                    }
+                ).encode("utf-8")
+                (sdir / "spec.json").write_bytes(spec_bytes)
+                tdir = root / "tasks" / spec_id
+                tdir.mkdir(parents=True, exist_ok=True)
+                (tdir / "instruction.md").write_text(inst, encoding="utf-8")
+                ev = root / "evidence" / spec_id
+                ev.mkdir(parents=True, exist_ok=True)
+                (ev / "validation.json").write_text(
+                    json.dumps(
+                        {
+                            "task_id": spec_id,
+                            "base_commit": head,
+                            "spec_sha256": hashlib.sha256(spec_bytes).hexdigest(),
+                            "task_tree_sha256": {"instruction.md": hashlib.sha256((tdir / "instruction.md").read_bytes()).hexdigest()},
+                            "status": "ACCEPTED",
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                return sdir
+
+            ex_regex = _make_accepted_spec("gen-t04g-live-1", "Regex Pattern Type", "RegexParamType", "Validate strings against a regular expression.")
+            ex_json = _make_accepted_spec("gen-t05-live-1", "JSON Parameter Type", "JSONParamType", "Parse JSON strings into Python dicts or lists.")
+
+            prompts: dict[str, str] = {}
+
+            def _prop(slug: str, name: str, cat: str, beh: str) -> dict:
+                return {
+                    "slug": slug,
+                    "title": name,
+                    "category": cat,
+                    "target_file": "src/click/types.py",
+                    "model_after": "ExistingType",
+                    "public_names": [name],
+                    "new_symbols": [name],
+                    "behavior": beh,
+                }
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts[purpose] = prompt
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                _prop("pattern-dec", "validate_pattern", "option or argument validation", "Decorator validating option values against a regular expression."),
+                                _prop("json-opt", "JsonOptionType", "new parameter type", "Parameter type that parses JSON input strings."),
+                                _prop("slug-type", "SlugParamType", "new parameter type", "Parameter type normalizing URL slugs."),
+                            ]
+                        }
+                    elif purpose.startswith("author-propose-extra"):
+                        payload = {
+                            "proposals": [
+                                _prop("cfg-json", "ConfigJsonReader", "option or argument validation", "Reads JSON config files into options."),
+                                _prop("env-list", "EnvListParamType", "formatting or help output", "Splits comma-separated environment lists."),
+                            ]
+                        }
+                    else:
+                        is_slug = "SlugParamType" in prompt
+                        nm = "SlugParamType" if is_slug else "EnvListParamType"
+                        payload = {
+                            "instruction_md": f"Implement {nm} in click.",
+                            "edits": [
+                                {"file": "src/click/types.py", "position": "after", "anchor": "    return 1", "new_text": f"class {nm}:\n    pass\n"},
+                                {"file": "src/click/__init__.py", "position": "after", "anchor": "from .types import ExistingType as ExistingType", "new_text": f"from .types import {nm} as {nm}\n"},
+                            ],
+                            "test_file_text": f"def test_{nm.lower()}():\n    assert True\n",
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(text=json.dumps(payload), model="m1", model_version="v1", usage={}, latency_sec=0.01, finish_reason="STOP")
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": len(prompts)}
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                ev = root / "evidence" / spec_obj.id
+                ev.mkdir(parents=True, exist_ok=True)
+                if "SlugParamType" in spec_obj.public_names:
+                    (ev / "validation.json").write_text(json.dumps({"status": "REJECTED", "mutants": {"auto": []}}), encoding="utf-8")
+                    return "REJECTED", ["forced_reject"]
+                (ev / "validation.json").write_text(json.dumps({"status": "ACCEPTED"}), encoding="utf-8")
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t05c-ex", root_dir=root, skip_upstream=True, exclude_specs=[ex_regex, ex_json])
+
+            self.assertEqual(rc, 0)
+            self.assertIn("RegexParamType", prompts["author-propose"])
+            self.assertIn("JSONParamType", prompts["author-propose"])
+            self.assertIn("RegexParamType", prompts["author-propose-extra-1"])
+            state = json.loads((root / "cache" / "author-t05c-ex.json").read_text(encoding="utf-8"))
+            queued_names = [e["prop"]["public_names"][0] for e in state["queue"]]
+            self.assertEqual(queued_names, ["SlugParamType", "EnvListParamType"])
+
 
 if __name__ == "__main__":
     unittest.main()
