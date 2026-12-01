@@ -1,0 +1,39 @@
+{
+  "run_id": "t04g-live",
+  "max_requests": 25,
+  "total_requests": 16,
+  "models": {
+    "models/gemini-4-hydrogen": {
+      "requests": 4,
+      "successes": 0,
+      "failures": 4,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    },
+    "models/gemini-3.6-flash": {
+      "requests": 4,
+      "successes": 0,
+      "failures": 4,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    },
+    "models/gemini-3.5-flash": {
+      "requests": 4,
+      "successes": 0,
+      "failures": 4,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "total_tokens": 0
+    },
+    "models/gemini-3.1-flash-lite": {
+      "requests": 4,
+      "successes": 4,
+      "failures": 0,
+      "input_tokens": 12938,
+      "output_tokens": 3760,
+      "total_tokens": 16698
+    }
+  }
+}
