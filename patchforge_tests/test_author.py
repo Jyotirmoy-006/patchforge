@@ -183,8 +183,12 @@ class TestAuthor(unittest.TestCase):
         self.assertEqual(ordered, ["m_fewer_tok_faster", "m_fewer_tok_slower", "m_more_tok"])
 
     def test_require_clean_exits_2_when_dirty(self) -> None:
+        from unittest.mock import patch
         from patchforge.__main__ import main
-        rc = main(["author", "--n", "1", "--repo", "c:/projects/click", "--run-id", "t", "--require-clean"])
+
+        fake_dirty = subprocess.CompletedProcess(["git"], 0, stdout=" M dirty.py\n", stderr="")
+        with patch("patchforge.__main__.subprocess.run", return_value=fake_dirty):
+            rc = main(["author", "--n", "1", "--repo", "c:/projects/click", "--run-id", "t", "--require-clean"])
         self.assertEqual(rc, 2)
 
 

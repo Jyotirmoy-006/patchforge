@@ -75,8 +75,15 @@ IMPLEMENT_SCHEMA = {
         },
         "test_file_text": {"type": "STRING"},
         "equivalent_mutants": {
-            "type": "OBJECT",
-            "additionalProperties": {"type": "STRING"},
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "id": {"type": "STRING"},
+                    "reason": {"type": "STRING"},
+                },
+                "required": ["id", "reason"],
+            },
         },
     },
     "required": ["instruction_md", "edits", "test_file_text"],
@@ -390,7 +397,11 @@ def run_author(
                 "public_names": prop["public_names"],
                 "new_symbols": prop["new_symbols"],
                 "mutants": [],
-                "equivalent_mutants": impl.get("equivalent_mutants") or {},
+                "equivalent_mutants": {
+                    item["id"]: item["reason"]
+                    for item in (impl.get("equivalent_mutants") or [])
+                    if isinstance(item, dict) and item.get("id") and item.get("reason")
+                },
             }
             (spec_dir / "spec.json").write_bytes((json.dumps(spec_json, indent=2) + "\n").encode("utf-8"))
             try:
