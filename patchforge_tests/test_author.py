@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from patchforge.author import (
     CATEGORIES,
+    TEST_ONLY_REPAIR_SCHEMA,
     apply_edits_to_texts,
     build_repair_feedback,
     build_repo_map,
+    build_test_repair_prompt,
     extract_symbol_source,
     generate_patch_from_git_repo,
+    parse_pytest_assertion_failures,
+    run_author,
     select_proposals,
 )
 from patchforge.llm.check import order_benchmark_models
@@ -230,6 +236,157 @@ class TestAuthor(unittest.TestCase):
             self.assertEqual(l2.total_requests, 3)
             with self.assertRaises(BudgetExceeded):
                 prov.generate("p", "hello")
+
+    def test_t04d_parse_and_prompt_t04c_fixture(self) -> None:
+        log_path = Path(__file__).resolve().parent.parent / "evidence" / "gen-t04c-live-1" / "repair.log"
+        raw = log_path.read_text(encoding="utf-8")
+        r1_block = raw.split("=== round 2:")[0].split("=== round 1: oracle_feature_test_failed ===\n", 1)[1].strip()
+        parsed = parse_pytest_assertion_failures(r1_block)
+        self.assertTrue(parsed["is_assertion"])
+        self.assertEqual(
+            parsed["failing_ids"],
+            [
+                "tests/test_regex_parameter_type.py::test_regex_param_type_argument_and_metadata",
+                "tests/test_regex_parameter_type.py::test_regex_param_type_invalid_default_error",
+            ],
+        )
+        self.assertTrue(any("E       assert" in line for line in parsed["mismatch_lines"]))
+
+        prompt = build_test_repair_prompt(
+            prop={"slug": "regex-param", "title": "RegexParamType", "public_names": ["RegexParamType"], "behavior": "Validate strings against regex."},
+            instruction_md="Add RegexParamType to click.",
+            test_file_text="def test_x():\n    assert False\n",
+            reason=r1_block,
+            parsed=parsed,
+            recurring_ids=parsed["failing_ids"],
+            available_anchors="src/click/types.py: class ExistingType:",
+        )
+        for tid in parsed["failing_ids"]:
+            self.assertIn(tid, prompt)
+        self.assertIn("E       assert", prompt)
+        self.assertIn("RECURRENCE WARNING", prompt)
+        self.assertIn("repr()", prompt)
+
+    def test_t04d_test_only_repair_preserves_instruction_and_patch(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        log_path = Path(__file__).resolve().parent.parent / "evidence" / "gen-t04c-live-1" / "repair.log"
+        r1_block = log_path.read_text(encoding="utf-8").split("=== round 2:")[0].split("=== round 1: oracle_feature_test_failed ===\n", 1)[1].strip()
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+
+            prompts_seen: list[tuple[str, str, dict | None]] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts_seen.append((purpose, prompt, json_schema))
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                {
+                                    "slug": "regex-param",
+                                    "title": "RegexParamType",
+                                    "category": "types",
+                                    "target_file": "src/click/types.py",
+                                    "model_after": "ExistingType",
+                                    "public_names": ["RegexParamType"],
+                                    "new_symbols": ["RegexParamType"],
+                                    "behavior": "Validate strings against a regex pattern.",
+                                }
+                            ]
+                        }
+                    elif purpose.endswith("-r1"):
+                        payload = {
+                            "instruction_md": "Implement RegexParamType in click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": "class RegexParamType:\n    pass\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": "from .types import RegexParamType as RegexParamType\n",
+                                },
+                            ],
+                            "test_file_text": "def test_regex_param_type():\n    assert False\n",
+                            "equivalent_mutants": [],
+                        }
+                    else:
+                        payload = {
+                            "mode": "test_only",
+                            "contract_explanation": "Implementation matches contract; test escaped repr wrong.",
+                            "test_file_text": "def test_regex_param_type():\n    assert True\n",
+                            "instruction_md": "SHOULD NOT OVERWRITE",
+                            "edits": [],
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": 3}
+
+            pkg_calls = 0
+            val_calls = 0
+            r1_hashes: dict[str, str] = {}
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                from patchforge.gate import GateError
+
+                nonlocal pkg_calls
+                pkg_calls += 1
+                spec_dir = root / "specs" / spec_obj.id
+                if pkg_calls == 1:
+                    r1_hashes["inst"] = hashlib.sha256((spec_dir / "instruction.md").read_bytes()).hexdigest()
+                    r1_hashes["patch"] = hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest()
+                    raise GateError("oracle_feature_test_failed", r1_block)
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                nonlocal val_calls
+                val_calls += 1
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t04d-test", root_dir=root, skip_upstream=True)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(pkg_calls, 2)
+            self.assertEqual(val_calls, 1)
+
+            r2_purpose, r2_prompt, r2_schema = prompts_seen[-1]
+            self.assertEqual(r2_purpose, "author-impl-1-r2")
+            self.assertEqual(r2_schema, TEST_ONLY_REPAIR_SCHEMA)
+            self.assertIn("tests/test_regex_parameter_type.py::test_regex_param_type_argument_and_metadata", r2_prompt)
+            self.assertIn("E       assert", r2_prompt)
+
+            spec_dir = root / "specs" / "gen-t04d-test-1"
+            self.assertEqual(hashlib.sha256((spec_dir / "instruction.md").read_bytes()).hexdigest(), r1_hashes["inst"])
+            self.assertEqual(hashlib.sha256((spec_dir / "solution.patch").read_bytes()).hexdigest(), r1_hashes["patch"])
+            self.assertIn("assert True", (spec_dir / "test_regex_param.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

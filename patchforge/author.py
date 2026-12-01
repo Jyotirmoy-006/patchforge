@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -88,6 +89,28 @@ IMPLEMENT_SCHEMA = {
     },
     "required": ["instruction_md", "edits", "test_file_text"],
 }
+
+TEST_ONLY_REPAIR_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "mode": {"type": "STRING", "enum": ["test_only", "full_repair"]},
+        "contract_explanation": {"type": "STRING"},
+        "test_file_text": {"type": "STRING"},
+        "instruction_md": {"type": "STRING"},
+        "edits": IMPLEMENT_SCHEMA["properties"]["edits"],
+        "equivalent_mutants": IMPLEMENT_SCHEMA["properties"]["equivalent_mutants"],
+    },
+    "required": ["mode", "test_file_text"],
+}
+
+_PROMPT_REPR_RULES = (
+    "- Derive expected Python representations from input values using repr() or !r when representation "
+    "is part of the contract; avoid hardcoding escaped strings.\n"
+    "- For diagnostics whose exact wording is unspecified, test the exception type and required content "
+    "rather than brittle full-message formatting.\n"
+    "- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it "
+    "skipped, or change an expectation solely to match observed output."
+)
 
 
 def _git_text(repo_dir: Path, *args: str) -> str:
@@ -271,6 +294,75 @@ def select_proposals(
     return selected
 
 
+def parse_pytest_assertion_failures(reason: str) -> dict[str, Any]:
+    """Extract failing test IDs, assertion mismatch lines, and whether AssertionError occurred."""
+    failing_ids: list[str] = []
+    m_hdr = re.search(r"\(rc=\d+\):\s*([^\n]+)", reason)
+    if m_hdr:
+        failing_ids = [x.strip() for x in m_hdr.group(1).split(",") if x.strip()]
+    for ln in reason.splitlines():
+        if ln.startswith("FAILED "):
+            nid = ln[len("FAILED ") :].split(" - ", 1)[0].strip()
+            if nid and nid not in failing_ids:
+                failing_ids.append(nid)
+
+    mismatch_lines = [
+        ln
+        for ln in reason.splitlines()
+        if ln.startswith(("> ", "E       assert", "E        +", "E         -", "E         +", "E         ?"))
+    ]
+    is_assertion = ("AssertionError" in reason) or any("E       assert" in ln for ln in reason.splitlines())
+    return {
+        "failing_ids": failing_ids,
+        "mismatch_lines": mismatch_lines,
+        "is_assertion": is_assertion,
+    }
+
+
+def build_test_repair_prompt(
+    *,
+    prop: dict[str, Any],
+    instruction_md: str,
+    test_file_text: str,
+    reason: str,
+    parsed: dict[str, Any],
+    recurring_ids: list[str],
+    available_anchors: str,
+) -> str:
+    """Build focused repair prompt for oracle_feature_test_failed assertion failures."""
+    failing_ids = parsed.get("failing_ids") or []
+    mismatch_lines = parsed.get("mismatch_lines") or []
+    tail = "\n".join(reason.splitlines()[-40:])
+    parts = [
+        "Focused repair for oracle_feature_test_failed (assertion failure(s) with solution.patch applied).",
+        f"Failing test IDs: {', '.join(failing_ids) if failing_ids else '(see pytest output)'}",
+        "Expected/actual mismatches from pytest:\n" + ("\n".join(mismatch_lines) if mismatch_lines else "(see tail)"),
+        f"Feature contract:\nBehavior: {prop.get('behavior', '')}\n\ninstruction.md:\n{instruction_md}",
+        f"Current test_file_text:\n{test_file_text}",
+        f"Last 40 lines of pytest output:\n{tail}",
+        (
+            "Instructions:\n"
+            "- If the implementation already matches the feature contract, return mode='test_only' with only "
+            "the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n"
+            "- If the failure requires an implementation change, return mode='full_repair', explain in "
+            "contract_explanation which contract requirement the implementation violates, and provide "
+            "revised edits, instruction_md, and test_file_text.\n"
+            f"{_PROMPT_REPR_RULES}"
+        ),
+    ]
+    if recurring_ids:
+        parts.insert(
+            2,
+            f"RECURRENCE WARNING: These exact test(s) failed again from the previous round: {', '.join(recurring_ids)}. "
+            "You must either fix the failing expectation (e.g. using repr()/!r instead of hardcoded escaped strings) "
+            "or return mode='full_repair' and explain in contract_explanation which contract requirement the "
+            "implementation violates.",
+        )
+    if available_anchors:
+        parts.append(f"Valid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n{available_anchors}")
+    return "\n\n".join(parts)
+
+
 def build_repair_feedback(
     stage: str,
     error_msg: str,
@@ -386,6 +478,7 @@ def run_author(
             f"- Each anchor must be an exact single line from the files above occurring once.\n"
             f"- instruction_md MUST explicitly mention every public name as a whole word: {req_names}.\n"
             f"- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n"
+            f"{_PROMPT_REPR_RULES}\n"
         )
 
         spec_dir = root_dir / "specs" / spec_id
@@ -393,37 +486,62 @@ def run_author(
         repair_log = root_dir / "evidence" / spec_id / "repair.log"
         repair_log.parent.mkdir(parents=True, exist_ok=True)
         feedback = ""
+        focused_prompt: str | None = None
         last_impl: dict[str, Any] | None = None
-        for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
-            prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
-            res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
-            impl = json.loads(res.text)
-            last_impl = impl
-            (spec_dir / "instruction.md").write_bytes(impl["instruction_md"].replace("\r\n", "\n").encode("utf-8"))
-            test_name = f"test_{prop['slug'].replace('-', '_')}.py"
-            (spec_dir / test_name).write_bytes(impl["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+        prev_failing_ids: list[str] = []
+        test_name = f"test_{prop['slug'].replace('-', '_')}.py"
 
-            try:
-                loaded_files = {target_file: target_src, "src/click/__init__.py": init_src}
-                modified = apply_edits_to_texts(loaded_files, impl["edits"])
-                with tempfile.TemporaryDirectory() as td:
-                    tgit = Path(td)
-                    subprocess.run(["git", "init"], cwd=tgit, capture_output=True, check=True)
-                    for rel, content in loaded_files.items():
-                        fp = tgit / rel
-                        fp.parent.mkdir(parents=True, exist_ok=True)
-                        fp.write_bytes(content.encode("utf-8"))
-                    subprocess.run(["git", "-C", str(tgit), "add", "."], capture_output=True, check=True)
-                    subprocess.run(["git", "-C", str(tgit), "commit", "-m", "base"], capture_output=True, check=True)
-                    patch_text = generate_patch_from_git_repo(tgit, modified)
-                (spec_dir / "solution.patch").write_bytes(patch_text.encode("utf-8"))
-            except Exception as exc:
-                feedback = build_repair_feedback(
-                    "edit_apply", str(exc), previous_attempt=last_impl, available_anchors=anchor_ctx
-                )
-                with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
-                    rf.write(f"=== round {round_idx}: edit_apply ===\n{exc}\n")
-                continue
+        for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
+            if focused_prompt is not None:
+                res = provider.generate(f"author-impl-{idx}-r{round_idx}", focused_prompt, json_schema=TEST_ONLY_REPAIR_SCHEMA)
+                rep_obj = json.loads(res.text)
+                focused_prompt = None
+                if rep_obj.get("mode") == "test_only" and last_impl is not None:
+                    (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+                    last_impl["test_file_text"] = rep_obj["test_file_text"]
+                    impl = last_impl
+                    skip_patch_regen = True
+                else:
+                    impl = {
+                        "instruction_md": rep_obj.get("instruction_md") or (last_impl or {}).get("instruction_md", ""),
+                        "edits": rep_obj.get("edits") or (last_impl or {}).get("edits", []),
+                        "test_file_text": rep_obj["test_file_text"],
+                        "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
+                    }
+                    last_impl = impl
+                    skip_patch_regen = False
+            else:
+                prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
+                res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
+                impl = json.loads(res.text)
+                last_impl = impl
+                skip_patch_regen = False
+
+            if not skip_patch_regen:
+                (spec_dir / "instruction.md").write_bytes(impl["instruction_md"].replace("\r\n", "\n").encode("utf-8"))
+                (spec_dir / test_name).write_bytes(impl["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+
+                try:
+                    loaded_files = {target_file: target_src, "src/click/__init__.py": init_src}
+                    modified = apply_edits_to_texts(loaded_files, impl["edits"])
+                    with tempfile.TemporaryDirectory() as td:
+                        tgit = Path(td)
+                        subprocess.run(["git", "init"], cwd=tgit, capture_output=True, check=True)
+                        for rel, content in loaded_files.items():
+                            fp = tgit / rel
+                            fp.parent.mkdir(parents=True, exist_ok=True)
+                            fp.write_bytes(content.encode("utf-8"))
+                        subprocess.run(["git", "-C", str(tgit), "add", "."], capture_output=True, check=True)
+                        subprocess.run(["git", "-C", str(tgit), "commit", "-m", "base"], capture_output=True, check=True)
+                        patch_text = generate_patch_from_git_repo(tgit, modified)
+                    (spec_dir / "solution.patch").write_bytes(patch_text.encode("utf-8"))
+                except Exception as exc:
+                    feedback = build_repair_feedback(
+                        "edit_apply", str(exc), previous_attempt=last_impl, available_anchors=anchor_ctx
+                    )
+                    with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                        rf.write(f"=== round {round_idx}: edit_apply ===\n{exc}\n")
+                    continue
 
             spec_json = {
                 "id": spec_id,
@@ -474,6 +592,25 @@ def run_author(
                 with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                     rf.write(f"=== round {round_idx}: REJECTED ===\n{'; '.join(reasons)}\n")
             except GateError as exc:
+                if exc.gate_name == "oracle_feature_test_failed":
+                    parsed = parse_pytest_assertion_failures(exc.reason)
+                    if parsed["is_assertion"]:
+                        cur_ids = parsed["failing_ids"]
+                        recurring = sorted(set(prev_failing_ids) & set(cur_ids))
+                        prev_failing_ids = cur_ids
+                        focused_prompt = build_test_repair_prompt(
+                            prop=prop,
+                            instruction_md=(spec_dir / "instruction.md").read_text(encoding="utf-8"),
+                            test_file_text=(spec_dir / test_name).read_text(encoding="utf-8"),
+                            reason=exc.reason,
+                            parsed=parsed,
+                            recurring_ids=recurring,
+                            available_anchors=anchor_ctx,
+                        )
+                        with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                            rf.write(f"=== round {round_idx}: {exc.gate_name} (focused) ===\n{exc.reason}\n")
+                        continue
+
                 test_out = exc.reason if "\n" in exc.reason else ""
                 feedback = build_repair_feedback(
                     exc.gate_name,
