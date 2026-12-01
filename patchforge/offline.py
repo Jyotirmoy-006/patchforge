@@ -31,8 +31,13 @@ def build_verifier_image(
     log_cmd: Callable[[list[str]], None],
 ) -> tuple[str, str]:
     """Build patchforge-<id>-tests from tasks/<id>/tests/Dockerfile."""
+    tests_dir = task_dir / "tests"
+    df_path = tests_dir / "Dockerfile"
+    if not df_path.is_file():
+        existing = sorted(p.name for p in tests_dir.iterdir()) if tests_dir.is_dir() else []
+        raise FileNotFoundError(f"Verifier Dockerfile missing at {df_path} (tests_dir entries: {existing})")
     tag = f"patchforge-{task_id}-tests"
-    img_id = build_image(task_dir / "tests", task_dir / "tests" / "Dockerfile", tag, log_cmd)
+    img_id = build_image(tests_dir, df_path, tag, log_cmd)
     return tag, img_id
 
 

@@ -105,6 +105,12 @@ TEST_ONLY_REPAIR_SCHEMA = {
 }
 
 _PROMPT_REPR_RULES = (
+    "- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded "
+    "dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive "
+    "attributes or callback lists that are not actually invoked.\n"
+    "- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, "
+    "prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded "
+    "constants cannot pass.\n"
     "- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n"
     "- NEVER import newly introduced symbols at module top level (for example, do not write top-level "
     "`from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve "
@@ -803,7 +809,8 @@ def run_author(
                 f"Allowed categories: {CATEGORIES}\n"
                 f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
                 "Prioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants "
-                "of the same behavior. Each behavior <= 120 words. Return JSON matching the schema."
+                "of the same behavior. Choose focused, self-contained features that can be genuinely implemented "
+                "end-to-end without OS-wide monkeypatching or stubbed I/O. Each behavior <= 120 words. Return JSON matching the schema."
             )
             try:
                 prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)

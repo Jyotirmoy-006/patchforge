@@ -24,9 +24,14 @@ def build_image(
     log_cmd: Callable[[list[str]], None],
 ) -> str:
     """Build a Docker image and return its image ID."""
+    if not dockerfile.is_file():
+        raise FileNotFoundError(f"Dockerfile not found for {tag}: {dockerfile}")
     cmd = ["docker", "build", "-t", tag, "-f", str(dockerfile), str(context_dir)]
     log_cmd(cmd)
     res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0 and "open Dockerfile: no such file or directory" in res.stderr and dockerfile.is_file():
+        log_cmd(cmd)
+        res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(f"docker build failed for {tag}:\n{res.stderr}\n{res.stdout}")
     id_cmd = ["docker", "image", "inspect", "--format", "{{.Id}}", tag]

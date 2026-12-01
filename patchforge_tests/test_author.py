@@ -1400,6 +1400,33 @@ class TestAuthor(unittest.TestCase):
             self.assertIn("IndentationError", r2_prompt)
             self.assertIn("class HelpFormatter:", r2_prompt)
 
+    def test_t05b_verifier_dockerfile_diagnostics_and_build_retry(self) -> None:
+        from types import SimpleNamespace
+        from patchforge.author import _PROMPT_REPR_RULES
+        from patchforge.baseline import build_image
+        from patchforge.offline import build_verifier_image
+
+        self.assertIn("NEVER return hardcoded dummy/sample values", _PROMPT_REPR_RULES)
+        self.assertIn("NEVER write no-op `__enter__`/`__exit__`", _PROMPT_REPR_RULES)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdir = Path(td) / "task1"
+            (tdir / "tests").mkdir(parents=True)
+            with self.assertRaises(FileNotFoundError) as cm:
+                build_verifier_image(tdir, "task1", lambda c: None)
+            self.assertIn("Verifier Dockerfile missing", str(cm.exception))
+
+            df = tdir / "tests" / "Dockerfile"
+            df.write_text("FROM scratch\n", encoding="utf-8")
+            calls = [
+                SimpleNamespace(returncode=1, stdout="", stderr="ERROR: open Dockerfile: no such file or directory"),
+                SimpleNamespace(returncode=0, stdout="", stderr=""),
+                SimpleNamespace(returncode=0, stdout="sha256:abc\n", stderr=""),
+            ]
+            with patch("patchforge.baseline.subprocess.run", side_effect=calls):
+                img_id = build_image(tdir / "tests", df, "tag1", lambda c: None)
+            self.assertEqual(img_id, "sha256:abc")
+
 
 if __name__ == "__main__":
     unittest.main()
