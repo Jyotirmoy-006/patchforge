@@ -969,6 +969,261 @@ class TestAuthor(unittest.TestCase):
             self.assertEqual((root / "specs" / "gen-t04g-test-1" / "solution.patch").read_text(encoding="utf-8"), src_patch)
             self.assertEqual((src_spec_dir / "instruction.md").read_text(encoding="utf-8"), "Add RegexParamType.\n")
 
+    def test_t05_duplicate_and_api_collision_rejected_in_select_proposals(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, head = _init_temp_repo(root / "repo")
+            cache = root / "cache"
+            proposals = [
+                {
+                    "slug": "alpha-type",
+                    "title": "Alpha Type",
+                    "category": "new parameter type",
+                    "target_file": "src/click/types.py",
+                    "model_after": "ExistingType",
+                    "public_names": ["AlphaType"],
+                    "new_symbols": ["AlphaType"],
+                    "behavior": "Validate alpha strings matching pattern rules.",
+                },
+                {
+                    "slug": "alpha-dup-name",
+                    "title": "Alpha Collision",
+                    "category": "option or argument validation",
+                    "target_file": "src/click/core.py",
+                    "model_after": "Option",
+                    "public_names": ["AlphaType"],
+                    "new_symbols": ["AlphaType"],
+                    "behavior": "Completely different description but same public name.",
+                },
+                {
+                    "slug": "alpha-renamed",
+                    "title": "Renamed Alpha Type",
+                    "category": "new parameter type",
+                    "target_file": "src/click/types.py",
+                    "model_after": "ExistingType",
+                    "public_names": ["BetaType"],
+                    "new_symbols": ["BetaType"],
+                    "behavior": "Validate alpha strings matching pattern rules.",
+                },
+                {
+                    "slug": "gamma-flag",
+                    "title": "Gamma Flag",
+                    "category": "option or argument validation",
+                    "target_file": "src/click/core.py",
+                    "model_after": "Option",
+                    "public_names": ["GammaFlag"],
+                    "new_symbols": ["GammaFlag"],
+                    "behavior": "Mutually exclusive option group validator for CLI flags.",
+                },
+            ]
+            chosen = select_proposals(proposals, 5, repo, head, cache, lambda c: None, skip_upstream=True)
+            self.assertEqual([p["slug"] for p in chosen], ["alpha-type", "gamma-flag"])
+
+    def test_t05_partial_success_returns_nonzero_and_replaces_rejected_candidate(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+
+            calls: list[str] = []
+
+            def _make_prop(slug: str, name: str, cat: str, beh: str) -> dict:
+                return {
+                    "slug": slug,
+                    "title": name,
+                    "category": cat,
+                    "target_file": "src/click/types.py",
+                    "model_after": "ExistingType",
+                    "public_names": [name],
+                    "new_symbols": [name],
+                    "behavior": beh,
+                }
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    calls.append(purpose)
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                _make_prop("cand-one", "CandOne", "new parameter type", "First unique click behavior for strings."),
+                                _make_prop("cand-two", "CandTwo", "option or argument validation", "Second unique click behavior for numbers."),
+                                _make_prop("cand-three", "CandThree", "formatting or help output", "Third unique click behavior for help."),
+                            ]
+                        }
+                    elif purpose.startswith("author-propose-extra"):
+                        payload = {"proposals": []}
+                    else:
+                        idx_num = int(purpose.split("-")[2])
+                        name = ["CandOne", "CandTwo", "CandThree"][idx_num - 1]
+                        payload = {
+                            "instruction_md": f"Implement {name} in click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": f"class {name}:\n    pass\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": f"from .types import {name} as {name}\n",
+                                },
+                            ],
+                            "test_file_text": f"def test_{name.lower()}():\n    assert True\n",
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": len(calls)}
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                ev_dir = root / "evidence" / spec_obj.id
+                ev_dir.mkdir(parents=True, exist_ok=True)
+                if spec_obj.id.endswith("-2"):
+                    (ev_dir / "validation.json").write_text(json.dumps({"status": "ACCEPTED"}), encoding="utf-8")
+                    return "ACCEPTED", []
+                (ev_dir / "validation.json").write_text(
+                    json.dumps({"status": "REJECTED", "mutants": {"auto": []}}), encoding="utf-8"
+                )
+                return "REJECTED", ["forced_reject"]
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=2, repo_dir=repo, run_id="t05-part", root_dir=root, skip_upstream=True, max_requests=60)
+
+            self.assertEqual(rc, 1)
+            state = json.loads((root / "cache" / "author-t05-part.json").read_text(encoding="utf-8"))
+            statuses = {e["spec_id"]: e["status"] for e in state["queue"]}
+            self.assertEqual(
+                statuses,
+                {"gen-t05-part-1": "rejected", "gen-t05-part-2": "accepted", "gen-t05-part-3": "rejected"},
+            )
+
+    def test_t05_completed_batch_resumes_without_extra_calls_and_excludes_stale_evidence(self) -> None:
+        from patchforge.author import _verify_accepted_evidence
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, head = _init_temp_repo(root / "repo")
+
+            def _write_accepted_item(spec_id: str) -> None:
+                sdir = root / "specs" / spec_id
+                sdir.mkdir(parents=True, exist_ok=True)
+                (sdir / "instruction.md").write_text("Add Foo.\n", encoding="utf-8")
+                (sdir / "solution.patch").write_text("--- a/src/click/types.py\n+++ b/src/click/types.py\n", encoding="utf-8")
+                (sdir / "test_foo.py").write_text("def test_foo():\n    assert True\n", encoding="utf-8")
+                spec_bytes = json.dumps(
+                    {
+                        "id": spec_id,
+                        "name": f"patchforge/{spec_id}",
+                        "title": "Foo",
+                        "category": "feature",
+                        "keywords": ["click"],
+                        "repo": {
+                            "url": "https://github.com/pallets/click",
+                            "base_commit": head,
+                            "tag": "8.5.1",
+                            "license": "BSD-3-Clause",
+                            "license_file": "LICENSE.txt",
+                        },
+                        "image": {"python_digest": "sha256:" + "0" * 64},
+                        "versions": {"pytest": "9.2.0"},
+                        "instruction": "instruction.md",
+                        "solution_patch": "solution.patch",
+                        "tests": ["test_foo.py"],
+                        "public_names": ["Foo"],
+                        "new_symbols": ["Foo"],
+                        "mutants": [],
+                        "equivalent_mutants": {},
+                    }
+                ).encode("utf-8")
+                (sdir / "spec.json").write_bytes(spec_bytes)
+                tdir = root / "tasks" / spec_id
+                tdir.mkdir(parents=True, exist_ok=True)
+                (tdir / "instruction.md").write_text("Add Foo.\n", encoding="utf-8")
+                ev_dir = root / "evidence" / spec_id
+                ev_dir.mkdir(parents=True, exist_ok=True)
+                (ev_dir / "validation.json").write_text(
+                    json.dumps(
+                        {
+                            "task_id": spec_id,
+                            "base_commit": head,
+                            "spec_sha256": hashlib.sha256(spec_bytes).hexdigest(),
+                            "task_tree_sha256": {
+                                "instruction.md": hashlib.sha256((tdir / "instruction.md").read_bytes()).hexdigest()
+                            },
+                            "status": "ACCEPTED",
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+
+            _write_accepted_item("gen-t05-done-1")
+            _write_accepted_item("gen-t05-done-2")
+            (root / "cache").mkdir(parents=True, exist_ok=True)
+            # Mix queue entry + legacy done entry
+            (root / "cache" / "author-t05-done.json").write_text(
+                json.dumps(
+                    {
+                        "base_commit": head,
+                        "queue": [
+                            {"idx": 1, "spec_id": "gen-t05-done-1", "status": "accepted", "reason": "ACCEPTED", "prop": {"public_names": ["Foo"], "new_symbols": ["Foo"]}},
+                            {"idx": 2, "spec_id": "gen-t05-done-2", "status": "pending", "reason": "", "prop": {"public_names": ["Bar"], "new_symbols": ["Bar"]}},
+                        ],
+                        "done": ["gen-t05-done-1", "gen-t05-done-2"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            class _FailIfCalledProv:
+                def generate(self, *args, **kwargs):
+                    raise AssertionError("Completed batch should not call provider.generate")
+
+            class _MockLedger:
+                def summary(self):
+                    return {"total_requests": 0}
+
+            with patch("patchforge.author.load_provider", return_value=(_FailIfCalledProv(), _MockLedger())):
+                rc = run_author(n=2, repo_dir=repo, run_id="t05-done", root_dir=root, skip_upstream=True)
+            self.assertEqual(rc, 0)
+
+            # Mutate task file to make evidence stale -> excluded by _verify_accepted_evidence
+            (root / "tasks" / "gen-t05-done-2" / "instruction.md").write_text("TAMPERED\n", encoding="utf-8")
+            ok_stale, reason_stale = _verify_accepted_evidence("gen-t05-done-2", head, root)
+            self.assertFalse(ok_stale)
+            self.assertIn("hash mismatch", reason_stale)
+
+            # Remove validation.json -> missing evidence excluded
+            (root / "evidence" / "gen-t05-done-1" / "validation.json").unlink()
+            ok_miss, reason_miss = _verify_accepted_evidence("gen-t05-done-1", head, root)
+            self.assertFalse(ok_miss)
+            self.assertIn("missing validation.json", reason_miss)
+
 
 if __name__ == "__main__":
     unittest.main()

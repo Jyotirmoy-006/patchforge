@@ -219,6 +219,55 @@ def generate_patch_from_git_repo(repo_dir: Path, modified_files: dict[str, str])
     return res.stdout
 
 
+_STOP_TOKENS = frozenset(
+    {
+        "click",
+        "allows",
+        "allow",
+        "feature",
+        "parameter",
+        "option",
+        "command",
+        "value",
+        "values",
+        "with",
+        "that",
+        "from",
+        "this",
+        "into",
+        "when",
+        "type",
+        "support",
+        "adds",
+        "add",
+        "provides",
+        "provide",
+        "using",
+    }
+)
+
+
+def _behavior_tokens(prop: dict[str, Any]) -> set[str]:
+    text = f"{prop.get('title', '')} {prop.get('behavior', '')}".lower()
+    return {w for w in re.findall(r"[a-z0-9]{4,}", text) if w not in _STOP_TOKENS}
+
+
+def _is_duplicate_behavior(cand: dict[str, Any], existing: list[dict[str, Any]]) -> bool:
+    c_toks = _behavior_tokens(cand)
+    if not c_toks:
+        return False
+    for prev in existing:
+        p_toks = _behavior_tokens(prev)
+        if not p_toks:
+            continue
+        inter = len(c_toks & p_toks)
+        union = len(c_toks | p_toks)
+        jacc = inter / union if union else 0.0
+        if jacc >= 0.6 or (cand.get("category") == prev.get("category") and jacc >= 0.5):
+            return True
+    return False
+
+
 def select_proposals(
     proposals: list[dict[str, Any]],
     n: int,
@@ -228,12 +277,24 @@ def select_proposals(
     log_cmd: Callable[[list[str]], None],
     *,
     skip_upstream: bool = False,
+    exclude_names: set[str] | None = None,
+    exclude_props: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """B2: Filter out proposals whose names exist at base or upstream, then select N diverse ones."""
+    """B2: Filter out colliding/duplicate/existing proposals, then select up to N diverse ones."""
     valid: list[dict[str, Any]] = []
+    seen_names: set[str] = {nm.lower() for nm in (exclude_names or set())}
+    seen_slugs: set[str] = {str(p.get("slug", "")).lower() for p in (exclude_props or []) if p.get("slug")}
+    prior_props: list[dict[str, Any]] = list(exclude_props or [])
+
     for p in proposals:
         names = list(dict.fromkeys([*(p.get("public_names") or []), *(p.get("new_symbols") or [])]))
         if not names:
+            continue
+        slug = str(p.get("slug", "")).lower()
+        lower_names = {nm.lower() for nm in names}
+        if (slug and slug in seen_slugs) or (lower_names & seen_names):
+            continue
+        if _is_duplicate_behavior(p, prior_props):
             continue
         try:
             check_public_names_unused(repo_dir, base_commit, names)
@@ -277,6 +338,10 @@ def select_proposals(
                     check_upstream(spec_obj, cache_dir, log_cmd, skip=False)
             except GateError:
                 continue
+        seen_names.update(lower_names)
+        if slug:
+            seen_slugs.add(slug)
+        prior_props.append(p)
         valid.append(p)
 
     selected: list[dict[str, Any]] = []
@@ -507,6 +572,44 @@ def _format_anchor_context(target_file: str, target_src: str, init_src: str) -> 
     )
 
 
+def _verify_accepted_evidence(spec_id: str, base_commit: str, root_dir: Path) -> tuple[bool, str]:
+    """Verify spec, base commit, ACCEPTED validation.json, and task_tree_sha256 hashes on disk."""
+    spec_json_path = root_dir / "specs" / spec_id / "spec.json"
+    if not spec_json_path.is_file():
+        return False, f"missing spec.json for {spec_id}"
+    try:
+        spec = load_spec(spec_json_path)
+    except Exception as exc:
+        return False, f"invalid spec for {spec_id}: {exc}"
+    if spec.repo.base_commit != base_commit:
+        return False, f"base_commit mismatch for {spec_id}"
+    val_path = root_dir / "evidence" / spec_id / "validation.json"
+    if not val_path.is_file():
+        return False, f"missing validation.json for {spec_id}"
+    try:
+        val_json = json.loads(val_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return False, f"unreadable validation.json for {spec_id}: {exc}"
+    if val_json.get("status") != "ACCEPTED":
+        return False, f"status={val_json.get('status')} (expected ACCEPTED)"
+    if val_json.get("task_id") != spec_id or val_json.get("base_commit") != base_commit:
+        return False, f"task_id or base_commit mismatch in validation.json for {spec_id}"
+    actual_spec_sha = hashlib.sha256(spec_json_path.read_bytes()).hexdigest()
+    if val_json.get("spec_sha256") != actual_spec_sha:
+        return False, f"spec_sha256 mismatch for {spec_id}"
+    tree_hashes = val_json.get("task_tree_sha256")
+    if not isinstance(tree_hashes, dict) or not tree_hashes:
+        return False, f"missing task_tree_sha256 for {spec_id}"
+    task_dir = root_dir / "tasks" / spec_id
+    for rel, expected_sha in tree_hashes.items():
+        fp = task_dir / rel
+        if not fp.is_file():
+            return False, f"missing task file {rel} for {spec_id}"
+        if hashlib.sha256(fp.read_bytes()).hexdigest() != expected_sha:
+            return False, f"hash mismatch for {rel} in {spec_id}"
+    return True, "verified"
+
+
 def _is_harbor_and_replay_passing(val_json: dict[str, Any]) -> bool:
     """Return True iff Harbor nop=0.0, oracle=1.0 and offline replay + network control pass."""
     h_runs = {r.get("run"): r for r in val_json.get("harbor_runs", []) if isinstance(r, dict)}
@@ -608,6 +711,7 @@ def run_author(
 ) -> int:
     """Run the full LLM authoring, packaging, validation, and repair loop."""
     from patchforge.__main__ import run_package, run_validate
+    from patchforge.llm.types import LLMError
 
     if max_requests < 1 or max_requests > 60:
         raise ValueError(f"--max-requests must be between 1 and 60, got {max_requests}")
@@ -627,43 +731,167 @@ def run_author(
 
     state_path = cache_dir / f"author-{run_id}.json"
     state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"done": []}
+    if "done" not in state:
+        state["done"] = []
 
+    def _save_state() -> None:
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_bytes((json.dumps(state, indent=2) + "\n").encode("utf-8"))
+
+    target_n = 1 if resume_spec is not None else n
     resume_seed: dict[str, Any] | None = None
+    stop_reason = "completed"
+
     if resume_spec is not None:
         resume_seed = _load_resume_seed(resume_spec, repo_dir, root_dir, base_commit)
         src_spec: TaskSpec = resume_seed["spec"]
-        chosen = [
+        queue: list[dict[str, Any]] = [
             {
-                "slug": resume_seed["test_name"].removeprefix("test_").removesuffix(".py").replace("_", "-"),
-                "title": src_spec.title,
-                "category": src_spec.category,
-                "target_file": resume_seed["target_file"],
-                "model_after": "Choice",
-                "public_names": list(src_spec.public_names),
-                "new_symbols": list(src_spec.new_symbols),
-                "behavior": resume_seed["instruction_md"],
+                "idx": 1,
+                "spec_id": f"gen-{run_id}-1",
+                "status": "pending",
+                "reason": "",
+                "prop": {
+                    "slug": resume_seed["test_name"].removeprefix("test_").removesuffix(".py").replace("_", "-"),
+                    "title": src_spec.title,
+                    "category": src_spec.category,
+                    "target_file": resume_seed["target_file"],
+                    "model_after": "Choice",
+                    "public_names": list(src_spec.public_names),
+                    "new_symbols": list(src_spec.new_symbols),
+                    "behavior": resume_seed["instruction_md"],
+                },
             }
         ]
     else:
-        propose_prompt = (
-            f"Propose 8 distinct new feature ideas for pallets/click (base {base_commit}).\n"
-            f"Allowed categories: {CATEGORIES}\n"
-            f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
-            "Each behavior <= 120 words. Return JSON matching the schema."
-        )
-        prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)
-        proposals = json.loads(prop_res.text).get("proposals", [])
-        chosen = select_proposals(proposals, n, repo_dir, base_commit, cache_dir, lambda c: None, skip_upstream=skip_upstream)
-        if not chosen:
-            print("AUTHOR: No valid proposals survived base/upstream filtering.")
-            return 1
+        saved_queue = state.get("queue") if state.get("base_commit") in (None, base_commit) else None
+        if isinstance(saved_queue, list) and saved_queue:
+            queue = saved_queue
+        else:
+            propose_count = max(12, target_n * 3)
+            propose_prompt = (
+                f"Propose {propose_count} distinct new feature ideas for pallets/click (base {base_commit}).\n"
+                f"Allowed categories: {CATEGORIES}\n"
+                f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
+                "Prioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants "
+                "of the same behavior. Each behavior <= 120 words. Return JSON matching the schema."
+            )
+            try:
+                prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)
+            except LLMError as exc:
+                stop_reason = f"proposal_error: {exc}"
+                print(f"AUTHOR BATCH SUMMARY: accepted=0/{target_n} shortfall={target_n} reason={stop_reason}")
+                print(f"AUTHOR LEDGER: {json.dumps(ledger.summary())}")
+                return 1
+            proposals = json.loads(prop_res.text).get("proposals", [])
+            chosen = select_proposals(
+                proposals, len(proposals), repo_dir, base_commit, cache_dir, lambda c: None, skip_upstream=skip_upstream
+            )
+            queue = [
+                {"idx": i, "spec_id": f"gen-{run_id}-{i}", "status": "pending", "reason": "", "prop": p}
+                for i, p in enumerate(chosen, 1)
+            ]
+            state["base_commit"] = base_commit
+            state["queue"] = queue
+            _save_state()
+            if not queue:
+                stop_reason = "no_valid_proposals"
+                print(f"AUTHOR BATCH SUMMARY: accepted=0/{target_n} shortfall={target_n} reason={stop_reason}")
+                print(f"AUTHOR LEDGER: {json.dumps(ledger.summary())}")
+                return 1
 
-    any_accepted = False
-    for idx, prop in enumerate(chosen, 1):
-        spec_id = f"gen-{run_id}-{idx}"
-        if spec_id in state["done"]:
-            print(f"SKIP (already finished): {spec_id}")
+    # Verify any previously accepted entries (and legacy 'done' entries) against ACCEPTED evidence + hashes
+    accepted_ids: set[str] = set()
+    if resume_spec is None:
+        legacy_done = set(state.get("done") or [])
+        for entry in queue:
+            sid = entry["spec_id"]
+            if entry.get("status") == "accepted" or sid in legacy_done:
+                ok, vreason = _verify_accepted_evidence(sid, base_commit, root_dir)
+                if ok:
+                    entry["status"] = "accepted"
+                    entry["reason"] = "verified"
+                    accepted_ids.add(sid)
+                else:
+                    if entry.get("status") == "accepted" or sid in legacy_done:
+                        entry["status"] = "pending"
+                        entry["reason"] = f"stale_or_missing_evidence: {vreason}"
+                        if sid in state["done"]:
+                            state["done"].remove(sid)
+        # Also verify any legacy 'done' IDs that are not in queue
+        for sid in list(state.get("done") or []):
+            if sid not in {e["spec_id"] for e in queue}:
+                ok, _ = _verify_accepted_evidence(sid, base_commit, root_dir)
+                if ok:
+                    accepted_ids.add(sid)
+                else:
+                    state["done"].remove(sid)
+        _save_state()
+
+    accepted_count = len(accepted_ids)
+    replenish_attempts = 0
+    q_idx = 0
+    while accepted_count < target_n:
+        if q_idx >= len(queue):
+            if resume_spec is not None or replenish_attempts >= 1:
+                stop_reason = "proposal_queue_exhausted"
+                break
+            replenish_attempts += 1
+            used_names = {
+                nm
+                for e in queue
+                for nm in [*(e["prop"].get("public_names") or []), *(e["prop"].get("new_symbols") or [])]
+            }
+            used_props = [e["prop"] for e in queue]
+            rep_prompt = (
+                f"Propose 10 additional distinct new feature ideas for pallets/click (base {base_commit}).\n"
+                f"Allowed categories: {CATEGORIES}\n"
+                f"Do NOT reuse any of these names or behaviors: {json.dumps(sorted(used_names))}.\n"
+                f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
+                "Each behavior <= 120 words. Return JSON matching the schema."
+            )
+            try:
+                rep_res = provider.generate(
+                    f"author-propose-extra-{replenish_attempts}", rep_prompt, json_schema=PROPOSE_SCHEMA
+                )
+            except LLMError as exc:
+                stop_reason = f"llm_stopped: {exc}"
+                break
+            more = select_proposals(
+                json.loads(rep_res.text).get("proposals", []),
+                10,
+                repo_dir,
+                base_commit,
+                cache_dir,
+                lambda c: None,
+                skip_upstream=skip_upstream,
+                exclude_names=used_names,
+                exclude_props=used_props,
+            )
+            if not more:
+                stop_reason = "no_more_distinct_proposals"
+                break
+            start_idx = len(queue) + 1
+            for offset, p in enumerate(more):
+                queue.append(
+                    {
+                        "idx": start_idx + offset,
+                        "spec_id": f"gen-{run_id}-{start_idx + offset}",
+                        "status": "pending",
+                        "reason": "",
+                        "prop": p,
+                    }
+                )
+            state["queue"] = queue
+            _save_state()
+
+        entry = queue[q_idx]
+        q_idx += 1
+        if entry.get("status") in ("accepted", "rejected"):
             continue
+        idx = entry["idx"]
+        prop = entry["prop"]
+        spec_id = entry["spec_id"]
 
         target_file = prop["target_file"]
         target_src = _git_text(repo_dir, "show", f"{base_commit}:{target_file}")
@@ -742,44 +970,53 @@ def run_author(
                 "equivalent_mutants": [],
             }
 
+        cand_accepted = False
+        cand_last_reason = "exhausted_repair_rounds"
+        aborted_by_llm = False
         for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
-            if focused_prompt is not None:
-                res = provider.generate(f"author-impl-{idx}-r{round_idx}", focused_prompt, json_schema=TEST_ONLY_REPAIR_SCHEMA)
-                rep_obj = json.loads(res.text)
-                focused_prompt = None
-                rmode = rep_obj.get("mode")
-                if rmode == "test_only" and last_impl is not None:
-                    (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
-                    last_impl["test_file_text"] = rep_obj["test_file_text"]
-                    impl = last_impl
-                    skip_patch_regen = True
-                elif rmode == "instruction_and_test" and last_impl is not None and (spec_dir / "solution.patch").is_file():
-                    new_inst = rep_obj.get("instruction_md") or last_impl.get("instruction_md", "")
-                    (spec_dir / "instruction.md").write_bytes(new_inst.replace("\r\n", "\n").encode("utf-8"))
-                    (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
-                    last_impl = {
-                        "instruction_md": new_inst,
-                        "edits": list(last_impl.get("edits", [])),
-                        "test_file_text": rep_obj["test_file_text"],
-                        "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
-                    }
-                    impl = last_impl
-                    skip_patch_regen = True
+            try:
+                if focused_prompt is not None:
+                    res = provider.generate(f"author-impl-{idx}-r{round_idx}", focused_prompt, json_schema=TEST_ONLY_REPAIR_SCHEMA)
+                    rep_obj = json.loads(res.text)
+                    focused_prompt = None
+                    rmode = rep_obj.get("mode")
+                    if rmode == "test_only" and last_impl is not None:
+                        (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+                        last_impl["test_file_text"] = rep_obj["test_file_text"]
+                        impl = last_impl
+                        skip_patch_regen = True
+                    elif rmode == "instruction_and_test" and last_impl is not None and (spec_dir / "solution.patch").is_file():
+                        new_inst = rep_obj.get("instruction_md") or last_impl.get("instruction_md", "")
+                        (spec_dir / "instruction.md").write_bytes(new_inst.replace("\r\n", "\n").encode("utf-8"))
+                        (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+                        last_impl = {
+                            "instruction_md": new_inst,
+                            "edits": list(last_impl.get("edits", [])),
+                            "test_file_text": rep_obj["test_file_text"],
+                            "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
+                        }
+                        impl = last_impl
+                        skip_patch_regen = True
+                    else:
+                        impl = {
+                            "instruction_md": rep_obj.get("instruction_md") or (last_impl or {}).get("instruction_md", ""),
+                            "edits": rep_obj.get("edits") or (last_impl or {}).get("edits", []),
+                            "test_file_text": rep_obj["test_file_text"],
+                            "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
+                        }
+                        last_impl = impl
+                        skip_patch_regen = False
                 else:
-                    impl = {
-                        "instruction_md": rep_obj.get("instruction_md") or (last_impl or {}).get("instruction_md", ""),
-                        "edits": rep_obj.get("edits") or (last_impl or {}).get("edits", []),
-                        "test_file_text": rep_obj["test_file_text"],
-                        "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
-                    }
+                    prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
+                    res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
+                    impl = json.loads(res.text)
                     last_impl = impl
                     skip_patch_regen = False
-            else:
-                prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
-                res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
-                impl = json.loads(res.text)
-                last_impl = impl
-                skip_patch_regen = False
+            except LLMError as exc:
+                cand_last_reason = f"llm_stopped: {exc}"
+                stop_reason = cand_last_reason
+                aborted_by_llm = True
+                break
 
             if not skip_patch_regen:
                 (spec_dir / "instruction.md").write_bytes(impl["instruction_md"].replace("\r\n", "\n").encode("utf-8"))
@@ -852,10 +1089,12 @@ def run_author(
                 _, ag_img, ag_id = run_package(spec_obj, repo_dir, root_dir=root_dir, skip_upstream=skip_upstream)
                 status, reasons = run_validate(spec_obj, root_dir=root_dir, agent_image=ag_img, agent_image_id=ag_id)
                 if status == "ACCEPTED":
-                    any_accepted = True
+                    cand_accepted = True
+                    cand_last_reason = "ACCEPTED"
                     with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                         rf.write(f"=== round {round_idx}: ACCEPTED ===\n")
                     break
+                cand_last_reason = "; ".join(reasons) if reasons else "REJECTED"
                 val_json = json.loads((root_dir / "evidence" / spec_id / "validation.json").read_text(encoding="utf-8"))
                 survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
                 if _is_harbor_and_replay_passing(val_json):
@@ -918,6 +1157,7 @@ def run_author(
                 with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                     rf.write(f"=== round {round_idx}: REJECTED ===\n{'; '.join(reasons)}\n")
             except GateError as exc:
+                cand_last_reason = f"{exc.gate_name}: {exc.reason.splitlines()[0] if exc.reason else ''}"
                 if exc.gate_name == "baseline_collection_failed":
                     focused_prompt = build_collection_repair_prompt(
                         prop=prop,
@@ -948,6 +1188,7 @@ def run_author(
                             rf.write(f"=== round {round_idx}: {exc.gate_name} (focused) ===\n{exc.reason}\n")
                         continue
 
+                cand_last_reason = f"{exc.gate_name}: {exc.reason.splitlines()[0] if exc.reason else ''}"
                 test_out = exc.reason if "\n" in exc.reason else ""
                 feedback = build_repair_feedback(
                     exc.gate_name,
@@ -959,8 +1200,27 @@ def run_author(
                 with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                     rf.write(f"=== round {round_idx}: {exc.gate_name} ===\n{exc.reason}\n")
 
-        state["done"].append(spec_id)
-        state_path.write_bytes((json.dumps(state, indent=2) + "\n").encode("utf-8"))
+        if cand_accepted:
+            accepted_count += 1
+            entry["status"] = "accepted"
+            entry["reason"] = "ACCEPTED"
+            if spec_id not in state["done"]:
+                state["done"].append(spec_id)
+        elif not aborted_by_llm:
+            entry["status"] = "rejected"
+            entry["reason"] = cand_last_reason
+        else:
+            entry["status"] = "pending"
+            entry["reason"] = cand_last_reason
+        if resume_spec is None:
+            state["queue"] = queue
+            _save_state()
+        if aborted_by_llm:
+            break
 
+    shortfall = max(0, target_n - accepted_count)
+    if shortfall == 0:
+        stop_reason = "completed"
+    print(f"AUTHOR BATCH SUMMARY: accepted={accepted_count}/{target_n} shortfall={shortfall} reason={stop_reason}")
     print(f"AUTHOR LEDGER: {json.dumps(ledger.summary())}")
-    return 0 if any_accepted else 1
+    return 0 if shortfall == 0 else 1
