@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -12,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from patchforge.audit import run_instruction_audit
+from patchforge.author import run_author
 from patchforge.baseline import build_image, derive_fail_to_pass, ensure_baseline
 from patchforge.gate import (
     GateError,
@@ -23,7 +25,7 @@ from patchforge.gate import (
 )
 from patchforge.harbor_runner import run_harbor_lint, run_harbor_trial
 from patchforge.llm import load_provider
-from patchforge.llm.check import aggregate_models_used, run_llm_check
+from patchforge.llm.check import aggregate_models_used, rescore_llm_check, run_llm_check
 from patchforge.mutation import run_all_mutants
 from patchforge.offline import build_verifier_image, run_network_control, run_offline_replay
 from patchforge.render import render_task
@@ -235,10 +237,20 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("spec", type=Path)
     p_run.add_argument("--repo", type=Path, required=True)
     p_run.add_argument("--skip-upstream", action="store_true", help="Skip upstream existence gate")
+    p_run.add_argument("--require-clean", action="store_true", help="Exit 2 if git working tree is dirty")
 
     p_chk = sub.add_parser("llm-check", help="Benchmark candidate LLM models and update config/llm.json")
     p_chk.add_argument("--models", type=str, default=None, help="Comma-separated model list")
     p_chk.add_argument("--max-requests", type=int, default=25)
+    p_chk.add_argument("--rescore", type=Path, default=None, help="Rescore saved transcripts without API calls")
+
+    p_auth = sub.add_parser("author", help="Propose, implement, package, and validate tasks via LLM")
+    p_auth.add_argument("--n", type=int, required=True)
+    p_auth.add_argument("--repo", type=Path, required=True)
+    p_auth.add_argument("--run-id", type=str, required=True)
+    p_auth.add_argument("--replay", type=Path, default=None)
+    p_auth.add_argument("--skip-upstream", action="store_true")
+    p_auth.add_argument("--require-clean", action="store_true", help="Exit 2 if git working tree is dirty")
 
     p_ask = sub.add_parser("llm-ask", help="Send a prompt using the configured LLM or replay directory")
     p_ask.add_argument("prompt", type=str)
@@ -251,10 +263,27 @@ def main(argv: list[str] | None = None) -> int:
     root_dir = Path.cwd()
 
     try:
+        if getattr(args, "require_clean", False):
+            st_res = subprocess.run(["git", "-C", str(root_dir), "status", "--porcelain"], capture_output=True, text=True)
+            if st_res.stdout.strip():
+                print("GATE REJECTED: [dirty_workspace] Working tree is not clean (--require-clean)", file=sys.stderr)
+                return 2
         if args.command == "llm-check":
+            if args.rescore is not None:
+                rescore_llm_check(args.rescore, root_dir=root_dir)
+                return 0
             mlist = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
             run_llm_check(root_dir=root_dir, models=mlist, max_requests=args.max_requests)
             return 0
+        if args.command == "author":
+            return run_author(
+                n=args.n,
+                repo_dir=args.repo,
+                run_id=args.run_id,
+                root_dir=root_dir,
+                replay_dir=args.replay,
+                skip_upstream=args.skip_upstream,
+            )
         if args.command == "llm-ask":
             rid = args.run_id or ("ask-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
             mode = "replay" if args.replay is not None else "live"

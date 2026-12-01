@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import math
@@ -54,6 +55,42 @@ def _collect_pipeline_provenance(repo_root: Path) -> dict[str, object]:
     }
 
 
+def is_allowed_mutant_excuse(
+    mutant: dict[str, object],
+    post_patch_sources: dict[str, str] | None = None,
+) -> bool:
+    """Allow excuses ONLY for str_const mutants inside self.fail(...) or raise ...(...)."""
+    if mutant.get("operator") != "str_const":
+        return False
+    if post_patch_sources is None:
+        return bool(mutant.get("in_error_msg", False))
+    src = post_patch_sources.get(str(mutant.get("file", "")))
+    if not src:
+        return False
+    line = int(mutant.get("line") or 0)
+    col = int(mutant.get("col") or 0)
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return False
+
+    def _in_span(node: ast.AST) -> bool:
+        ln = getattr(node, "lineno", 0)
+        eln = getattr(node, "end_lineno", 0)
+        c = getattr(node, "col_offset", 0)
+        ec = getattr(node, "end_col_offset", 0)
+        return (ln, c) <= (line, col) <= (eln, ec)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Raise) and _in_span(node):
+            return True
+        if isinstance(node, ast.Call) and _in_span(node):
+            func = node.func
+            if isinstance(func, ast.Attribute) and func.attr == "fail" and isinstance(func.value, ast.Name) and func.value.id == "self":
+                return True
+    return False
+
+
 def evaluate_status(
     *,
     spec: TaskSpec,
@@ -65,6 +102,7 @@ def evaluate_status(
     replay_oracle_2: dict[str, object],
     network_control: dict[str, object],
     mutants: dict[str, object],
+    post_patch_sources: dict[str, str] | None = None,
 ) -> tuple[str, list[str], int, int, list[str]]:
     """Apply V5 acceptance policy and return (status, reasons, equiv_used, equiv_cap, equiv_warnings)."""
     reasons: list[str] = []
@@ -108,15 +146,21 @@ def evaluate_status(
     else:
         not_applied = [str(m["id"]) for m in all_muts if not m["applied"]]
         survivors: list[str] = []
+        disallowed_excuses: list[str] = []
         for m in all_muts:
             if m["applied"] and not m["killed"]:
                 mid = str(m["id"])
                 if mid in spec.equivalent_mutants:
-                    equiv_count += 1
+                    if is_allowed_mutant_excuse(m, post_patch_sources):
+                        equiv_count += 1
+                    else:
+                        disallowed_excuses.append(mid)
                 else:
                     survivors.append(mid)
         if not_applied:
             reasons.append(f"mutants NOT APPLIED: {', '.join(not_applied)}")
+        if disallowed_excuses:
+            reasons.append(f"disallowed equivalent excuses: {', '.join(disallowed_excuses)}")
         if survivors:
             reasons.append(f"surviving mutants: {', '.join(survivors)}")
         if equiv_count > equiv_cap:

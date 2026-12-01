@@ -107,7 +107,7 @@ class TestAuditAndGate(unittest.TestCase):
 class TestEvaluateStatus(unittest.TestCase):
     def _muts(self, auto_statuses: list[tuple[str, bool, bool]]) -> dict[str, object]:
         auto = [
-            {"id": mid, "applied": app, "killed": kil, "killed_by": "assertion" if kil else "none"}
+            {"id": mid, "operator": "str_const", "in_error_msg": True, "applied": app, "killed": kil, "killed_by": "assertion" if kil else "none"}
             for mid, app, kil in auto_statuses
         ]
         return {

@@ -24,3 +24,6 @@ Tracks command failures, environment blockers, root causes, and resolutions acro
 
 - **T04a `llm-check` Docker scoring failed (`0/17`, `<runtime_error>`)**: All 5 `HTTP 200` models scored `0/17` (`<runtime_error>`) because Docker Desktop Linux engine pipe (`//./pipe/dockerDesktopLinuxEngine`) was not running; diagnostic `docker run` confirmed the exact error and Docker-dependent scoring was stopped per Stop Condition.
 - **T04a `llm-check` model errors (expected)**: `models/gemini-3.7-flash` and `models/gemini-3.8-flash` failed with `HTTP 503` (`UNAVAILABLE`); `models/gemini-4-neon`, `models/gemini-4-argon`, and `models/gemini-4-carbon` failed with `HTTP 429` (`FreeTier` `limit: 0`).
+
+- **T04b Docker Desktop daemon not running (`DOCKER_INFO_EXIT:1`)**: `docker info` failed with `open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.`; per Stop Condition, Part A (`--rescore` execution) and Part D (`author` live execution) were stopped while Parts A/B/C code and 71 offline unit tests completed.
+- **T04b `test_author.py` / `test_gates_and_report.py` initial run (`2` errors, `2` failures)**: `_init_temp_repo` lacked `root.mkdir(...)` and T03c synthetic cap tests lacked `operator="str_const", in_error_msg=True` after B6; both fixed and re-run (`71` passed).

@@ -119,12 +119,77 @@ def score_duration_code(code: str, image: str) -> tuple[int, list[str]]:
 
 
 def order_benchmark_models(results: list[dict[str, Any]]) -> tuple[list[str], bool]:
-    """Order HTTP-200 models by checks_passed desc, then latency_sec asc; return (ordered, low_score_warn)."""
+    """Order HTTP-200 models by checks_passed desc, totalTokenCount asc, then latency_sec asc."""
     ok_models = [r for r in results if r.get("status") == 200]
-    ok_models.sort(key=lambda r: (-int(r.get("checks_passed", 0)), float(r.get("latency_sec", 9999.0))))
+    ok_models.sort(
+        key=lambda r: (
+            -int(r.get("checks_passed", 0)),
+            int((r.get("usage") or {}).get("totalTokenCount", 999999)),
+            float(r.get("latency_sec", 9999.0)),
+        )
+    )
     ordered = [str(r["model"]) for r in ok_models]
     low_warn = bool(ok_models) and all(int(r.get("checks_passed", 0)) < 9 for r in ok_models)
     return ordered, low_warn
+
+
+def _finalize_benchmark(
+    root_dir: Path,
+    run_id: str,
+    image: str,
+    results: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    return _finalize_benchmark(root_dir, run_id, image, results)
+
+
+def rescore_llm_check(transcript_dir: Path, *, root_dir: Path) -> list[dict[str, Any]]:
+    """Re-run Docker scoring on saved llm-check transcripts without any API calls."""
+    if not transcript_dir.is_dir():
+        raise FileNotFoundError(f"Transcript directory not found: {transcript_dir}")
+    image = pick_benchmark_image()
+    results: list[dict[str, Any]] = []
+    for p in sorted(transcript_dir.glob("*.json")):
+        if p.name == "ledger.json":
+            continue
+        data = json.loads(p.read_text(encoding="utf-8"))
+        chain = data.get("model_chain") or []
+        model = str(data.get("model") or (chain[0] if chain else p.stem))
+        text = data.get("text")
+        attempts = data.get("attempts") or []
+        last_att = attempts[-1] if attempts else {}
+        if text is not None and last_att.get("status") == 200:
+            code = extract_python_code(str(text))
+            passed, failed = score_duration_code(code, image) if code else (0, ["<no_code_block>"])
+            results.append(
+                {
+                    "model": model,
+                    "status": 200,
+                    "error": None,
+                    "latency_sec": last_att.get("latency_sec"),
+                    "usage": data.get("usage") or {},
+                    "model_version": data.get("model_version"),
+                    "finish_reason": data.get("finish_reason"),
+                    "checks_passed": passed,
+                    "checks_total": 17,
+                    "failing_inputs": failed,
+                }
+            )
+        else:
+            results.append(
+                {
+                    "model": model,
+                    "status": "error",
+                    "error": str(last_att.get("error") or "request failed"),
+                    "latency_sec": None,
+                    "usage": {},
+                    "model_version": None,
+                    "finish_reason": None,
+                    "checks_passed": 0,
+                    "checks_total": 17,
+                    "failing_inputs": ["<request_failed>"],
+                }
+            )
+    return _finalize_benchmark(root_dir, transcript_dir.name, image, results)
 
 
 def run_llm_check(
@@ -207,31 +272,7 @@ def run_llm_check(
                 }
             )
 
-    docs_path = root_dir / "docs" / "llm-models.json"
-    docs_path.parent.mkdir(parents=True, exist_ok=True)
-    docs_path.write_bytes(
-        (json.dumps({"run_id": run_id, "image": image, "results": results}, indent=2) + "\n").encode("utf-8")
-    )
-
-    ordered, low_warn = order_benchmark_models(results)
-    if low_warn:
-        print("WARNING: No 200-status model passed at least 9 of 17 checks.")
-
-    cfg_path = root_dir / "config" / "llm.json"
-    cfg = load_llm_config(cfg_path)
-    if ordered:
-        cfg["models"] = ordered
-    cfg_path.parent.mkdir(parents=True, exist_ok=True)
-    cfg_path.write_bytes((json.dumps(cfg, indent=2) + "\n").encode("utf-8"))
-
-    print("| Model | Status | Latency (s) | Tokens | Checks Passed |")
-    print("|---|---|---|---|---|")
-    for r in results:
-        tok = r["usage"].get("totalTokenCount", "-") if isinstance(r.get("usage"), dict) else "-"
-        lat = r["latency_sec"] if r["latency_sec"] is not None else "-"
-        st = r["status"] if r["status"] == 200 else str(r["error"])[:48]
-        print(f"| {r['model']} | {st} | {lat} | {tok} | {r['checks_passed']}/17 |")
-    return results
+    return _finalize_benchmark(root_dir, run_id, image, results)
 
 
 def aggregate_models_used(root_dir: Path) -> list[dict[str, Any]]:
