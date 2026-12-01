@@ -19,7 +19,7 @@
 2. **Packaging (`P1–P5`, `patchforge/__main__.py`, `gate.py`, `audit.py`, `baseline.py`)**:
    - Verifies `src/`-only diffs, test absence at base, unused public names at base and upstream (`main`, `8.5.1`), instruction audit (all public names mentioned, no hidden-test leaks), clean patch apply, cached deterministic `pass_to_pass`, and `fail_to_pass` derivation (distinguishing collection errors from individual base failures).
 3. **Validation (`V1–V5`, `harbor_runner.py`, `offline.py`, `automut.py`, `report.py`)**:
-   - `V1`: `harbor tasks check` (lint).
+   - `V1`: `harbor lint` (lint).
    - `V2`: Harbor `nop` x2 (`reward == 0.0`) and `oracle` x2 (`reward == 1.0`).
    - `V3`: Independent `--network none` Docker verifier replay (`nop` x2, `oracle` x2) + network isolation probe (`network_control == True`).
    - `V4`: AST-based automatic mutation testing on added lines (`0` survivors required; equivalent-mutant cap enforced).

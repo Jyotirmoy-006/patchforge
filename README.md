@@ -46,7 +46,7 @@ Each accepted package lives under `tasks/<id>/` (with its spec in `specs/<id>/` 
 ```powershell
 $ids = @("gen-t04g-live-1", "gen-t05-live-1", "gen-t05c-live-3", "gen-t05d-12-live-1", "gen-t05d-2-live-1")
 foreach ($id in $ids) {
-  .\.venv\Scripts\harbor.exe tasks check "tasks\$id"
+  .\.venv\Scripts\harbor.exe lint "tasks\$id"
   .\.venv\Scripts\harbor.exe run -p "tasks\$id" -a nop -k 1 -o "out\verify\$id\nop" -y
   .\.venv\Scripts\harbor.exe run -p "tasks\$id" -a oracle -k 1 -o "out\verify\$id\oracle" -y
 }
