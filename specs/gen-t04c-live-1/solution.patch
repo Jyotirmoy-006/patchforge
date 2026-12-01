@@ -1,0 +1,109 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..0484eec 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -63,6 +63,7 @@ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
++from .types import RegexParamType as RegexParamType
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..280793a 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1308,6 +1308,92 @@ class Tuple(CompositeParamType[tuple[t.Any, ...]]):
+         )
+ 
+ 
++import re
++
++
++class RegexParamTypeInfoDict(ParamTypeInfoDict):
++    pattern: str
++    flags: int
++    fullmatch: bool
++
++
++class RegexParamType(ParamType[str]):
++    """The regex type validates string input against a regular expression
++    pattern.
++
++    :param pattern: A regular expression string or compiled pattern.
++    :param flags: Optional regular expression flags passed to
++        :func:`re.compile` when ``pattern`` is a string.
++    :param error_message: Optional custom error message shown when the
++        value does not match. Supports ``{value}`` and ``{pattern}``
++        placeholders.
++    :param fullmatch: If true (the default), the entire input must match
++        the pattern using :meth:`re.Pattern.fullmatch`. If false, uses
++        :meth:`re.Pattern.search`.
++    """
++
++    name: str = "regex"
++
++    pattern: re.Pattern[str]
++    error_message: str | None
++    fullmatch: bool
++
++    def __init__(
++        self,
++        pattern: str | re.Pattern[str],
++        flags: int | re.RegexFlag = 0,
++        error_message: str | None = None,
++        fullmatch: bool = True,
++    ) -> None:
++        self.pattern = re.compile(pattern, flags)
++        self.error_message = error_message
++        self.fullmatch = fullmatch
++
++    def to_info_dict(self) -> RegexParamTypeInfoDict:
++        return {
++            "pattern": self.pattern.pattern,
++            "flags": self.pattern.flags,
++            "fullmatch": self.fullmatch,
++            **super().to_info_dict(),
++        }
++
++    def get_invalid_message(self, value: str, ctx: Context | None = None) -> str:
++        if self.error_message is not None:
++            try:
++                return self.error_message.format(
++                    value=value, pattern=self.pattern.pattern
++                )
++            except (KeyError, IndexError, ValueError):
++                return self.error_message
++
++        return _("{value!r} does not match pattern {pattern!r}.").format(
++            value=value, pattern=self.pattern.pattern
++        )
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> str:
++        if isinstance(value, bytes):
++            value = value.decode("utf-8", "replace")
++        elif not isinstance(value, str):
++            value = str(value)
++
++        matched = (
++            self.pattern.fullmatch(value)
++            if self.fullmatch
++            else self.pattern.search(value)
++        )
++        if matched is None:
++            self.fail(
++                self.get_invalid_message(value=value, ctx=ctx),
++                param=param,
++                ctx=ctx,
++            )
++
++        return value
++
++    def __repr__(self) -> str:
++        return f"RegexParamType({self.pattern.pattern!r})"
+ def _guess_type(
+     ty: type[t.Any] | ParamType[t.Any] | None,
+     default: t.Any | None,

@@ -1,0 +1,37 @@
+{
+  "id": "gen-t04c-live-1",
+  "name": "patchforge/gen-t04c-live-1",
+  "title": "Regex Parameter Type",
+  "category": "feature",
+  "keywords": [
+    "click",
+    "cli",
+    "python"
+  ],
+  "repo": {
+    "url": "https://github.com/pallets/click",
+    "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "tag": "8.5.1",
+    "license": "BSD-3-Clause",
+    "license_file": "LICENSE.txt"
+  },
+  "image": {
+    "python_digest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+  },
+  "versions": {
+    "pytest": "9.2.0"
+  },
+  "instruction": "instruction.md",
+  "solution_patch": "solution.patch",
+  "tests": [
+    "test_regex_parameter_type.py"
+  ],
+  "public_names": [
+    "RegexParamType"
+  ],
+  "new_symbols": [
+    "RegexParamType"
+  ],
+  "mutants": [],
+  "equivalent_mutants": {}
+}
