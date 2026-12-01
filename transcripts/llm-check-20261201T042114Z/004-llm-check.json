@@ -1,0 +1,35 @@
+{
+  "purpose": "llm-check",
+  "prompt": "Write one Python function parse_duration(value) that returns int seconds, raising ValueError for anything invalid; follow these rules exactly:\n1. Return an int number of seconds: '90s'->90, '5m'->300, '2h'->7200, '1h30m'->5400, '1h2m3s'->3723.\n2. Accepted string format: one to three segments of <digits><unit> where units are h, m, s (lowercase only), in order h then m then s, each unit appearing at most once, with no spaces. <digits> means the ASCII characters 0 to 9 only.\n3. If value is already an int (and not a bool), return it unchanged.\n4. Any other input (such as 'abc', '', '5x', '-5m', '1.5h', '30s5m', '5m5m', '1 h', uppercase units, or non-ASCII digits) must raise ValueError.\nReply with only the function in one python code block.",
+  "prompt_sha256": "e7491be63001032cfef29413500d5620d53d5b7a7a4001feb9480d7fcfad5b99",
+  "generation_config": {
+    "temperature": 0.2
+  },
+  "model_chain": [
+    "models/gemini-3.6-flash"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.6-flash",
+      "status": 200,
+      "latency_sec": 13.75
+    }
+  ],
+  "model": "models/gemini-3.6-flash",
+  "model_version": "gemini-3.6-flash",
+  "text": "```python\nimport re\n\n\ndef parse_duration(value):\n    if type(value) is int:\n        return value\n\n    if not isinstance(value, str) or not value:\n        raise ValueError(\"Invalid duration value\")\n\n    match = re.fullmatch(r\"(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?\", value)\n    if not match or not any(match.groups()):\n        raise ValueError(\"Invalid duration format\")\n\n    h, m, s = match.groups()\n    return (\n        (int(h) * 3600 if h else 0)\n        + (int(m) * 60 if m else 0)\n        + (int(s) if s else 0)\n    )\n```",
+  "usage": {
+    "promptTokenCount": 241,
+    "candidatesTokenCount": 185,
+    "totalTokenCount": 3166,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 241
+      }
+    ],
+    "thoughtsTokenCount": 2740,
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

@@ -22,6 +22,8 @@ from patchforge.gate import (
     check_public_names_unused,
 )
 from patchforge.harbor_runner import run_harbor_lint, run_harbor_trial
+from patchforge.llm import load_provider
+from patchforge.llm.check import aggregate_models_used, run_llm_check
 from patchforge.mutation import run_all_mutants
 from patchforge.offline import build_verifier_image, run_network_control, run_offline_replay
 from patchforge.render import render_task
@@ -234,10 +236,38 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--repo", type=Path, required=True)
     p_run.add_argument("--skip-upstream", action="store_true", help="Skip upstream existence gate")
 
+    p_chk = sub.add_parser("llm-check", help="Benchmark candidate LLM models and update config/llm.json")
+    p_chk.add_argument("--models", type=str, default=None, help="Comma-separated model list")
+    p_chk.add_argument("--max-requests", type=int, default=25)
+
+    p_ask = sub.add_parser("llm-ask", help="Send a prompt using the configured LLM or replay directory")
+    p_ask.add_argument("prompt", type=str)
+    p_ask.add_argument("--run-id", type=str, default=None)
+    p_ask.add_argument("--replay", type=Path, default=None)
+
+    sub.add_parser("models-used", help="Aggregate transcripts/*/ledger.json into docs/models-used.json")
+
     args = parser.parse_args(argv)
     root_dir = Path.cwd()
 
     try:
+        if args.command == "llm-check":
+            mlist = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else None
+            run_llm_check(root_dir=root_dir, models=mlist, max_requests=args.max_requests)
+            return 0
+        if args.command == "llm-ask":
+            rid = args.run_id or ("ask-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+            mode = "replay" if args.replay is not None else "live"
+            provider, ledger = load_provider(mode, rid, replay_dir=args.replay, root_dir=root_dir)
+            res = provider.generate("llm-ask", args.prompt)
+            print(res.text)
+            print(f"MODEL: {res.model} (modelVersion={res.model_version})")
+            print(f"LEDGER: {json.dumps(ledger.summary())}")
+            return 0
+        if args.command == "models-used":
+            aggregate_models_used(root_dir)
+            return 0
+
         spec = load_spec(args.spec)
         inv_log = root_dir / "evidence" / spec.id / "commands.log"
         inv_log.parent.mkdir(parents=True, exist_ok=True)

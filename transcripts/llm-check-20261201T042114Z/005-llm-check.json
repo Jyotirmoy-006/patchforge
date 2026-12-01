@@ -1,0 +1,30 @@
+{
+  "purpose": "llm-check",
+  "prompt": "Write one Python function parse_duration(value) that returns int seconds, raising ValueError for anything invalid; follow these rules exactly:\n1. Return an int number of seconds: '90s'->90, '5m'->300, '2h'->7200, '1h30m'->5400, '1h2m3s'->3723.\n2. Accepted string format: one to three segments of <digits><unit> where units are h, m, s (lowercase only), in order h then m then s, each unit appearing at most once, with no spaces. <digits> means the ASCII characters 0 to 9 only.\n3. If value is already an int (and not a bool), return it unchanged.\n4. Any other input (such as 'abc', '', '5x', '-5m', '1.5h', '30s5m', '5m5m', '1 h', uppercase units, or non-ASCII digits) must raise ValueError.\nReply with only the function in one python code block.",
+  "prompt_sha256": "e7491be63001032cfef29413500d5620d53d5b7a7a4001feb9480d7fcfad5b99",
+  "generation_config": {
+    "temperature": 0.2
+  },
+  "model_chain": [
+    "models/gemini-3.7-flash"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.7-flash",
+      "status": 503,
+      "latency_sec": 2.765,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.7-flash",
+      "status": 503,
+      "latency_sec": 4.36,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    }
+  ],
+  "model": null,
+  "model_version": null,
+  "text": null,
+  "usage": {},
+  "finish_reason": null
+}

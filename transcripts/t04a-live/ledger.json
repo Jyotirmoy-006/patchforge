@@ -1,0 +1,15 @@
+{
+  "run_id": "t04a-live",
+  "max_requests": 150,
+  "total_requests": 1,
+  "models": {
+    "models/gemini-3.5-flash-lite": {
+      "requests": 1,
+      "successes": 1,
+      "failures": 0,
+      "input_tokens": 7,
+      "output_tokens": 1,
+      "total_tokens": 8
+    }
+  }
+}

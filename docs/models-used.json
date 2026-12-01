@@ -1,0 +1,84 @@
+{
+  "models": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "requests": 1,
+      "successes": 1,
+      "failures": 0,
+      "input_tokens": 241,
+      "output_tokens": 197
+    },
+    {
+      "model": "models/gemini-3.5-flash",
+      "requests": 1,
+      "successes": 1,
+      "failures": 0,
+      "input_tokens": 241,
+      "output_tokens": 159
+    },
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "requests": 2,
+      "successes": 2,
+      "failures": 0,
+      "input_tokens": 248,
+      "output_tokens": 265
+    },
+    {
+      "model": "models/gemini-3.6-flash",
+      "requests": 1,
+      "successes": 1,
+      "failures": 0,
+      "input_tokens": 241,
+      "output_tokens": 185
+    },
+    {
+      "model": "models/gemini-3.7-flash",
+      "requests": 2,
+      "successes": 0,
+      "failures": 2,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "model": "models/gemini-3.8-flash",
+      "requests": 2,
+      "successes": 0,
+      "failures": 2,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "model": "models/gemini-4-argon",
+      "requests": 1,
+      "successes": 0,
+      "failures": 1,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "model": "models/gemini-4-carbon",
+      "requests": 1,
+      "successes": 0,
+      "failures": 1,
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "requests": 2,
+      "successes": 1,
+      "failures": 1,
+      "input_tokens": 277,
+      "output_tokens": 254
+    },
+    {
+      "model": "models/gemini-4-neon",
+      "requests": 1,
+      "successes": 0,
+      "failures": 1,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  ]
+}

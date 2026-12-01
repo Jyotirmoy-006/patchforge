@@ -1,0 +1,47 @@
+{
+  "purpose": "llm-check",
+  "prompt": "Write one Python function parse_duration(value) that returns int seconds, raising ValueError for anything invalid; follow these rules exactly:\n1. Return an int number of seconds: '90s'->90, '5m'->300, '2h'->7200, '1h30m'->5400, '1h2m3s'->3723.\n2. Accepted string format: one to three segments of <digits><unit> where units are h, m, s (lowercase only), in order h then m then s, each unit appearing at most once, with no spaces. <digits> means the ASCII characters 0 to 9 only.\n3. If value is already an int (and not a bool), return it unchanged.\n4. Any other input (such as 'abc', '', '5x', '-5m', '1.5h', '30s5m', '5m5m', '1 h', uppercase units, or non-ASCII digits) must raise ValueError.\nReply with only the function in one python code block.",
+  "prompt_sha256": "e7491be63001032cfef29413500d5620d53d5b7a7a4001feb9480d7fcfad5b99",
+  "generation_config": {
+    "temperature": 0.2
+  },
+  "model_chain": [
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 503,
+      "latency_sec": 2.547,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-4-hydrogen",
+      "status": 200,
+      "latency_sec": 12.203
+    }
+  ],
+  "model": "models/gemini-4-hydrogen",
+  "model_version": "gemini-4-hydrogen",
+  "text": "```python\ndef parse_duration(value):\n    if isinstance(value, int) and not isinstance(value, bool):\n        return value\n    if not isinstance(value, str) or not value:\n        raise ValueError(f\"Invalid duration: {value!r}\")\n\n    total = 0\n    order = {\"h\": 0, \"m\": 1, \"s\": 2}\n    multipliers = {\"h\": 3600, \"m\": 60, \"s\": 1}\n    last_order = -1\n    digits = []\n\n    for ch in value:\n        if \"0\" <= ch <= \"9\":\n            digits.append(ch)\n        elif ch in order and digits and order[ch] > last_order:\n            total += int(\"\".join(digits)) * multipliers[ch]\n            digits.clear()\n            last_order = order[ch]\n        else:\n            raise ValueError(f\"Invalid duration: {value!r}\")\n\n    if digits:\n        raise ValueError(f\"Invalid duration: {value!r}\")\n\n    return total\n```",
+  "usage": {
+    "promptTokenCount": 277,
+    "candidatesTokenCount": 254,
+    "totalTokenCount": 2400,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 277
+      }
+    ],
+    "candidatesTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 254
+      }
+    ],
+    "thoughtsTokenCount": 1869,
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

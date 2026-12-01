@@ -1,0 +1,11 @@
+{
+  "models": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-4-hydrogen",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash"
+  ],
+  "max_requests_per_run": 150,
+  "timeout_sec": 120
+}

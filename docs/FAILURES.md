@@ -21,3 +21,6 @@ Tracks command failures, environment blockers, root causes, and resolutions acro
 - **T03 `click-duration-v2` `REJECTED` under automatic mutants (`24 / 29` auto killed, `12 / 12` targeted killed)**: Five automatic mutants survived (`auto_002_regex_flag_drop_types_L914_C66`, `auto_011_str_const_types_L924_C18`, `auto_014_str_const_types_L932_C18`, `auto_028_ret_none_types_L948_C15`, `auto_029_str_const_types_L948_C15`); left unedited per constraints.
 
 - **T03c `recon/timeout_demo.py` initial `ModuleNotFoundError`**: Running `python recon\timeout_demo.py` failed to import `patchforge` because `sys.path[0]` was `recon\`; fixed by inserting the repo root into `sys.path`.
+
+- **T04a `llm-check` Docker scoring failed (`0/17`, `<runtime_error>`)**: All 5 `HTTP 200` models scored `0/17` (`<runtime_error>`) because Docker Desktop Linux engine pipe (`//./pipe/dockerDesktopLinuxEngine`) was not running; diagnostic `docker run` confirmed the exact error and Docker-dependent scoring was stopped per Stop Condition.
+- **T04a `llm-check` model errors (expected)**: `models/gemini-3.7-flash` and `models/gemini-3.8-flash` failed with `HTTP 503` (`UNAVAILABLE`); `models/gemini-4-neon`, `models/gemini-4-argon`, and `models/gemini-4-carbon` failed with `HTTP 429` (`FreeTier` `limit: 0`).

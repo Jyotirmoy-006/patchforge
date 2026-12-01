@@ -1,0 +1,34 @@
+{
+  "purpose": "llm-check",
+  "prompt": "Write one Python function parse_duration(value) that returns int seconds, raising ValueError for anything invalid; follow these rules exactly:\n1. Return an int number of seconds: '90s'->90, '5m'->300, '2h'->7200, '1h30m'->5400, '1h2m3s'->3723.\n2. Accepted string format: one to three segments of <digits><unit> where units are h, m, s (lowercase only), in order h then m then s, each unit appearing at most once, with no spaces. <digits> means the ASCII characters 0 to 9 only.\n3. If value is already an int (and not a bool), return it unchanged.\n4. Any other input (such as 'abc', '', '5x', '-5m', '1.5h', '30s5m', '5m5m', '1 h', uppercase units, or non-ASCII digits) must raise ValueError.\nReply with only the function in one python code block.",
+  "prompt_sha256": "e7491be63001032cfef29413500d5620d53d5b7a7a4001feb9480d7fcfad5b99",
+  "generation_config": {
+    "temperature": 0.2
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 2.219
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "```python\nimport re\n\ndef parse_duration(value):\n    if isinstance(value, int) and not isinstance(value, bool):\n        return value\n    if not isinstance(value, str):\n        raise ValueError(\"Invalid input type\")\n    \n    pattern = r'^(?:(\\d+)h)?(?:(\\d+)m)?(?:(\\d+)s)?$'\n    match = re.fullmatch(pattern, value)\n    \n    if not match or value == '':\n        raise ValueError(\"Invalid duration format\")\n    \n    h, m, s = match.groups()\n    \n    total_seconds = 0\n    if h: total_seconds += int(h) * 3600\n    if m: total_seconds += int(m) * 60\n    if s: total_seconds += int(s)\n    \n    return total_seconds\n```",
+  "usage": {
+    "promptTokenCount": 241,
+    "candidatesTokenCount": 197,
+    "totalTokenCount": 438,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 241
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}
