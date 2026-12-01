@@ -898,6 +898,7 @@ def run_author(
     max_requests: int = 60,
     resume_spec: Path | None = None,
     exclude_specs: list[Path] | None = None,
+    repair_goal: str = "",
 ) -> int:
     """Run the full LLM authoring, packaging, validation, and repair loop."""
     from patchforge.__main__ import run_package, run_validate
@@ -1189,7 +1190,7 @@ def run_author(
                 prop=prop,
                 instruction_md=resume_seed["instruction_md"],
                 test_file_text=resume_seed["test_file_text"],
-                reasons=resume_seed["reasons"],
+                reasons=([repair_goal] if repair_goal else []) + resume_seed["reasons"],
                 survivors=resume_seed["survivors"],
                 available_anchors=anchor_ctx,
             )

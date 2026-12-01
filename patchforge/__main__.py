@@ -253,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
     p_auth.add_argument("--require-clean", action="store_true", help="Exit 2 if git working tree is dirty")
     p_auth.add_argument("--max-requests", type=int, default=60, help="Max HTTP requests per run (1..60)")
     p_auth.add_argument("--resume-spec", type=Path, default=None, help="Resume repair from an existing generated spec dir")
+    p_auth.add_argument("--repair-goal", type=str, default="", help="Optional repair goal when using --resume-spec")
     p_auth.add_argument(
         "--exclude-spec",
         action="append",
@@ -298,6 +299,7 @@ def main(argv: list[str] | None = None) -> int:
                 max_requests=args.max_requests,
                 resume_spec=args.resume_spec,
                 exclude_specs=args.exclude_spec,
+                repair_goal=args.repair_goal,
             )
         if args.command == "llm-ask":
             rid = args.run_id or ("ask-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
