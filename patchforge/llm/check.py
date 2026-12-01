@@ -139,7 +139,31 @@ def _finalize_benchmark(
     image: str,
     results: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    return _finalize_benchmark(root_dir, run_id, image, results)
+    docs_path = root_dir / "docs" / "llm-models.json"
+    docs_path.parent.mkdir(parents=True, exist_ok=True)
+    docs_path.write_bytes(
+        (json.dumps({"run_id": run_id, "image": image, "results": results}, indent=2) + "\n").encode("utf-8")
+    )
+
+    ordered, low_warn = order_benchmark_models(results)
+    if low_warn:
+        print("WARNING: No 200-status model passed at least 9 of 17 checks.")
+
+    cfg_path = root_dir / "config" / "llm.json"
+    cfg = load_llm_config(cfg_path)
+    if ordered:
+        cfg["models"] = ordered
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    cfg_path.write_bytes((json.dumps(cfg, indent=2) + "\n").encode("utf-8"))
+
+    print("| Model | Status | Latency (s) | Tokens | Checks Passed |")
+    print("|---|---|---|---|---|")
+    for r in results:
+        tok = r["usage"].get("totalTokenCount", "-") if isinstance(r.get("usage"), dict) else "-"
+        lat = r["latency_sec"] if r["latency_sec"] is not None else "-"
+        st = r["status"] if r["status"] == 200 else str(r["error"])[:48]
+        print(f"| {r['model']} | {st} | {lat} | {tok} | {r['checks_passed']}/17 |")
+    return results
 
 
 def rescore_llm_check(transcript_dir: Path, *, root_dir: Path) -> list[dict[str, Any]]:
