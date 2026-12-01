@@ -1,0 +1,34 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..1f21536 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -16,6 +16,7 @@ from .core import Option as Option
+ from .core import Parameter as Parameter
+ from .core import ParameterSource as ParameterSource
+ from .decorators import argument as argument
++from .decorators import use_pager as use_pager
+ from .decorators import command as command
+ from .decorators import confirmation_option as confirmation_option
+ from .decorators import custom_version_option as custom_version_option
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..608c66a 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -598,6 +598,17 @@ def custom_version_option(
+     return option(*param_decls, **kwargs)
+ 
+ 
++import functools
++from . import termui
++
++def use_pager(f: FC) -> FC:
++    @functools.wraps(f)
++    def wrapper(*args: t.Any, **kwargs: t.Any) -> t.Any:
++        result = f(*args, **kwargs)
++        if result is not None:
++            termui.echo_via_pager(result)
++        return result
++    return t.cast(FC, wrapper)
+ def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:
+     """Pre-configured ``--help`` option which immediately prints the help page
+     and exits the program.

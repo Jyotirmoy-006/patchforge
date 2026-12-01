@@ -1,0 +1,15 @@
+{
+  "run_id": "t07-json-live",
+  "max_requests": 25,
+  "total_requests": 1,
+  "models": {
+    "models/gemini-3.1-flash-lite": {
+      "requests": 1,
+      "successes": 1,
+      "failures": 0,
+      "input_tokens": 2123,
+      "output_tokens": 591,
+      "total_tokens": 2714
+    }
+  }
+}

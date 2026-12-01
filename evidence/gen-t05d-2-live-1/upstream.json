@@ -1,0 +1,37 @@
+{
+  "skipped": false,
+  "manual_intervention": null,
+  "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "upstream_date": "2026-11-16 09:03:40 -0800",
+  "default_branch": "main",
+  "newest_tag": "8.5.1",
+  "checked_refs": [
+    "main",
+    "8.5.1"
+  ],
+  "checked_names": [
+    "CommandAlias"
+  ],
+  "derived_terms": [
+    "alias"
+  ],
+  "hit_counts": {
+    "main": {
+      "CommandAlias": {
+        "src": 0,
+        "docs": 0
+      }
+    },
+    "8.5.1": {
+      "CommandAlias": {
+        "src": 0,
+        "docs": 0
+      }
+    }
+  },
+  "warnings": [
+    "WARNING upstream log --grep=alias: 9be25a2 platform-dependent `testing.CaptureMode` type alias (#3452)",
+    "WARNING upstream log --grep=alias: 88b8e31 platform-dependent `testing.CaptureMode` type alias",
+    "WARNING upstream log --grep=alias: 2aecb2d Make distinct sections for advanced patterns and extending click. (#2925)"
+  ]
+}

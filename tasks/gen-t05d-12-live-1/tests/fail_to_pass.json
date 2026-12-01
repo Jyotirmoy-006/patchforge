@@ -1,0 +1,7 @@
+[
+  "tests/test_exclusive_option_group.py::test_mutually_exclusive_option_failure",
+  "tests/test_exclusive_option_group.py::test_mutually_exclusive_option_name_attribute",
+  "tests/test_exclusive_option_group.py::test_mutually_exclusive_option_no_conflict_if_none",
+  "tests/test_exclusive_option_group.py::test_mutually_exclusive_option_repr",
+  "tests/test_exclusive_option_group.py::test_mutually_exclusive_option_success"
+]

@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "packages": [
+    {
+      "id": "gen-t04g-live-1",
+      "title": "Regex Pattern Parameter Type",
+      "public_names": [
+        "RegexParamType"
+      ],
+      "test_file": "tests/test_regex_param_type.py",
+      "originating_run": "t04g-live (resumed from t04e-live)",
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "spec_sha256": "82a95cbd37cc2095473f68d5b8388375849c65f2a69162cb6c55dc7c8c4f480a",
+      "task_tree_sha256": {
+        "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+        "instruction.md": "f2c1e5356073764b35b111fbac9589920d0fdee9f2b817539722f8e7741098cc",
+        "solution/solution.patch": "fe573d61dd0befb15a63301b22604f2b5e43a11b3169c12fef81fc51bcc056a7",
+        "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+        "task.toml": "9481dbe94cefdac6719372f798a57097088fec897ad167abd6204a771447eda8",
+        "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+        "tests/fail_to_pass.json": "dedc9b52910faa3ad3902d66b99c3d9dc9f38c0b75632a8cc44b940eb6e0e6a1",
+        "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+        "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+        "tests/test.sh": "5d9e3b2149636d974ad289a0e11e49bbd84ab9f3b54e77c72a7de10e00b4b6e9",
+        "tests/test_regex_param_type.py": "486d2d5a8338093e57b850bf5b1e1cc3dc7ac01e55c0616725a25573d7d14cce"
+      }
+    },
+    {
+      "id": "gen-t07-json-live-1",
+      "title": "JSON Parameter Type",
+      "public_names": [
+        "JSON"
+      ],
+      "test_file": "tests/test_json_param_type.py",
+      "originating_run": "t07-json-live (resumed from t05-live)",
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "spec_sha256": "4855cb92df3c23de6e0e4ed9ccc6b53669dc87ea75a5cbbc8c7334e61f13e89a",
+      "task_tree_sha256": {
+        "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+        "instruction.md": "ed0c62c81994fff6032b14569c6ce760b05c5f1bc0a876fa18ac6ea506b949b9",
+        "solution/solution.patch": "05ba98397e19b5754813ca44c3081831e7645edf54eafcb9e58a45ddb973b96d",
+        "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+        "task.toml": "5fecdfaa5a5d4b2f18d61a9e1b8f69a1af726dee3cc658abf02a87a1b45ab08f",
+        "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+        "tests/fail_to_pass.json": "0f028fa1067557f8e1d429052f037ea935aedacd7129d5a5ea97a7fd1d1ffa4d",
+        "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+        "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+        "tests/test.sh": "f03919013663f02349c738e89f183ecd60cbafc821e86f6d53a03b865efa0d82",
+        "tests/test_json_param_type.py": "7b8dd360a5e3f83e95c5585226a12b63d2074dbd15bf3f9f648a86507ea6e381"
+      }
+    },
+    {
+      "id": "gen-t07-pager-live5-1",
+      "title": "Auto-Pager Decorator",
+      "public_names": [
+        "use_pager"
+      ],
+      "test_file": "tests/test_auto_pager_decorator.py",
+      "originating_run": "t07-pager-live5 (resumed from t05c-live)",
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "spec_sha256": "418f6b684c4742248f22508f30c548a1f14da98757e51fb2852ac7efd0a1ea9e",
+      "task_tree_sha256": {
+        "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+        "instruction.md": "c32874981bae2856d71c403e3684c2f00a4b62b0c7cb834d0ad1b0c47feee8ee",
+        "solution/solution.patch": "b9cebd8882328baef53a882ade1eb18ef4edb60e60fd07b1affd04c2ba4b7a01",
+        "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+        "task.toml": "eabd437156c672814b49216f1847f388574941169c2cc8a66887224a8a394463",
+        "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+        "tests/fail_to_pass.json": "4a2cc4845f358179fc582928b6c548a7fd1c646c26c4c10ecabb6d4164b49060",
+        "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+        "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+        "tests/test.sh": "f742715e9a7a5bab6830f465b8142b8f10a7a7424cfea47968fa35887597849f",
+        "tests/test_auto_pager_decorator.py": "6756fa1ec23926d4583f031aa61da0ff6366ae8d7eb9151e47f0f9d1e81364e9"
+      }
+    },
+    {
+      "id": "gen-t05d-12-live-1",
+      "title": "Mutually Exclusive Options",
+      "public_names": [
+        "MutuallyExclusiveOption"
+      ],
+      "test_file": "tests/test_exclusive_option_group.py",
+      "originating_run": "t05d-12-live (resumed from t05c-live-12)",
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "spec_sha256": "d3b9f0edbccf251a91f2646e956eb8c08f615e0cb09fb9d7a074e47580567619",
+      "task_tree_sha256": {
+        "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+        "instruction.md": "626def83444130b0e4e98d178baf835dd5fc84d46bf60d8c279fbcde6676626e",
+        "solution/solution.patch": "eb912a2fbfd6f747e1c3f437f661601190f0c2e0a9bc9b1d2bbf17dcb3cd7e87",
+        "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+        "task.toml": "5474682369f1ddd5e4698603c79624d0025afd7c2a1472029f29262eb22d9522",
+        "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+        "tests/fail_to_pass.json": "698c0afb79b4bb755c93f834773dbfa98a80f88d4e269e3765b7e4d428d2fe65",
+        "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+        "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+        "tests/test.sh": "d5d3d89a653f208d56f0991d80805d22ded9f947c79394577bd1226068494279",
+        "tests/test_exclusive_option_group.py": "be5b4f15c087ef13892e9a2d2079cf4f2f8093834524d23cade43525d9270cea"
+      }
+    },
+    {
+      "id": "gen-t05d-2-live-1",
+      "title": "Command Group Aliasing",
+      "public_names": [
+        "CommandAlias"
+      ],
+      "test_file": "tests/test_command_group_alias.py",
+      "originating_run": "t05d-2-live (resumed from t05c-live-2)",
+      "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "spec_sha256": "edb2e80959d631c748007412aae940d8ec7e957e7c5501a919ce44bfce7607f5",
+      "task_tree_sha256": {
+        "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+        "instruction.md": "3bb6a2fa87e7d34c48aaa0857b87cf2f7e57d416adf771246f352c174382feff",
+        "solution/solution.patch": "8494c9fb6a31acc4d6529fbd76576a1f50c3cd5af479590e3078a352d238c992",
+        "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+        "task.toml": "2e1eb715c11de64d53d5bf01b4f988261b94bd2e22f9674877c8a456b7559562",
+        "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+        "tests/fail_to_pass.json": "ee6194e19f3afa16cda4986a98ca0a2b025d0942bbf1f9d8e985e1ea01ccc2b2",
+        "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+        "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+        "tests/test.sh": "7bc3615bcc0fc5b78f0e7cccf8d8ad6d6ba9f0929ea6a5da463c88ace06a1fe3",
+        "tests/test_command_group_alias.py": "674b71d9653e09bf96f9a7aad037dfa1886ca71c166bd0cd10c880f51fc0a6ad"
+      }
+    }
+  ]
+}

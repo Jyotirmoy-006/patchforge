@@ -1,0 +1,6 @@
+[
+  "tests/test_command_group_alias.py::test_command_alias_basic",
+  "tests/test_command_group_alias.py::test_command_alias_custom_help_and_params",
+  "tests/test_command_group_alias.py::test_command_alias_help",
+  "tests/test_command_group_alias.py::test_command_alias_repr"
+]

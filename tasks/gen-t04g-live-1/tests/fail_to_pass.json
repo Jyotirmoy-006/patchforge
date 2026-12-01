@@ -1,0 +1,9 @@
+[
+  "tests/test_regex_param_type.py::test_regex_param_type_custom_message",
+  "tests/test_regex_param_type.py::test_regex_param_type_failure",
+  "tests/test_regex_param_type.py::test_regex_param_type_integration",
+  "tests/test_regex_param_type.py::test_regex_param_type_integration_fail",
+  "tests/test_regex_param_type.py::test_regex_param_type_name",
+  "tests/test_regex_param_type.py::test_regex_param_type_repr",
+  "tests/test_regex_param_type.py::test_regex_param_type_success"
+]

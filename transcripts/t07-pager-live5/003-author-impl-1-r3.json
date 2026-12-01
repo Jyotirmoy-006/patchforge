@@ -1,0 +1,114 @@
+{
+  "purpose": "author-impl-1-r3",
+  "prompt": "Focused repair for surviving mutants (validation status: REJECTED).\n\nRejection reasons: Return mode='full_repair'. Use anchor 'def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:' (position='before') in src/click/decorators.py and 'from .decorators import argument as argument' (position='after') in src/click/__init__.py. In src/click/decorators.py use_pager, import termui via 'from . import termui' and call termui.echo_via_pager(result) ONCE for any non-None result (no for-loop over iterators) and return result. In test_auto_pager_decorator.py: (1) invoke a @click.command() decorated with @click.use_pager via CliRunner and assert termui.echo_via_pager is called ONCE with the iterator; (2) assert the decorated function returns result (not None).\n\nPrevious candidate regressed and was rolled back to the last verified checkpoint. Regression test IDs / build error details:\nedit_apply failed: Edit 0 (src/click/decorators.py): anchor occurred 5 times (expected 1)\n\nSurviving mutants (site, before, after):\n(none)\n\nFeature contract:\nBehavior: Implement the `use_pager` decorator in `src/click/decorators.py` and expose it in click. This decorator automatically wraps a command function so that when it is invoked, its string or iterator output is passed through `click.echo_via_pager`. Specifically, `use_pager` wraps a function such that when called, its return value is evaluated and piped via `click.echo_via_pager`. Furthermore, expose `use_pager` in `src/click/__init__.py` and include `use_pager` in public exports.\n\nRelevant instruction_md excerpt:\nImplement the `use_pager` decorator in `src/click/decorators.py` and expose it in click. This decorator automatically wraps a command function so that when it is invoked, its string or iterator output is passed through `click.echo_via_pager`. Specifically, `use_pager` wraps a function such that when called, its return value is evaluated and piped via `click.echo_via_pager`. Furthermore, expose `use_pager` in `src/click/__init__.py` and include `use_pager` in public exports.\n\nRelevant test_file_text excerpt:\nimport click\n\n\ndef test_use_pager_decorator_string(monkeypatch):\n    from click.decorators import use_pager\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def py_func():\n        return \"line1\\nline2\"\n\n    py_func()\n    assert len(paged_output) == 1\n    assert \"line1\" in paged_output[0]\n\n\ndef test_use_pager_decorator_iterator(monkeypatch):\n    from click.decorators import use_pager\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def sample():\n        yield \"chunk1\"\n        yield \"chunk2\"\n\n    sample()\n    assert len(paged_output) == 2\n    assert \"chunk1\" in paged_output\n    assert \"chunk2\" in paged_output\n\n\ndef test_use_pager_none_return(monkeypatch):\n    from click.decorators import use_pager\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def sample():\n        pass\n\n    sample()\n    assert len(paged_output) == 0\n\n\ndef test_use_pager_public_name():\n    assert hasattr(click, \"use_pager\")\n    assert callable(click.use_pager)\n\nInstructions:\n- For each surviving mutant, specify in contract_explanation the public observable behavior that changed between `before` and `after`, and write an assertion backed by `instruction_md` that distinguishes it.\n- When `instruction_md` already specifies that public behavior, return mode='test_only' with only the revised `test_file_text` (preserving `instruction.md` and `solution.patch`).\n- When `solution.patch` already implements the clarified public behavior (for example, a validated checkpoint that passed Harbor and offline replay) and only `instruction.md` and `test_file_text` need alignment around the observable type `.name`, default diagnostic, or `__repr__`, return mode='instruction_and_test' with revised `instruction_md` and `test_file_text` (preserving `solution.patch` unchanged).\n- When `solution.patch` itself must change (or a surviving mutant touches dead/unreachable code that should be simplified while preserving public behavior), return mode='full_repair' to align `instruction_md`, `edits`, and `test_file_text`.\n- Avoid requirements about private implementation details added solely to kill a mutant.\n- Preserve all existing behavioral coverage and assertions.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\nValid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n[src/click/decorators.py] anchors:\nL288: def group(\nL293: def group(\nL314: def _param_memo(f: t.Callable[..., t.Any], param: Parameter) -> None:\nL324: def argument(\nL352: def option(\nL380: def confirmation_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL404: def password_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL421: def version_option(\nL559: def custom_version_option(\nL601: def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\nL606:         value ``\"--help\"``.\nL607:     :param kwargs: Extra arguments are passed to :func:`option`.\nL608:     \"\"\"\nL609: \nL610:     def show_help(ctx: Context, param: Parameter, value: bool) -> None:\nL611:         \"\"\"Callback that print the help page on ``<stdout>`` and exits.\"\"\"\nL612:         if value and not ctx.resilient_parsing:\nL613:             echo(ctx.get_help(), color=ctx.color)\nL614:             ctx.exit()\nL615: \nL616:     if not param_decls:\nL617:         param_decls = (\"--help\",)\nL618: \nL619:     kwargs.setdefault(\"is_flag\", True)\nL620:     kwargs.setdefault(\"expose_value\", False)\nL621:     kwargs.setdefault(\"is_eager\", True)\nL622:     kwargs.setdefault(\"help\", _(\"Show this message and exit.\"))\nL623:     kwargs.setdefault(\"callback\", show_help)\nL624: \nL625:     return option(*param_decls, **kwargs)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "817bf1b52676c74a3cc2dceaa655345310964a92deb19a6c4b1dd3ae134ed46f",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 4.391
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"mode\": \"full_repair\",\n  \"test_file_text\": \"import click\\nfrom click.testing import CliRunner\\n\\ndef test_use_pager_decorator_string(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def py_func():\\n        return \\\"line1\\\\nline2\\\"\\n\\n    result = py_func()\\n    assert len(paged_output) == 1\\n    assert \\\"line1\\\" in paged_output[0]\\n    assert result == \\\"line1\\\\nline2\\\"\\n\\ndef test_use_pager_decorator_iterator(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def sample():\\n        yield \\\"chunk1\\\"\\n        yield \\\"chunk2\\\"\\n\\n    sample()\\n    assert len(paged_output) == 1\\n\\ndef test_use_pager_none_return(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def sample():\\n        pass\\n\\n    result = sample()\\n    assert len(paged_output) == 0\\n    assert result is None\\n\\ndef test_use_pager_public_name():\\n    assert hasattr(click, \\\"use_pager\\\")\\n    assert callable(click.use_pager)\\n\\ndef test_auto_pager_decorator_cli(monkeypatch):\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n    \\n    @click.command()\\n    @click.use_pager\\n    def cli():\\n        return \\\"cli_output\\\"\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    assert result.exit_code == 0\\n    assert len(paged_output) == 1\\n    assert paged_output[0] == \\\"cli_output\\\"\\n    assert result.output == \\\"\\\"\",\n  \"contract_explanation\": \"The use_pager decorator is implemented to wrap command functions. When the decorated function returns a non-None value, it is passed to click.termui.echo_via_pager exactly once. The original return value is preserved and returned by the wrapper. The decorator is exposed in the click package.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/decorators.py\",\n      \"anchor\": \"def help_option(*param_decls: str, **kwargs: t.Any) -> t.Callable[[FC], FC]:\",\n      \"position\": \"before\",\n      \"new_text\": \"import functools\\nfrom . import termui\\n\\ndef use_pager(f: FC) -> FC:\\n    @functools.wraps(f)\\n    def wrapper(*args: t.Any, **kwargs: t.Any) -> t.Any:\\n        result = f(*args, **kwargs)\\n        if result is not None:\\n            termui.echo_via_pager(result)\\n        return result\\n    return t.cast(FC, wrapper)\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .decorators import argument as argument\",\n      \"position\": \"after\",\n      \"new_text\": \"\\nfrom .decorators import use_pager as use_pager\"\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 2452,
+    "candidatesTokenCount": 955,
+    "totalTokenCount": 3407,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 2452
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

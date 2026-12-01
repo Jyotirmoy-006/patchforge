@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "use_pager"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_auto_pager_decorator.py": true
+  }
+}

@@ -1,0 +1,39 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..47c409b 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -60,6 +60,7 @@ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
++from .types import JSON as JSON
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..4778397 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1056,6 +1056,22 @@ class PathInfoDict(ParamTypeInfoDict):
+     allow_dash: bool
+ 
+ 
++class JSONParamType(ParamType):
++    name = "json"
++
++    def __repr__(self) -> str:
++        return "JSON"
++
++    def convert(self, value: t.Any, param: click.Parameter | None, ctx: click.Context | None) -> t.Any:
++        if isinstance(value, (dict, list)):
++            return value
++        try:
++            import json
++            return json.loads(value)
++        except (ValueError, TypeError):
++            self.fail(f"{value!r} is not valid JSON", param, ctx)
++
++JSON = JSONParamType()
+ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     """The ``Path`` type is similar to the :class:`File` type, but
+     returns the filename instead of an open file. Various checks can be

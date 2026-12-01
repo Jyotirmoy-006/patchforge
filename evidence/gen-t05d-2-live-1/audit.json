@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "CommandAlias"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_command_group_alias.py": true
+  }
+}

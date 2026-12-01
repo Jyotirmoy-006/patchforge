@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "JSON"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_json_param_type.py": true
+  }
+}

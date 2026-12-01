@@ -1,0 +1,48 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..0484eec 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -63,6 +63,7 @@ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
++from .types import RegexParamType as RegexParamType
+ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..f7574bb 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1043,6 +1043,7 @@ class File(ParamType[t.IO[t.Any]]):
+         return [CompletionItem(incomplete, type="file")]
+ 
+ 
++import re
+ def _is_file_like(value: t.Any) -> te.TypeIs[t.IO[t.Any]]:
+     return hasattr(value, "read") or hasattr(value, "write")
+ 
+@@ -1056,6 +1057,23 @@ class PathInfoDict(ParamTypeInfoDict):
+     allow_dash: bool
+ 
+ 
++class RegexParamType(ParamType[str]):
++    name = "regex"
++
++    def __init__(self, pattern: str, message: str | None = None) -> None:
++        self.pattern = pattern
++        self.regex = re.compile(pattern)
++        self.message = message
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> str:
++        if self.regex.search(value):
++            return value
++        if self.message:
++            self.fail(self.message, param, ctx)
++        self.fail(f"{value!r} does not match the pattern {self.pattern!r}.", param, ctx)
++
++    def __repr__(self) -> str:
++        return f"Regex({self.pattern!r})"
+ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):
+     """The ``Path`` type is similar to the :class:`File` type, but
+     returns the filename instead of an open file. Various checks can be

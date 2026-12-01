@@ -1,0 +1,34 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..85f4ee4 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .core import MutuallyExclusiveOption as MutuallyExclusiveOption
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..bf4e70d 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3695,6 +3695,17 @@ class Option(Parameter):
+         return super().process_value(ctx, value)
+ 
+ 
++class MutuallyExclusiveOption(Option):
++    def __init__(self, *args, **kwargs):
++        self.mutually_exclusive = set(kwargs.pop('mutually_exclusive', []))
++        super().__init__(*args, **kwargs)
++
++    def handle_parse_result(self, ctx, opts, args):
++        if self.name in opts and opts[self.name] is not None:
++            for name in self.mutually_exclusive:
++                if name in opts and opts[name] is not None:
++                    raise UsageError(f"Illegal usage: {self.name} is mutually exclusive with {name}.")
++        return super().handle_parse_result(ctx, opts, args)
+ class Argument(Parameter):
+     """Arguments are positional parameters to a command.  They generally
+     provide fewer features than options but can have infinite ``nargs``

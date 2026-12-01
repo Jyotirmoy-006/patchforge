@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "RegexParamType"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_regex_param_type.py": true
+  }
+}

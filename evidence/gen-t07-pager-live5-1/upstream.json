@@ -1,0 +1,37 @@
+{
+  "skipped": false,
+  "manual_intervention": null,
+  "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "upstream_date": "2026-11-16 09:03:40 -0800",
+  "default_branch": "main",
+  "newest_tag": "8.5.1",
+  "checked_refs": [
+    "main",
+    "8.5.1"
+  ],
+  "checked_names": [
+    "use_pager"
+  ],
+  "derived_terms": [
+    "pager"
+  ],
+  "hit_counts": {
+    "main": {
+      "use_pager": {
+        "src": 0,
+        "docs": 0
+      }
+    },
+    "8.5.1": {
+      "use_pager": {
+        "src": 0,
+        "docs": 0
+      }
+    }
+  },
+  "warnings": [
+    "WARNING upstream log --grep=pager: 2103e15 Forward all user's parameters set in `PAGER` and improve flag detection (#3777)",
+    "WARNING upstream log --grep=pager: a6256bf Forwards all user's parameters set in `PAGER`",
+    "WARNING upstream log --grep=pager: 61b69e9 Resolve the pager command once, in `_pager_contextmanager` (#3776)"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "run_id": "t07-pager-live5",
+  "max_requests": 25,
+  "total_requests": 3,
+  "models": {
+    "models/gemini-3.1-flash-lite": {
+      "requests": 3,
+      "successes": 3,
+      "failures": 0,
+      "input_tokens": 7572,
+      "output_tokens": 3089,
+      "total_tokens": 10661
+    }
+  }
+}

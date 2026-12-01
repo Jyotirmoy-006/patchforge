@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "found": [
+    "MutuallyExclusiveOption"
+  ],
+  "missing": [],
+  "violations": [],
+  "test_file_checks": {
+    "test_exclusive_option_group.py": true
+  }
+}

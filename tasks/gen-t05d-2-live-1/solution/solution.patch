@@ -1,0 +1,31 @@
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..e2e70a2 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1668,6 +1668,26 @@ class _BaseCommand(Command, metaclass=_FakeSubclassCheck):
+     """
+ 
+ 
++class CommandAlias(Command):
++    def __init__(self, name, command, **attrs):
++        self.command = command
++        if "help" not in attrs:
++            attrs["help"] = command.help
++        if "short_help" not in attrs:
++            attrs["short_help"] = command.short_help
++        super().__init__(name, **attrs)
++
++    def __repr__(self):
++        return f"<CommandAlias {self.name}>"
++
++    def invoke(self, ctx):
++        return self.command.invoke(ctx)
++
++    def get_params(self, ctx):
++        return self.command.get_params(ctx)
++
++    def make_parser(self, ctx):
++        return self.command.make_parser(ctx)
+ class Group(Command):
+     """A group is a command that nests other commands (or more groups).
+ 

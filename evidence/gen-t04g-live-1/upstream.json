@@ -1,0 +1,35 @@
+{
+  "skipped": false,
+  "manual_intervention": null,
+  "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+  "upstream_date": "2026-11-16 09:03:40 -0800",
+  "default_branch": "main",
+  "newest_tag": "8.5.1",
+  "checked_refs": [
+    "main",
+    "8.5.1"
+  ],
+  "checked_names": [
+    "RegexParamType"
+  ],
+  "derived_terms": [
+    "regex"
+  ],
+  "hit_counts": {
+    "main": {
+      "RegexParamType": {
+        "src": 0,
+        "docs": 0
+      }
+    },
+    "8.5.1": {
+      "RegexParamType": {
+        "src": 0,
+        "docs": 0
+      }
+    }
+  },
+  "warnings": [
+    "WARNING upstream log --grep=regex: 61bdc2a Implement a regex-based solution to hide hidden input"
+  ]
+}
