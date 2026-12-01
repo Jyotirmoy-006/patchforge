@@ -1,0 +1,43 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..47b0da0 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -208,6 +208,29 @@ class _NamedTextIOWrapper(io.TextIOWrapper):
+         return self._mode
+ 
+ 
++class ResultAssertions:
++    """Mixin or base class providing assertion helpers for command results."""
++    def assert_success(self) -> None:
++        """Asserts that the exit code is 0 and no exception occurred."""
++        if getattr(self, "exit_code", 0) != 0:
++            raise AssertionError(f"Expected exit code 0, got {self.exit_code}. Output:\n{self.output}")
++        if getattr(self, "exception", None) is not None:
++            raise AssertionError(f"Expected no exception, got {self.exception!r}")
++
++    def assert_exit_code(self, code: int) -> None:
++        """Asserts that the exit code matches the expected value."""
++        if getattr(self, "exit_code", 0) != code:
++            raise AssertionError(f"Expected exit code {code}, got {self.exit_code}. Output:\n{self.output}")
++
++    def assert_output_contains(self, text: str) -> None:
++        """Asserts that the specified text is present in the standard output/output stream."""
++        if text not in getattr(self, "output", ""):
++            raise AssertionError(f"Expected output to contain {text!r}, got:\n{self.output}")
++
++    def assert_error_contains(self, text: str) -> None:
++        """Asserts that the specified text is present in the standard error stream."""
++        if text not in getattr(self, "stderr", ""):
++            raise AssertionError(f"Expected stderr to contain {text!r}, got:\n{self.stderr}")
+ def make_input_stream(
+     input: str | bytes | t.IO[t.Any] | None, charset: str
+ ) -> t.BinaryIO:
+@@ -228,6 +251,8 @@ def make_input_stream(
+     return io.BytesIO(input)
+ 
+ 
++class Result(ResultAssertions):
++    pass
+ class Result:
+     """Holds the captured result of an invoked CLI script.
+ 

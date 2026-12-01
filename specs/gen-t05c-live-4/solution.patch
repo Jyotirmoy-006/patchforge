@@ -1,0 +1,34 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..83e8cd2 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -15,6 +15,29 @@ from . import _compat
+ from . import formatting
+ from . import termui
+ from . import utils
++class CliRunnerEnv(CliRunner):
++    """An extension of CliRunner that specializes in environment variable mocking
++    for isolated command invocations.
++    """
++    def __init__(
++        self,
++        charset: str = "utf-8",
++        env: cabc.Mapping[str, str | None] | None = None,
++        echo_stdin: bool = False,
++        catch_exceptions: bool = True,
++        capture: CaptureMode = "sys",
++        env_vars: cabc.Mapping[str, str | None] | None = None,
++    ) -> None:
++        merged_env = dict(env or {})
++        if env_vars:
++            merged_env.update(env_vars)
++        super().__init__(
++            charset=charset,
++            env=merged_env,
++            echo_stdin=echo_stdin,
++            catch_exceptions=catch_exceptions,
++            capture=capture,
++        )
+ from ._compat import _find_binary_reader
+ 
+ if t.TYPE_CHECKING:

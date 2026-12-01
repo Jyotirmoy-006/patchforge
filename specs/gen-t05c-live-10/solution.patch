@@ -1,0 +1,55 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..076cbde 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .decorators import deprecated_option as deprecated_option
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..4bd18e1 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -349,6 +349,38 @@ def argument(
+     return decorator
+ 
+ 
++def deprecated_option(
++    *param_decls: str, **kwargs: t.Any
++) -> t.Callable[[FC], FC]:
++    """Attaches a deprecated option to the command. When the option is used,
++    it prints a warning message to stderr.
++
++    :param param_decls: Passed as positional arguments to the constructor of
++        ``Option``.
++    :param kwargs: Extra arguments are passed to :func:`option`.
++    """
++    deprecated = kwargs.pop("deprecated", True)
++
++    def callback(ctx: Context, param: Parameter, value: t.Any) -> t.Any:
++        import warnings
++        param_name = param.name or "option"
++        if isinstance(deprecated, str):
++            msg = deprecated
++        else:
++            msg = f"Option {param_name} is deprecated."
++        warnings.warn(msg, DeprecationWarning, stacklevel=2)
++        return value
++
++    original_callback = kwargs.get("callback")
++    if original_callback is not None:
++        def wrapped_callback(ctx: Context, param: Parameter, value: t.Any) -> t.Any:
++            callback(ctx, param, value)
++            return original_callback(ctx, param, value)
++        kwargs["callback"] = wrapped_callback
++    else:
++        kwargs["callback"] = callback
++
++    return option(*param_decls, **kwargs)
+ def option(
+     *param_decls: str, cls: type[Option] | None = None, **attrs: t.Any
+ ) -> t.Callable[[FC], FC]:

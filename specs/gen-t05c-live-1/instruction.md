@@ -1,0 +1,1 @@
+This change introduces the `IPAddress` parameter type to `click.types`. The `IPAddress` class validates input strings as valid IPv4 or IPv6 addresses using the standard library `ipaddress` module. It raises a `BadParameter` error if the input is invalid. The `IPAddress` type is exposed as a public symbol in `click.types` and `click.__init__`.

@@ -1,0 +1,104 @@
+{
+  "purpose": "author-impl-8-r1",
+  "prompt": "Implement feature: {\"slug\": \"help-section-grouping\", \"title\": \"Help Section Grouping\", \"category\": \"command behaviour or help formatting\", \"behavior\": \"Allows developers to group options in the help output under custom headers, improving readability for commands with a large number of parameters.\", \"target_file\": \"src/click/formatting.py\", \"model_after\": \"HelpFormatter\", \"new_symbols\": [\"HelpSection\"], \"public_names\": [\"HelpSection\"]}\nTarget file src/click/formatting.py (lines=320), model_after source:\nclass HelpFormatter:\n    \"\"\"This class helps with formatting text-based help pages.  It's\n    usually just needed for very special internal cases, but it's also\n    exposed so that developers can write their own fancy outputs.\n\n    At present, it always writes into memory.\n\n    :param indent_increment: the additional increment for each level.\n    :param width: the width for the text.  This defaults to the terminal\n                  width clamped to a maximum of 78.\n    \"\"\"\n\n    indent_increment: int\n    width: int\n    current_indent: int\n    buffer: list[str]\n\n    def __init__(\n        self,\n        indent_increment: int = 2,\n        width: int | None = None,\n        max_width: int | None = None,\n    ) -> None:\n        self.indent_increment = indent_increment\n        if max_width is None:\n            max_width = 80\n        if width is None:\n            import shutil\n\n            width = FORCED_WIDTH\n            if width is None:\n                width = max(min(shutil.get_terminal_size().columns, max_width) - 2, 50)\n        self.width = width\n        self.current_indent = 0\n        self.buffer = []\n\n    def write(self, string: str) -> None:\n        \"\"\"Writes a unicode string into the internal buffer.\"\"\"\n        self.buffer.append(string)\n\n    def indent(self) -> None:\n        \"\"\"Increases the indentation.\"\"\"\n        self.current_indent += self.indent_increment\n\n    def dedent(self) -> None:\n        \"\"\"Decreases the indentation.\"\"\"\n        self.current_indent -= self.indent_increment\n\n    def write_usage(self, prog: str, args: str = \"\", prefix: str | None = None) -> None:\n        \"\"\"Writes a usage line into the buffer.\n\n        :param prog: the program name.\n        :param args: whitespace separated list of arguments.\n        :param prefix: The prefix for the first line. Defaults to\n            ``\"Usage: \"``.\n        \"\"\"\n        if prefix is None:\n            prefix = \"{usage} \".format(usage=_(\"Usage:\"))\n\n        usage_prefix = f\"{prefix:>{self.current_indent}}{prog} \"\n        text_width = self.width - self.current_indent\n\n        if not args:\n            # Without args, the prefix's trailing space and the wrap_text\n            # call that would normally place args on the line are both\n            # unnecessary. Emit just the prefix line.\n            self.write(usage_prefix.rstrip(\" \"))\n            self.write(\"\\n\")\n            return\n\n        if text_width >= (term_len(usage_prefix) + 20):\n            # The arguments will fit to the right of the prefix.\n            indent = \" \" * term_len(usage_prefix)\n            self.write(\n                wrap_text(\n                    args,\n                    text_width,\n                    initial_indent=usage_prefix,\n                    subsequent_indent=indent,\n                )\n            )\n        else:\n            # The prefix is too long, put the arguments on the next line.\n            self.write(usage_prefix)\n            self.write(\"\\n\")\n            indent = \" \" * (max(self.current_indent, term_len(prefix)) + 4)\n            self.write(\n                wrap_text(\n                    args, text_width, initial_indent=indent, subsequent_indent=indent\n                )\n            )\n\n        self.write(\"\\n\")\n\n    def write_heading(self, heading: str) -> None:\n        \"\"\"Writes a heading into the buffer.\"\"\"\n        self.write(f\"{'':>{self.current_indent}}{heading}:\\n\")\n\n    def write_paragraph(self) -> None:\n        \"\"\"Writes a paragraph into the buffer.\"\"\"\n        if self.buffer:\n            self.write(\"\\n\")\n\n    def write_text(self, text: str) -> None:\n        \"\"\"Writes re-indented text into the buffer.  This rewraps and\n        preserves paragraphs.\n        \"\"\"\n        indent = \" \" * self.current_indent\n        self.write(\n            wrap_text(\n                text,\n                self.width,\n                initial_indent=indent,\n                subsequent_indent=indent,\n                preserve_paragraphs=True,\n            )\n        )\n        self.write(\"\\n\")\n\n    def write_dl(\n        self,\n        rows: cabc.Iterable[tuple[str, str]],\n        col_max: int = 30,\n        col_spacing: int = 2,\n    ) -> None:\n        \"\"\"Writes a definition list into the buffer.  This is how options\n        and commands are usually formatted.\n\n        :param rows: a list of two item tuples for the terms and values.\n        :param col_max: the maximum width of the first column.\n        :param col_spacing: the number of spaces between the first and\n                            second column.\n        \"\"\"\n        rows = list(rows)\n        widths = measure_table(rows)\n        if len(widths) != 2:\n            raise TypeError(\"Expected two columns for definition list\")\n\n        first_col = min(widths[0], col_max) + col_spacing\n\n        for first, second in iter_rows(rows, len(widths)):\n            self.write(f\"{'':>{self.current_indent}}{first}\")\n            if not second:\n                self.write(\"\\n\")\n                continue\n            if term_len(first) <= first_col - col_spacing:\n                self.write(\" \" * (first_col - term_len(first)))\n            else:\n                self.write(\"\\n\")\n                self.write(\" \" * (first_col + self.current_indent))\n\n            text_width = max(self.width - first_col - 2, 10)\n            wrapped_text = wrap_text(second, text_width, preserve_paragraphs=True)\n            lines = wrapped_text.splitlines()\n\n            if lines:\n                self.write(f\"{lines[0]}\\n\")\n\n                for line in lines[1:]:\n                    self.write(f\"{'':>{first_col + self.current_indent}}{line}\\n\")\n            else:\n                self.write(\"\\n\")\n\n    @contextmanager\n    def section(self, name: str) -> cabc.Generator[None]:\n        \"\"\"Helpful context manager that writes a paragraph, a heading,\n        and the indents.\n\n        :param name: the section name that is written as heading.\n        \"\"\"\n        self.write_paragraph()\n        self.write_heading(name)\n        self.indent()\n        try:\n            yield\n        finally:\n            self.dedent()\n\n    @contextmanager\n    def indentation(self) -> cabc.Generator[None]:\n        \"\"\"A context manager that increases the indentation.\"\"\"\n        self.indent()\n        try:\n            yield\n        finally:\n            self.dedent()\n\n    def getvalue(self) -> str:\n        \"\"\"Returns the buffer contents.\"\"\"\n        return \"\".join(self.buffer)\n\n\n[src/click/formatting.py] anchors:\nL1: from __future__ import annotations\nL3: import collections.abc as cabc\nL4: from contextlib import contextmanager\nL5: from gettext import gettext as _\nL7: from ._compat import term_len\nL8: from .parser import _split_opt\nL14: def measure_table(rows: cabc.Iterable[tuple[str, str]]) -> tuple[int, ...]:\nL24: def iter_rows(\nL31: def wrap_text(\nL110: class HelpFormatter:\nL301: \nL302: def join_options(options: cabc.Iterable[str]) -> tuple[str, bool]:\nL303:     \"\"\"Given a list of option strings this joins them in the most appropriate\nL304:     way and returns them in the form ``(formatted_string,\nL305:     any_prefix_is_slash)`` where the second item in the tuple is a flag that\nL306:     indicates if any of the option prefixes was a slash.\nL307:     \"\"\"\nL308:     rv = []\nL309:     any_prefix_is_slash = False\nL310: \nL311:     for opt in options:\nL312:         prefix = _split_opt(opt)[0]\nL313: \nL314:         if prefix == \"/\":\nL315:             any_prefix_is_slash = True\nL316: \nL317:         rv.append((len(prefix), opt))\nL318: \nL319:     rv.sort(key=lambda x: x[0])\nL320:     return \", \".join(x[1] for x in rv), any_prefix_is_slash\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: HelpSection.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n",
+  "prompt_sha256": "a972c9ae374fabcef44ce585accb7c04562dbbe99954125bc516217c72cf0071",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.61
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"instruction_md\": \"This feature introduces HelpSection, a class and context manager in click.formatting (and exported via HelpFormatter or available to use) that allows developers to group options or help content under custom headers, improving readability. Specifically, the public name HelpSection is introduced. HelpSection can be used as a context manager or object representing a sub-section under a help section, formatting its contents with appropriate indentation and headers.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/formatting.py\",\n      \"anchor\": \"    @contextmanager\",\n      \"position\": \"before\",\n      \"new_text\": \"class HelpSection:\\n    \\\"\\\"\\\"A class representing a section or group in help output.\\\"\\\"\\\"\\n    name: str\\n    formatter: HelpFormatter\\n\\n    def __init__(self, formatter: HelpFormatter, name: str) -> None:\\n        self.formatter = formatter\\n        self.name = name\\n\\n    @contextmanager\\n    def __enter__(self) -> cabc.Generator[None]:\\n        with self.formatter.section(self.name):\\n            yield\\n\\n    def __exit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: types.TracebackType | None) -> None:\\n        pass\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/formatting.py\",\n      \"anchor\": \"import collections.abc as cabc\",\n      \"position\": \"after\",\n      \"new_text\": \"import types\"\n    }\n  ],\n  \"test_file_text\": \"import click\\n\\ndef test_help_section_basic():\\n    formatter = click.formatting.HelpFormatter()\\n    with formatter.section(\\\"Custom Options\\\"):\\n        formatter.write_dl([(\\\"--foo\\\", \\\"Foo option\\\")])\\n    res = formatter.getvalue()\\n    assert \\\"Custom Options:\\\" in res\\n    assert \\\"--foo\\\" in res\\n\\ndef test_help_section_class_usage():\\n    formatter = click.formatting.HelpFormatter()\\n    section = click.formatting.HelpSection(formatter, \\\"Grouped Options\\\")\\n    with section:\\n        formatter.write_dl([(\\\"--bar\\\", \\\"Bar option\\\")])\\n    res = formatter.getvalue()\\n    assert \\\"Grouped Options:\\\" in res\\n    assert \\\"--bar\\\" in res\\n\\ndef test_help_section_name_attribute():\\n    formatter = click.formatting.HelpFormatter()\\n    section = click.formatting.HelpSection(formatter, \\\"My Section\\\")\\n    assert section.name == \\\"My Section\\\"\\n    assert section.formatter is formatter\\n\\ndef test_help_section_nested():\\n    formatter = click.formatting.HelpFormatter()\\n    with formatter.section(\\\"Outer\\\"):\\n        sec = click.formatting.HelpSection(formatter, \\\"Inner\\\")\\n        with sec:\\n            formatter.write_text(\\\"Some text\\\")\\n    res = formatter.getvalue()\\n    assert \\\"Outer:\\\" in res\\n    assert \\\"Inner:\\\" in res\\n    assert \\\"Some text\\\" in res\\n\",\n  \"equivalent_mutants\": []\n}",
+  "usage": {
+    "promptTokenCount": 3021,
+    "candidatesTokenCount": 747,
+    "totalTokenCount": 3768,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3021
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

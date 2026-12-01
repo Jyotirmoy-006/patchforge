@@ -1,0 +1,83 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..80cb47c 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -49,6 +49,7 @@ from .termui import getchar as getchar
+ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
++from .termui import confirm_with_timeout as confirm_with_timeout
+ from .termui import prompt as prompt
+ from .termui import secho as secho
+ from .termui import style as style
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..47184b4 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -990,6 +990,66 @@ def raw_terminal() -> AbstractContextManager[int]:
+     return f()
+ 
+ 
++def confirm_with_timeout(
++    text: str,
++    default: bool | None = False,
++    abort: bool = False,
++    prompt_suffix: str = ": ",
++    show_default: bool = True,
++    err: bool = False,
++    timeout: float | None = None,
++) -> bool:
++    """Prompts for confirmation with an optional timeout value.
++
++    :param text: the question to ask.
++    :param default: The default value to use when no input is given or timeout occurs.
++    :param abort: if this is set to True a negative answer or timeout aborts.
++    :param prompt_suffix: a suffix added to the prompt.
++    :param show_default: shows or hides the default value.
++    :param err: stderr output instead of stdout.
++    :param timeout: timeout in seconds.
++    """
++    import select
++    import sys
++
++    prompt = _build_prompt(
++        text,
++        prompt_suffix,
++        show_default,
++        "y/n" if default is None else ("Y/n" if default else "y/N"),
++    )
++
++    if timeout is not None:
++        echo(prompt, nl=False, err=err)
++        try:
++            rlist, _, _ = select.select([sys.stdin], [], [], timeout)
++        except (AttributeError, OSError, ValueError):
++            rlist = []
++        if not rlist:
++            echo("", err=err)
++            rv = False if default is None else default
++            if abort and not rv:
++                raise Abort()
++            return rv
++        try:
++            line = sys.stdin.readline()
++        except Exception:
++            line = ""
++        value = line.lower().strip()
++        if value in ("y", "yes"):
++            rv = True
++        elif value in ("n", "no"):
++            rv = False
++        elif default is not None and value == "":
++            rv = default
++        else:
++            echo(_("Error: invalid input"), err=err)
++            return confirm(text, default=default, abort=abort, prompt_suffix=prompt_suffix, show_default=show_default, err=err)
++        if abort and not rv:
++            raise Abort()
++        return rv
++
++    return confirm(text, default=default, abort=abort, prompt_suffix=prompt_suffix, show_default=show_default, err=err)
+ def pause(info: str | None = None, err: bool = False) -> None:
+     """This command stops execution and waits for the user to press any
+     key to continue.  This is similar to the Windows batch "pause"

@@ -1,0 +1,114 @@
+{
+  "purpose": "author-impl-3-r3",
+  "prompt": "Focused repair for baseline_collection_failed (pytest failed to collect tests at the pinned base commit).\n\nImport/collection error details:\ntests/test_auto_pager_decorator.py:2: in <module>\nE   ImportError: cannot import name 'use_pager' from 'click.decorators' (/work/src/click/decorators.py)\n\nPytest output:\nFeature test collection failed at base commit (rc=2).\n==================================== ERRORS ====================================\n_____________ ERROR collecting tests/test_auto_pager_decorator.py ______________\nImportError while importing test module '/work/tests/test_auto_pager_decorator.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_auto_pager_decorator.py:2: in <module>\n    from click.decorators import use_pager\nE   ImportError: cannot import name 'use_pager' from 'click.decorators' (/work/src/click/decorators.py)\n=========================== short test summary info ============================\nERROR tests/test_auto_pager_decorator.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.11s\n\nFeature contract:\nBehavior: Adds a @use_pager decorator that automatically pipes the command output to the system pager if the output exceeds the terminal height, simplifying long-form CLI output.\n\ninstruction.md:\nImplement the `use_pager` decorator in `src/click/decorators.py` and expose it in click. This decorator automatically wraps a command function so that when it is invoked, its string or iterator output is passed through `click.echo_via_pager`. Specifically, `use_pager` wraps a function such that when called, its return value is evaluated and piped via `click.echo_via_pager`. Furthermore, expose `use_pager` in `src/click/__init__.py` and include `use_pager` in public exports.\n\nCurrent test_file_text:\nimport click\nfrom click.decorators import use_pager\n\n\ndef test_use_pager_decorator_string(monkeypatch):\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def py_func():\n        return \"line1\\nline2\"\n\n    py_func()\n    assert len(paged_output) == 1\n    assert \"line1\" in paged_output[0]\n\n\ndef test_use_pager_decorator_iterator(monkeypatch):\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def sample():\n        yield \"chunk1\"\n        yield \"chunk2\"\n\n    sample()\n    assert len(paged_output) == 2\n    assert \"chunk1\" in paged_output\n    assert \"chunk2\" in paged_output\n\n\ndef test_use_pager_none_return(monkeypatch):\n    paged_output = []\n    monkeypatch.setattr(click.termui, \"echo_via_pager\", lambda text, color=None: paged_output.append(text))\n\n    @use_pager\n    def sample():\n        pass\n\n    sample()\n    assert len(paged_output) == 0\n\n\ndef test_use_pager_public_name():\n    assert hasattr(click, \"use_pager\")\n    assert callable(click.use_pager)\n\n\nInstructions:\n- Return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n- Move imports of newly introduced symbols inside each test function or resolve them through an existing module inside the test so pytest collects all tests at both the pinned base commit and the patched commit.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.",
+  "prompt_sha256": "6c28c26af7ef505cc195f0d432174310c35688642d28fe492e2488c89a9a84da",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 2.25
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"mode\": \"test_only\",\n  \"test_file_text\": \"import click\\n\\n\\ndef test_use_pager_decorator_string(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def py_func():\\n        return \\\"line1\\\\nline2\\\"\\n\\n    py_func()\\n    assert len(paged_output) == 1\\n    assert \\\"line1\\\" in paged_output[0]\\n\\n\\ndef test_use_pager_decorator_iterator(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def sample():\\n        yield \\\"chunk1\\\"\\n        yield \\\"chunk2\\\"\\n\\n    sample()\\n    assert len(paged_output) == 2\\n    assert \\\"chunk1\\\" in paged_output\\n    assert \\\"chunk2\\\" in paged_output\\n\\n\\ndef test_use_pager_none_return(monkeypatch):\\n    from click.decorators import use_pager\\n    paged_output = []\\n    monkeypatch.setattr(click.termui, \\\"echo_via_pager\\\", lambda text, color=None: paged_output.append(text))\\n\\n    @use_pager\\n    def sample():\\n        pass\\n\\n    sample()\\n    assert len(paged_output) == 0\\n\\n\\ndef test_use_pager_public_name():\\n    assert hasattr(click, \\\"use_pager\\\")\\n    assert callable(click.use_pager)\\n\"\n}",
+  "usage": {
+    "promptTokenCount": 1314,
+    "candidatesTokenCount": 469,
+    "totalTokenCount": 1783,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1314
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

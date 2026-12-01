@@ -1,0 +1,41 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..85f4ee4 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -71,6 +71,7 @@ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+ from .utils import open_file as open_file
++from .core import MutuallyExclusiveOption as MutuallyExclusiveOption
+ 
+ 
+ def __getattr__(name: str) -> object:
+diff --git a/src/click/core.py b/src/click/core.py
+index e4b6b57..283f1d4 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -3695,6 +3695,24 @@ class Option(Parameter):
+         return super().process_value(ctx, value)
+ 
+ 
++class MutuallyExclusiveOption(Option):
++    r"""An option that is part of a mutually exclusive group of options."""
++
++    def __init__(self, *args: t.Any, mutually_exclusive: t.Collection[str] | None = None, **kwargs: t.Any) -> None:
++        self.mutually_exclusive = set(mutually_exclusive) if mutually_exclusive else set()
++        kwargs.pop("cls", None)
++        super().__init__(*args, **kwargs)
++
++    def handle_parse_result(self, ctx: Context, opts: cabc.Mapping[str, t.Any], args: list[str]) -> tuple[t.Any, list[str]]:
++        value, args = super().handle_parse_result(ctx, opts, args)
++        if self.name in opts and opts[self.name] is not UNSET:
++            for opt_name in self.mutually_exclusive:
++                if opt_name in opts and opts[opt_name] is not UNSET:
++                    raise UsageError(
++                        f"Illegal usage: {self.human_readable_name} is mutually exclusive with {opt_name}.",
++                        ctx=ctx,
++                    )
++        return value, args
+ class Argument(Parameter):
+     """Arguments are positional parameters to a command.  They generally
+     provide fewer features than options but can have infinite ``nargs``

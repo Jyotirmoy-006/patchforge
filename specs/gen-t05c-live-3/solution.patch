@@ -1,0 +1,39 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..5d8e1be 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -46,6 +46,7 @@ from .termui import echo_via_pager as echo_via_pager
+ from .termui import edit as edit
+ from .termui import get_pager_file as get_pager_file
+ from .termui import getchar as getchar
++from .decorators import use_pager as use_pager
+ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+diff --git a/src/click/decorators.py b/src/click/decorators.py
+index 0c7b6c4..50f4207 100644
+--- a/src/click/decorators.py
++++ b/src/click/decorators.py
+@@ -25,6 +25,22 @@ _AnyCallable = t.Callable[..., t.Any]
+ FC = t.TypeVar("FC", bound="_AnyCallable | Command")
+ 
+ 
++def use_pager(f: t.Callable[P, t.Union[str, t.Iterator[str]]]) -> t.Callable[P, None]:
++    """Marks a callback or command to automatically pipe its string output
++    to the system pager.
++    """
++    from .termui import echo_via_pager
++
++    def new_func(*args: P.args, **kwargs: P.kwargs) -> None:
++        result = f(*args, **kwargs)
++        if result is not None:
++            if isinstance(result, str):
++                echo_via_pager(result)
++            else:
++                for chunk in result:
++                    echo_via_pager(chunk)
++
++    return update_wrapper(new_func, f)
+ def pass_context(f: t.Callable[te.Concatenate[Context, P], R]) -> t.Callable[P, R]:
+     """Marks a callback as wanting to receive the current context
+     object as first argument.

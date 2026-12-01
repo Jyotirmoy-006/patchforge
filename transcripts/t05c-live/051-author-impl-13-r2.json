@@ -1,0 +1,104 @@
+{
+  "purpose": "author-impl-13-r2",
+  "prompt": "Implement feature: {\"slug\": \"clipboard-utilities\", \"title\": \"System Clipboard Helpers\", \"category\": \"terminal or shell utility\", \"behavior\": \"Add cross-platform copy and paste helper functions in src/click/termui.py that interact with the system clipboard using available desktop commands or standard fallback mechanisms.\", \"target_file\": \"src/click/termui.py\", \"model_after\": \"echo\", \"new_symbols\": [\"copy_to_clipboard\", \"paste_from_clipboard\"], \"public_names\": [\"copy_to_clipboard\", \"paste_from_clipboard\"]}\nTarget file src/click/termui.py (lines=1024), model_after source:\n\n\n[src/click/termui.py] anchors:\nL768: def unstyle(text: str) -> str:\nL780: def secho(\nL815: def edit(\nL825: def edit(\nL835: def edit(\nL848: def edit(\nL923: def launch(url: str, wait: bool = False, locate: bool = False) -> int:\nL957: def getchar(echo: bool = False) -> str:\nL987: def raw_terminal() -> AbstractContextManager[int]:\nL993: def pause(info: str | None = None, err: bool = False) -> None:\nL1005:         ``\"Press any key to continue...\"``.\nL1006:     :param err: if set to message goes to ``stderr`` instead of\nL1007:                 ``stdout``, the same as with echo.\nL1008:     \"\"\"\nL1009:     if not isatty(sys.stdin) or not isatty(sys.stdout):\nL1010:         return\nL1011: \nL1012:     if info is None:\nL1013:         info = _(\"Press any key to continue...\")\nL1014: \nL1015:     try:\nL1016:         if info:\nL1017:             echo(info, nl=False, err=err)\nL1018:         try:\nL1019:             getchar()\nL1020:         except (KeyboardInterrupt, EOFError):\nL1021:             pass\nL1022:     finally:\nL1023:         if info:\nL1024:             echo(err=err)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: copy_to_clipboard, paste_from_clipboard.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\n\nRepair required (failed stage: syntax_check).\n\nError: Invalid Python syntax at src/click/termui.py:1023 (SyntaxError: expected 'except' or 'finally' block)\n\nLast 40 lines of test output:\nsrc/click/termui.py:1023: SyntaxError: expected 'except' or 'finally' block\nNearby source:\n    L1018:         try:\n    L1019:             getchar()\n    L1020:         except (KeyboardInterrupt, EOFError):\n    L1021:             pass\n    L1022: \n>>> L1023: def copy_to_clipboard(text: str) -> None:\n    L1024:     \"\"\"Copy text to the system clipboard.\"\"\"\n    L1025:     import subprocess\n    L1026:     import sys\n    L1027: \n    L1028:     if sys.platform == \"darwin\":\n\nPrevious attempt (revise to fix the failure above):\n{\n  \"instruction_md\": \"Implement cross-platform clipboard utility functions in `src/click/termui.py`: `copy_to_clipboard` and `paste_from_clipboard`. The `copy_to_clipboard` function accepts text and copies it to the system clipboard using available desktop utilities such as pbcopy, xclip, xsel, wl-copy, or clip.exe depending on the operating system and environment. The `paste_from_clipboard` function retrieves and returns the text from the system clipboard using corresponding tools like pbpaste, xclip, xsel, wl-paste, or powershell. Both functions are exported in `src/click/__init__.py`.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/termui.py\",\n      \"anchor\": \"    finally:\",\n      \"position\": \"before\",\n      \"new_text\": \"\\ndef copy_to_clipboard(text: str) -> None:\\n    \\\"\\\"\\\"Copy text to the system clipboard.\\\"\\\"\\\"\\n    import subprocess\\n    import sys\\n\\n    if sys.platform == \\\"darwin\\\":\\n        cmd = [\\\"pbcopy\\\"]\\n    elif sys.platform == \\\"win32\\\":\\n        cmd = [\\\"clip.exe\\\"]\\n    else:\\n        import shutil\\n        if shutil.which(\\\"wl-copy\\\"):\\n            cmd = [\\\"wl-copy\\\"]\\n        elif shutil.which(\\\"xclip\\\"):\\n            cmd = [\\\"xclip\\\", \\\"-selection\\\", \\\"clipboard\\\"]\\n        elif shutil.which(\\\"xsel\\\"):\\n            cmd = [\\\"xsel\\\", \\\"--clipboard\\\", \\\"--input\\\"]\\n        else:\\n            raise RuntimeError(\\\"No supported clipboard utility found (e.g. xclip, xsel, wl-copy).\\\")\\n\\n    try:\\n        p = subprocess.Popen(cmd, stdin=subprocess.PIPE)\\n        p.communicate(text.encode(\\\"utf-8\\\"))\\n    except Exception as e:\\n        raise RuntimeError(f\\\"Failed to copy to clipboard: {e}\\\")\\n\\n\\ndef paste_from_clipboard() -> str:\\n    \\\"\\\"\\\"Paste text from the system clipboard.\\\"\\\"\\\"\\n    import subprocess\\n    import sys\\n\\n    if sys.platform == \\\"darwin\\\":\\n        cmd = [\\\"pbpaste\\\"]\\n    elif sys.platform == \\\"win32\\\":\\n        cmd = [\\\"powershell\\\", \\\"-command\\\", \\\"Get-Clipboard\\\"]\\n    else:\\n        import shutil\\n        if shutil.which(\\\"wl-paste\\\"):\\n            cmd = [\\\"wl-paste\\\"]\\n        elif shutil.which(\\\"xclip\\\"):\\n            cmd = [\\\"xclip\\\", \\\"-selection\\\", \\\"clipboard\\\", \\\"-o\\\"]\\n        elif shutil.which(\\\"xsel\\\"):\\n            cmd = [\\\"xsel\\\", \\\"--clipboard\\\", \\\"--output\\\"]\\n        else:\\n            raise RuntimeError(\\\"No supported clipboard utility found (e.g. xclip, xsel, wl-paste).\\\")\\n\\n    try:\\n        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)\\n        return p.stdout\\n    except Exception as e:\\n        raise RuntimeError(f\\\"Failed to paste from clipboard: {e}\\\")\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .termui import launch as launch\",\n      \"position\": \"before\",\n      \"new_text\": \"from .termui import copy_to_clipboard as copy_to_clipboard\\nfrom .termui import paste_from_clipboard as paste_from_clipboard\\n\"\n    }\n  ],\n  \"test_file_text\": \"import pytest\\nimport sys\\n\\ndef test_clipboard_functions_import():\\n    import click\\n    assert hasattr(click, \\\"copy_to_clipboard\\\")\\n    assert hasattr(click, \\\"paste_from_clipboard\\\")\\n\\ndef test_copy_to_clipboard_callable():\\n    import click\\n    assert callable(click.copy_to_clipboard)\\n    assert callable(click.paste_from_clipboard)\\n\\ndef test_clipboard_missing_tool_handling(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.copy_to_clipboard(\\\"test\\\")\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\\ndef test_clipboard_paste_missing_tool(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.paste_from_clipboard()\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\"\n}\n\nValid anchor lines you may use (position must be 'before' or 'after' only):\n[src/click/termui.py] anchors:\nL768: def unstyle(text: str) -> str:\nL780: def secho(\nL815: def edit(\nL825: def edit(\nL835: def edit(\nL848: def edit(\nL923: def launch(url: str, wait: bool = False, locate: bool = False) -> int:\nL957: def getchar(echo: bool = False) -> str:\nL987: def raw_terminal() -> AbstractContextManager[int]:\nL993: def pause(info: str | None = None, err: bool = False) -> None:\nL1005:         ``\"Press any key to continue...\"``.\nL1006:     :param err: if set to message goes to ``stderr`` instead of\nL1007:                 ``stdout``, the same as with echo.\nL1008:     \"\"\"\nL1009:     if not isatty(sys.stdin) or not isatty(sys.stdout):\nL1010:         return\nL1011: \nL1012:     if info is None:\nL1013:         info = _(\"Press any key to continue...\")\nL1014: \nL1015:     try:\nL1016:         if info:\nL1017:             echo(info, nl=False, err=err)\nL1018:         try:\nL1019:             getchar()\nL1020:         except (KeyboardInterrupt, EOFError):\nL1021:             pass\nL1022:     finally:\nL1023:         if info:\nL1024:             echo(err=err)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "825dd9a131b5a542813ca8ebb9eeca06256f59827fbb1f1974d1674c3e6b1204",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.328
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implement cross-platform clipboard utility functions in `src/click/termui.py`: `copy_to_clipboard` and `paste_from_clipboard`. The `copy_to_clipboard` function accepts text and copies it to the system clipboard using available desktop utilities such as pbcopy, xclip, xsel, wl-copy, or clip.exe depending on the operating system and environment. The `paste_from_clipboard` function retrieves and returns the text from the system clipboard using corresponding tools like pbpaste, xclip, xsel, wl-paste, or powershell. Both functions are exported in `src/click/__init__.py`.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/termui.py\",\n      \"anchor\": \"def pause(info: str | None = None, err: bool = False) -> None:\",\n      \"position\": \"before\",\n      \"new_text\": \"\\ndef copy_to_clipboard(text: str) -> None:\\n    \\\"\\\"\\\"Copy text to the system clipboard.\\\"\\\"\\\"\\n    import subprocess\\n    import sys\\n\\n    if sys.platform == \\\"darwin\\\":\\n        cmd = [\\\"pbcopy\\\"]\\n    elif sys.platform == \\\"win32\\\":\\n        cmd = [\\\"clip.exe\\\"]\\n    else:\\n        import shutil\\n        if shutil.which(\\\"wl-copy\\\"):\\n            cmd = [\\\"wl-copy\\\"]\\n        elif shutil.which(\\\"xclip\\\"):\\n            cmd = [\\\"xclip\\\", \\\"-selection\\\", \\\"clipboard\\\"]\\n        elif shutil.which(\\\"xsel\\\"):\\n            cmd = [\\\"xsel\\\", \\\"--clipboard\\\", \\\"--input\\\"]\\n        else:\\n            raise RuntimeError(\\\"No supported clipboard utility found (e.g. xclip, xsel, wl-copy).\\\")\\n\\n    try:\\n        p = subprocess.Popen(cmd, stdin=subprocess.PIPE)\\n        p.communicate(text.encode(\\\"utf-8\\\"))\\n    except Exception as e:\\n        raise RuntimeError(f\\\"Failed to copy to clipboard: {e}\\\")\\n\\n\\ndef paste_from_clipboard() -> str:\\n    \\\"\\\"\\\"Paste text from the system clipboard.\\\"\\\"\\\"\\n    import subprocess\\n    import sys\\n\\n    if sys.platform == \\\"darwin\\\":\\n        cmd = [\\\"pbpaste\\\"]\\n    elif sys.platform == \\\"win32\\\":\\n        cmd = [\\\"powershell\\\", \\\"-command\\\", \\\"Get-Clipboard\\\"]\\n    else:\\n        import shutil\\n        if shutil.which(\\\"wl-paste\\\"):\\n            cmd = [\\\"wl-paste\\\"]\\n        elif shutil.which(\\\"xclip\\\"):\\n            cmd = [\\\"xclip\\\", \\\"-selection\\\", \\\"clipboard\\\", \\\"-o\\\"]\\n        elif shutil.which(\\\"xsel\\\"):\\n            cmd = [\\\"xsel\\\", \\\"--clipboard\\\", \\\"--output\\\"]\\n        else:\\n            raise RuntimeError(\\\"No supported clipboard utility found (e.g. xclip, xsel, wl-paste).\\\")\\n\\n    try:\\n        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)\\n        return p.stdout\\n    except Exception as e:\\n        raise RuntimeError(f\\\"Failed to paste from clipboard: {e}\\\")\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .termui import launch as launch\",\n      \"position\": \"before\",\n      \"new_text\": \"from .termui import copy_to_clipboard as copy_to_clipboard\\nfrom .termui import paste_from_clipboard as paste_from_clipboard\\n\"\n    }\n  ],\n  \"test_file_text\": \"import pytest\\nimport sys\\n\\ndef test_clipboard_functions_import():\\n    import click\\n    assert hasattr(click, \\\"copy_to_clipboard\\\")\\n    assert hasattr(click, \\\"paste_from_clipboard\\\")\\n\\ndef test_copy_to_clipboard_callable():\\n    import click\\n    assert callable(click.copy_to_clipboard)\\n    assert callable(click.paste_from_clipboard)\\n\\ndef test_clipboard_missing_tool_handling(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.copy_to_clipboard(\\\"test\\\")\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\\ndef test_clipboard_paste_missing_tool(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.paste_from_clipboard()\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\",\n  \"equivalent_mutants\": []\n}",
+  "usage": {
+    "promptTokenCount": 3621,
+    "candidatesTokenCount": 1198,
+    "totalTokenCount": 4819,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3621
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

@@ -1,0 +1,66 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..ce211ea 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -56,6 +56,7 @@ from .termui import unstyle as unstyle
+ from .types import BOOL as BOOL
+ from .types import Choice as Choice
+ from .types import DateTime as DateTime
++from .types import FileExtension as FileExtension
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..60ffdc6 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1428,6 +1428,49 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
++class FileExtension(ParamType[str, str | os.PathLike[str]]):
++    """A parameter type that validates that a file path ends with one of
++    the allowed extensions.
++
++    .. versionadded:: 8.2.0
++    """
++
++    name = "file extension"
++
++    def __init__(
++        self, allowed_extensions: t.Iterable[str], case_sensitive: bool = False
++    ) -> None:
++        self.case_sensitive = case_sensitive
++        if case_sensitive:
++            self.allowed_extensions = tuple(
++                ext if ext.startswith(".") else f".{ext}"
++                for ext in allowed_extensions
++            )
++        else:
++            self.allowed_extensions = tuple(
++                (ext if ext.startswith(".") else f".{ext}").lower()
++                for ext in allowed_extensions
++            )
++
++    def convert(
++        self,
++        value: str | os.PathLike[str],
++        param: Parameter | None,
++        ctx: Context | None,
++    ) -> str:
++        val_str = os.fspath(value)
++        path_to_check = val_str if self.case_sensitive else val_str.lower()
++        if not any(path_to_check.endswith(ext) for ext in self.allowed_extensions):
++            self.fail(
++                f"File {val_str!r} does not have an allowed extension"
++                f" ({', '.join(self.allowed_extensions)}).",
++                param,
++                ctx,
++            )
++        return val_str
++
++    def __repr__(self) -> str:
++        return f"{type(self).__name__}({list(self.allowed_extensions)!r})"
+ 
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):

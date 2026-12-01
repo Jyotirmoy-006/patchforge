@@ -1,0 +1,65 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..778d505 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -49,6 +49,8 @@ from .termui import getchar as getchar
+ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
++from .termui import Spinner as Spinner
++from .termui import spinner as spinner
+ from .termui import prompt as prompt
+ from .termui import secho as secho
+ from .termui import style as style
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..ed39bd2 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -1006,6 +1006,47 @@ def pause(info: str | None = None, err: bool = False) -> None:
+     :param err: if set to message goes to ``stderr`` instead of
+                 ``stdout``, the same as with echo.
+     """
++class Spinner:
++    """The spinner provides a simple context manager for displaying a loading
++    animation in the terminal during long-running operations.
++    """
++    def __init__(
++        self,
++        label: str | None = None,
++        file: t.IO[t.Any] | None = None,
++        show_eta: bool = True,
++        frames: list[str] | tuple[str, ...] = ("-", "\\", "|", "/"),
++    ):
++        self.label = label or ""
++        if file is None:
++            file = get_text_stderr()
++        self.file = file
++        self.frames = frames
++        self.pos = 0
++        self.is_hidden = False
++        self.finished = False
++
++    def __enter__(self) -> "Spinner":
++        self.is_hidden = not isatty(self.file)
++        if not self.is_hidden:
++            self.file.write(f"{self.frames[0]} {self.label}\r")
++            self.file.flush()
++        return self
++
++    def __exit__(self, exc_type, exc_value, tb) -> None:
++        self.finished = True
++        if not self.is_hidden:
++            self.file.write("\033[K")
++            self.file.flush()
++
++def spinner(
++    label: str | None = None,
++    file: t.IO[t.Any] | None = None,
++    show_eta: bool = True,
++    frames: list[str] | tuple[str, ...] = ("-", "\\", "|", "/"),
++) -> Spinner:
++    """A convenience function that creates a spinner."""
++    return Spinner(label=label, file=file, show_eta=show_eta, frames=frames)
+     if not isatty(sys.stdin) or not isatty(sys.stdout):
+         return
+ 

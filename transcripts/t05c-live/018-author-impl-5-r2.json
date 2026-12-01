@@ -1,0 +1,104 @@
+{
+  "purpose": "author-impl-5-r2",
+  "prompt": "Implement feature: {\"slug\": \"terminal-spinner-ui\", \"title\": \"Terminal Spinner UI\", \"category\": \"terminal or shell utility\", \"behavior\": \"Adds a simple Spinner class to termui.py that provides a context manager for displaying a loading animation in the terminal during long-running operations.\", \"target_file\": \"src/click/termui.py\", \"model_after\": \"ProgressBar\", \"new_symbols\": [\"Spinner\"], \"public_names\": [\"Spinner\"]}\nTarget file src/click/termui.py (lines=1024), model_after source:\n\n\n[src/click/termui.py] anchors:\nL768: def unstyle(text: str) -> str:\nL780: def secho(\nL815: def edit(\nL825: def edit(\nL835: def edit(\nL848: def edit(\nL923: def launch(url: str, wait: bool = False, locate: bool = False) -> int:\nL957: def getchar(echo: bool = False) -> str:\nL987: def raw_terminal() -> AbstractContextManager[int]:\nL993: def pause(info: str | None = None, err: bool = False) -> None:\nL1005:         ``\"Press any key to continue...\"``.\nL1006:     :param err: if set to message goes to ``stderr`` instead of\nL1007:                 ``stdout``, the same as with echo.\nL1008:     \"\"\"\nL1009:     if not isatty(sys.stdin) or not isatty(sys.stdout):\nL1010:         return\nL1011: \nL1012:     if info is None:\nL1013:         info = _(\"Press any key to continue...\")\nL1014: \nL1015:     try:\nL1016:         if info:\nL1017:             echo(info, nl=False, err=err)\nL1018:         try:\nL1019:             getchar()\nL1020:         except (KeyboardInterrupt, EOFError):\nL1021:             pass\nL1022:     finally:\nL1023:         if info:\nL1024:             echo(err=err)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: Spinner.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\n\nRepair required (failed stage: syntax_check).\n\nError: Invalid Python syntax at src/click/termui.py:1023 (IndentationError: expected an indented block after 'finally' statement on line 1022)\n\nLast 40 lines of test output:\nsrc/click/termui.py:1023: IndentationError: expected an indented block after 'finally' statement on line 1022\nNearby source:\n    L1018:         try:\n    L1019:             getchar()\n    L1020:         except (KeyboardInterrupt, EOFError):\n    L1021:             pass\n    L1022:     finally:\n>>> L1023: class Spinner:\n    L1024:     \"\"\"The spinner provides a simple context manager for displaying a loading\n    L1025:     animation in the terminal during long-running operations.\n    L1026:     \"\"\"\n    L1027:     def __init__(\n    L1028:         self,\n\nPrevious attempt (revise to fix the failure above):\n{\n  \"instruction_md\": \"Implement the `Spinner` class in `src/click/termui.py` to provide a context manager for displaying a loading animation in the terminal during long-running operations, modeled after `ProgressBar`. Export `Spinner` and `spinner` in `src/click/termui.py` and `src/click/__init__.py`. The `Spinner` class should accept a label/message, a file stream (defaulting to `sys.stderr` or `sys.stdout`), and a collection of frames (defaulting to standard spinner characters like `|`, `/`, `-`, `\\\\]`), and should clean up and print final status upon completion.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/termui.py\",\n      \"anchor\": \"    finally:\",\n      \"position\": \"after\",\n      \"new_text\": \"\\n\\nclass Spinner:\\n    \\\"\\\"\\\"The spinner provides a simple context manager for displaying a loading\\n    animation in the terminal during long-running operations.\\n    \\\"\\\"\\\"\\n    def __init__(\\n        self,\\n        label: str | None = None,\\n        file: t.IO[t.Any] | None = None,\\n        show_eta: bool = True,\\n        frames: list[str] | tuple[str, ...] = (\\\"-\\\", \\\"\\\\\\\\\\\", \\\"|\\\", \\\"/\\\"),\\n    ):\\n        self.label = label or \\\"\\\"\\n        if file is None:\\n            file = get_text_stderr()\\n        self.file = file\\n        self.frames = frames\\n        self.pos = 0\\n        self.is_hidden = False\\n        self.finished = False\\n\\n    def __enter__(self) -> \\\"Spinner\\\":\\n        self.is_hidden = not isatty(self.file)\\n        if not self.is_hidden:\\n            self.file.write(f\\\"{self.frames[0]} {self.label}\\\\r\\\")\\n            self.file.flush()\\n        return self\\n\\n    def __exit__(self, exc_type, exc_value, tb) -> None:\\n        self.finished = True\\n        if not self.is_hidden:\\n            self.file.write(\\\"\\\\033[K\\\")\\n            self.file.flush()\\n\\ndef spinner(\\n    label: str | None = None,\\n    file: t.IO[t.Any] | None = None,\\n    show_eta: bool = True,\\n    frames: list[str] | tuple[str, ...] = (\\\"-\\\", \\\"\\\\\\\\\\\", \\\"|\\\", \\\"/\\\"),\\n) -> Spinner:\\n    \\\"\\\"\\\"A convenience function that creates a spinner.\\\"\\\"\\\"\\n    return Spinner(label=label, file=file, show_eta=show_eta, frames=frames)\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .termui import progressbar as progressbar\",\n      \"position\": \"after\",\n      \"new_text\": \"from .termui import Spinner as Spinner\\nfrom .termui import spinner as spinner\"\n    }\n  ],\n  \"test_file_text\": \"import sys\\nimport io\\n\\ndef test_spinner_basic():\\n    import click\\n    stream = io.StringIO()\\n    with click.Spinner(label=\\\"Loading\\\", file=stream, frames=(\\\"A\\\", \\\"B\\\")) as s:\\n        assert s.label == \\\"Loading\\\"\\n        assert not s.finished\\n    assert s.finished\\n\\ndef test_spinner_function():\\n    import click\\n    stream = io.StringIO()\\n    with click.spinner(label=\\\"Processing\\\", file=stream):\\n        pass\\n\\ndef test_spinner_non_tty():\\n    import click\\n    stream = io.StringIO()\\n    # StringIO is not a tty by default\\n    with click.Spinner(label=\\\"Test\\\", file=stream) as s:\\n        assert s.is_hidden\\n\"\n}\n\nValid anchor lines you may use (position must be 'before' or 'after' only):\n[src/click/termui.py] anchors:\nL768: def unstyle(text: str) -> str:\nL780: def secho(\nL815: def edit(\nL825: def edit(\nL835: def edit(\nL848: def edit(\nL923: def launch(url: str, wait: bool = False, locate: bool = False) -> int:\nL957: def getchar(echo: bool = False) -> str:\nL987: def raw_terminal() -> AbstractContextManager[int]:\nL993: def pause(info: str | None = None, err: bool = False) -> None:\nL1005:         ``\"Press any key to continue...\"``.\nL1006:     :param err: if set to message goes to ``stderr`` instead of\nL1007:                 ``stdout``, the same as with echo.\nL1008:     \"\"\"\nL1009:     if not isatty(sys.stdin) or not isatty(sys.stdout):\nL1010:         return\nL1011: \nL1012:     if info is None:\nL1013:         info = _(\"Press any key to continue...\")\nL1014: \nL1015:     try:\nL1016:         if info:\nL1017:             echo(info, nl=False, err=err)\nL1018:         try:\nL1019:             getchar()\nL1020:         except (KeyboardInterrupt, EOFError):\nL1021:             pass\nL1022:     finally:\nL1023:         if info:\nL1024:             echo(err=err)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "de641779c354db041d84fd066ffa3f8373d8e275a1a0eeb5ca44843832ce9b14",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.391
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"instruction_md\": \"Implement the `Spinner` class in `src/click/termui.py` to provide a context manager for displaying a loading animation in the terminal during long-running operations, modeled after `ProgressBar`. Export `Spinner` and `spinner` in `src/click/termui.py` and `src/click/__init__.py`. The `Spinner` class should accept a label/message, a file stream (defaulting to `sys.stderr` or `sys.stdout`), and a collection of frames (defaulting to standard spinner characters), and should clean up and print final status upon completion.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/termui.py\",\n      \"anchor\": \"    if not isatty(sys.stdin) or not isatty(sys.stdout):\",\n      \"position\": \"before\",\n      \"new_text\": \"class Spinner:\\n    \\\"\\\"\\\"The spinner provides a simple context manager for displaying a loading\\n    animation in the terminal during long-running operations.\\n    \\\"\\\"\\\"\\n    def __init__(\\n        self,\\n        label: str | None = None,\\n        file: t.IO[t.Any] | None = None,\\n        show_eta: bool = True,\\n        frames: list[str] | tuple[str, ...] = (\\\"-\\\", \\\"\\\\\\\\\\\", \\\"|\\\", \\\"/\\\"),\\n    ):\\n        self.label = label or \\\"\\\"\\n        if file is None:\\n            file = get_text_stderr()\\n        self.file = file\\n        self.frames = frames\\n        self.pos = 0\\n        self.is_hidden = False\\n        self.finished = False\\n\\n    def __enter__(self) -> \\\"Spinner\\\":\\n        self.is_hidden = not isatty(self.file)\\n        if not self.is_hidden:\\n            self.file.write(f\\\"{self.frames[0]} {self.label}\\\\r\\\")\\n            self.file.flush()\\n        return self\\n\\n    def __exit__(self, exc_type, exc_value, tb) -> None:\\n        self.finished = True\\n        if not self.is_hidden:\\n            self.file.write(\\\"\\\\033[K\\\")\\n            self.file.flush()\\n\\ndef spinner(\\n    label: str | None = None,\\n    file: t.IO[t.Any] | None = None,\\n    show_eta: bool = True,\\n    frames: list[str] | tuple[str, ...] = (\\\"-\\\", \\\"\\\\\\\\\\\", \\\"|\\\", \\\"/\\\"),\\n) -> Spinner:\\n    \\\"\\\"\\\"A convenience function that creates a spinner.\\\"\\\"\\\"\\n    return Spinner(label=label, file=file, show_eta=show_eta, frames=frames)\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/__init__.py\",\n      \"anchor\": \"from .termui import progressbar as progressbar\",\n      \"position\": \"after\",\n      \"new_text\": \"from .termui import Spinner as Spinner\\nfrom .termui import spinner as spinner\"\n    }\n  ],\n  \"test_file_text\": \"import sys\\nimport io\\n\\ndef test_spinner_basic():\\n    import click\\n    stream = io.StringIO()\\n    with click.Spinner(label=\\\"Loading\\\", file=stream, frames=(\\\"A\\\", \\\"B\\\")) as s:\\n        assert s.label == \\\"Loading\\\"\\n        assert not s.finished\\n    assert s.finished\\n\\ndef test_spinner_function():\\n    import click\\n    stream = io.StringIO()\\n    with click.spinner(label=\\\"Processing\\\", file=stream):\\n        pass\\n\\ndef test_spinner_non_tty():\\n    import click\\n    stream = io.StringIO()\\n    with click.Spinner(label=\\\"Test\\\", file=stream) as s:\\n        assert s.is_hidden\\n\"\n}",
+  "usage": {
+    "promptTokenCount": 3358,
+    "candidatesTokenCount": 920,
+    "totalTokenCount": 4278,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3358
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

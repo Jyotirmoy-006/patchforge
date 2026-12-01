@@ -1,0 +1,104 @@
+{
+  "purpose": "author-impl-11-r2",
+  "prompt": "Implement feature: {\"slug\": \"test-result-assertion\", \"title\": \"Test Result Assertion Helpers\", \"category\": \"testing utility\", \"behavior\": \"Adds helper methods to the Result object returned by CliRunner to simplify assertions on exit codes and output content, such as assert_success() or assert_output_contains().\", \"target_file\": \"src/click/testing.py\", \"model_after\": \"Result\", \"new_symbols\": [\"ResultAssertions\"], \"public_names\": [\"ResultAssertions\"]}\nTarget file src/click/testing.py (lines=796), model_after source:\nclass Result:\n    \"\"\"Holds the captured result of an invoked CLI script.\n\n    :param runner: The runner that created the result\n    :param stdout_bytes: The standard output as bytes.\n    :param stderr_bytes: The standard error as bytes.\n    :param output_bytes: A mix of ``stdout_bytes`` and ``stderr_bytes``, as the\n        user would see  it in its terminal.\n    :param return_value: The value returned from the invoked command.\n    :param exit_code: The exit code as integer.\n    :param exception: The exception that happened if one did.\n    :param exc_info: Exception information (exception type, exception instance,\n        traceback type).\n\n    .. versionchanged:: 8.2\n        ``stderr_bytes`` no longer optional, ``output_bytes`` introduced and\n        ``mix_stderr`` has been removed.\n\n    .. versionadded:: 8.0\n        Added ``return_value``.\n    \"\"\"\n\n    runner: CliRunner\n    stdout_bytes: bytes\n    stderr_bytes: bytes\n    output_bytes: bytes\n    return_value: t.Any\n    exit_code: int\n    exception: BaseException | None\n    exc_info: ExceptionInfo | None\n\n    def __init__(\n        self,\n        runner: CliRunner,\n        stdout_bytes: bytes,\n        stderr_bytes: bytes,\n        output_bytes: bytes,\n        return_value: t.Any,\n        exit_code: int,\n        exception: BaseException | None,\n        exc_info: ExceptionInfo | None = None,\n    ) -> None:\n        self.runner = runner\n        self.stdout_bytes = stdout_bytes\n        self.stderr_bytes = stderr_bytes\n        self.output_bytes = output_bytes\n        self.return_value = return_value\n        self.exit_code = exit_code\n        self.exception = exception\n        self.exc_info = exc_info\n\n    @property\n    def output(self) -> str:\n        \"\"\"The terminal output as unicode string, as the user would see it.\n\n        .. versionchanged:: 8.2\n            No longer a proxy for ``self.stdout``. Now has its own independent stream\n            that is mixing `<stdout>` and `<stderr>`, in the order they were written.\n        \"\"\"\n        return self.output_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stdout(self) -> str:\n        \"\"\"The standard output as unicode string.\"\"\"\n        return self.stdout_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    @property\n    def stderr(self) -> str:\n        \"\"\"The standard error as unicode string.\n\n        .. versionchanged:: 8.2\n            No longer raise an exception, always returns the `<stderr>` string.\n        \"\"\"\n        return self.stderr_bytes.decode(self.runner.charset, \"replace\").replace(\n            \"\\r\\n\", \"\\n\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"\n        return f\"<{type(self).__name__} {exc_str}>\"\n\n\n[src/click/testing.py] anchors:\nL18: from ._compat import _find_binary_reader\nL32: class EchoingStdin:\nL71: def _pause_echo(stream: EchoingStdin | None) -> cabc.Generator[None]:\nL80: class _FDCapture:\nL117: class BytesIOCopy(io.BytesIO):\nL138: class StreamMixer:\nL156: class _NamedTextIOWrapper(io.TextIOWrapper):\nL211: def make_input_stream(\nL231: class Result:\nL317: class CliRunner:\nL777:             DeprecationWarning,\nL778:             stacklevel=3,\nL779:         )\nL780: \nL781:         cwd = os.getcwd()\nL782:         dt = tempfile.mkdtemp(dir=temp_dir)\nL783:         os.chdir(dt)\nL784: \nL785:         try:\nL786:             yield dt\nL787:         finally:\nL788:             os.chdir(cwd)\nL789: \nL790:             if temp_dir is None:\nL791:                 import shutil\nL792: \nL793:                 try:\nL794:                     shutil.rmtree(dt)\nL795:                 except OSError:\nL796:                     pass\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file\n\nRULES:\n- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n- Each anchor must be an exact single line from the files above occurring once.\n- instruction_md MUST explicitly mention every public name as a whole word: ResultAssertions.\n- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\n\nRepair required (failed stage: edit_apply).\n\nError: Edit 0 (src/click/testing.py): anchor occurred 2 times (expected 1)\n\nPrevious attempt (revise to fix the failure above):\n{\n  \"instruction_md\": \"This instruction introduces the ResultAssertions feature, adding helper methods to the Result class in click.testing to simplify assertions on exit codes and output content. Specifically, ResultAssertions provides assert_success(self), assert_exit_code(self, code), assert_output_contains(self, text), and assert_error_contains(self, text). These helper methods raise AssertionError with descriptive messages if expectations are not met. The public name ResultAssertions is defined as a mixin or base class, or incorporated directly into Result, offering these assertion utilities for robust CLI testing.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/testing.py\",\n      \"anchor\": \"    def __repr__(self) -> str:\",\n      \"position\": \"before\",\n      \"new_text\": \"    def assert_success(self) -> None:\\n        \\\"\\\"\\\"Asserts that the exit code is 0 and no exception occurred.\\\"\\\"\\\"\\n        if self.exit_code != 0:\\n            raise AssertionError(f\\\"Expected exit code 0, got {self.exit_code}. Output:\\\\n{self.output}\\\")\\n        if self.exception is not None:\\n            raise AssertionError(f\\\"Expected no exception, got {self.exception!r}\\\")\\n\\n    def assert_exit_code(self, code: int) -> None:\\n        \\\"\\\"\\\"Asserts that the exit code matches the expected value.\\\"\\\"\\\"\\n        if self.exit_code != code:\\n            raise AssertionError(f\\\"Expected exit code {code}, got {self.exit_code}. Output:\\\\n{self.output}\\\")\\n\\n    def assert_output_contains(self, text: str) -> None:\\n        \\\"\\\"\\\"Asserts that the specified text is present in the standard output/output stream.\\\"\\\"\\\"\\n        if text not in self.output:\\n            raise AssertionError(f\\\"Expected output to contain {text!r}, got:\\\\n{self.output}\\\")\\n\\n    def assert_error_contains(self, text: str) -> None:\\n        \\\"\\\"\\\"Asserts that the specified text is present in the standard error stream.\\\"\\\"\\\"\\n        if text not in self.stderr:\\n            raise AssertionError(f\\\"Expected stderr to contain {text!r}, got:\\\\n{self.stderr}\\\")\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/testing.py\",\n      \"anchor\": \"class Result:\",\n      \"position\": \"before\",\n      \"new_text\": \"class ResultAssertions:\\n    \\\"\\\"\\\"Mixin or base class providing assertion helpers for command results.\\\"\\\"\\\"\\n    pass\\n\\n\\n\"\n    }\n  ],\n  \"test_file_text\": \"import click\\nfrom click.testing import CliRunner, ResultAssertions\\n\\n\\ndef test_result_assertions_success():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Hello World\\\")\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    assert isinstance(result, ResultAssertions) or hasattr(result, \\\"assert_success\\\")\\n    result.assert_success()\\n    result.assert_exit_code(0)\\n    result.assert_output_contains(\\\"Hello World\\\")\\n\\n\\ndef test_result_assertions_failure_exit_code():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Error occurred\\\", err=True)\\n        raise click.Abort()\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    result.assert_exit_code(1)\\n    result.assert_error_contains(\\\"Error occurred\\\")\\n\\n\\ndef test_result_assertions_output_missing():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Foo\\\")\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    try:\\n        result.assert_output_contains(\\\"Bar\\\")\\n        assert False, \\\"Expected AssertionError\\\"\\n    except AssertionError as e:\\n        assert \\\"Bar\\\" in str(e)\\n\\n\\ndef test_result_assertions_success_failure():\\n    @click.command()\\n    def cli():\\n        import sys\\n        sys.exit(2)\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    try:\\n        result.assert_success()\\n        assert False, \\\"Expected AssertionError\\\"\\n    except AssertionError as e:\\n        assert \\\"exit code 0\\\" in str(e)\\n\"\n}\n\nValid anchor lines you may use (position must be 'before' or 'after' only):\n[src/click/testing.py] anchors:\nL18: from ._compat import _find_binary_reader\nL32: class EchoingStdin:\nL71: def _pause_echo(stream: EchoingStdin | None) -> cabc.Generator[None]:\nL80: class _FDCapture:\nL117: class BytesIOCopy(io.BytesIO):\nL138: class StreamMixer:\nL156: class _NamedTextIOWrapper(io.TextIOWrapper):\nL211: def make_input_stream(\nL231: class Result:\nL317: class CliRunner:\nL777:             DeprecationWarning,\nL778:             stacklevel=3,\nL779:         )\nL780: \nL781:         cwd = os.getcwd()\nL782:         dt = tempfile.mkdtemp(dir=temp_dir)\nL783:         os.chdir(dt)\nL784: \nL785:         try:\nL786:             yield dt\nL787:         finally:\nL788:             os.chdir(cwd)\nL789: \nL790:             if temp_dir is None:\nL791:                 import shutil\nL792: \nL793:                 try:\nL794:                     shutil.rmtree(dt)\nL795:                 except OSError:\nL796:                     pass\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "1bb4022acebc82aea42bb62c898088bee5e2a29dd476f3ed4e52b89ce8516551",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "instruction_md",
+        "edits",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 3.547
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"instruction_md\": \"This instruction introduces the ResultAssertions feature, adding helper methods to the Result class in click.testing to simplify assertions on exit codes and output content. Specifically, ResultAssertions provides assert_success(self), assert_exit_code(self, code), assert_output_contains(self, text), and assert_error_contains(self, text). These helper methods raise AssertionError with descriptive messages if expectations are not met. The public name ResultAssertions is defined as a base class or mixin, or incorporated directly into Result, offering these assertion utilities for robust CLI testing.\",\n  \"edits\": [\n    {\n      \"file\": \"src/click/testing.py\",\n      \"anchor\": \"def make_input_stream(\",\n      \"position\": \"before\",\n      \"new_text\": \"class ResultAssertions:\\n    \\\"\\\"\\\"Mixin or base class providing assertion helpers for command results.\\\"\\\"\\\"\\n    def assert_success(self) -> None:\\n        \\\"\\\"\\\"Asserts that the exit code is 0 and no exception occurred.\\\"\\\"\\\"\\n        if getattr(self, \\\"exit_code\\\", 0) != 0:\\n            raise AssertionError(f\\\"Expected exit code 0, got {self.exit_code}. Output:\\\\n{self.output}\\\")\\n        if getattr(self, \\\"exception\\\", None) is not None:\\n            raise AssertionError(f\\\"Expected no exception, got {self.exception!r}\\\")\\n\\n    def assert_exit_code(self, code: int) -> None:\\n        \\\"\\\"\\\"Asserts that the exit code matches the expected value.\\\"\\\"\\\"\\n        if getattr(self, \\\"exit_code\\\", 0) != code:\\n            raise AssertionError(f\\\"Expected exit code {code}, got {self.exit_code}. Output:\\\\n{self.output}\\\")\\n\\n    def assert_output_contains(self, text: str) -> None:\\n        \\\"\\\"\\\"Asserts that the specified text is present in the standard output/output stream.\\\"\\\"\\\"\\n        if text not in getattr(self, \\\"output\\\", \\\"\\\"):\\n            raise AssertionError(f\\\"Expected output to contain {text!r}, got:\\\\n{self.output}\\\")\\n\\n    def assert_error_contains(self, text: str) -> None:\\n        \\\"\\\"\\\"Asserts that the specified text is present in the standard error stream.\\\"\\\"\\\"\\n        if text not in getattr(self, \\\"stderr\\\", \\\"\\\"):\\n            raise AssertionError(f\\\"Expected stderr to contain {text!r}, got:\\\\n{self.stderr}\\\")\\n\\n\\n\"\n    },\n    {\n      \"file\": \"src/click/testing.py\",\n      \"anchor\": \"class Result:\",\n      \"position\": \"before\",\n      \"new_text\": \"class Result(ResultAssertions):\\n\"\n    }\n  ],\n  \"test_file_text\": \"import click\\nfrom click.testing import CliRunner, ResultAssertions\\n\\n\\ndef test_result_assertions_success():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Hello World\\\")\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    assert isinstance(result, ResultAssertions) or hasattr(result, \\\"assert_success\\\")\\n    result.assert_success()\\n    result.assert_exit_code(0)\\n    result.assert_output_contains(\\\"Hello World\\\")\\n\\n\\ndef test_result_assertions_failure_exit_code():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Error occurred\\\", err=True)\\n        raise click.Abort()\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    result.assert_exit_code(1)\\n    result.assert_error_contains(\\\"Error occurred\\\")\\n\\n\\ndef test_result_assertions_output_missing():\\n    @click.command()\\n    def cli():\\n        click.echo(\\\"Foo\\\")\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    try:\\n        result.assert_output_contains(\\\"Bar\\\")\\n        assert False, \\\"Expected AssertionError\\\"\\n    except AssertionError as e:\\n        assert \\\"Bar\\\" in str(e)\\n\\n\\ndef test_result_assertions_success_failure():\\n    @click.command()\\n    def cli():\\n        import sys\\n        sys.exit(2)\\n\\n    runner = CliRunner()\\n    result = runner.invoke(cli)\\n    try:\\n        result.assert_success()\\n        assert False, \\\"Expected AssertionError\\\"\\n    except AssertionError as e:\\n        assert \\\"exit code 0\\\" in str(e)\\n\"\n}",
+  "usage": {
+    "promptTokenCount": 3903,
+    "candidatesTokenCount": 1085,
+    "totalTokenCount": 4988,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 3903
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

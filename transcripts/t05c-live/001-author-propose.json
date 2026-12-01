@@ -1,0 +1,96 @@
+{
+  "purpose": "author-propose",
+  "prompt": "Propose 12 distinct new feature ideas for pallets/click (base cf19179e8e2fd54c601378cec9e0d21bb12b6fb1).\nAllowed categories: ['new parameter type', 'option or argument validation', 'command behaviour or help formatting', 'terminal or shell utility', 'testing utility', 'decorator or API convenience']\nEXCLUDED ALREADY-ACCEPTED FEATURES (do NOT propose these names, behaviors, or renamed equivalents):\n- gen-t04g-live-1 (names=['RegexParamType']): This change introduces `RegexParamType` in `src/click/types.py`, allowing parameters to be validated against a compiled regular expression. It provides a `convert` method that rais\n- gen-t05-live-1 (names=['JSON']): Added `JSONParamType` to `src/click/types.py` which parses string inputs into Python dictionaries or lists using the `json` module. The public name `JSON` is exported. It validates\nAvailable src/click modules: [\"src/click/__init__.py:\", \"src/click/_compat.py:CYGWIN,WIN,is_ascii_encoding,get_best_encoding,get_binary_stdin,get_binary_stdout,get_binary_stderr,get_text_stdin\", \"src/click/_termui_impl.py:V,ProgressBar,get_pager_file,Editor,open_url\", \"src/click/_textwrap.py:TextWrapper\", \"src/click/_utils.py:Sentinel,UNSET,FLAG_NEEDS_VALUE,T_UNSET,T_FLAG_NEEDS_VALUE\", \"src/click/_winconsole.py:c_ssize_p,kernel32,GetStdHandle,ReadConsoleW,WriteConsoleW,GetConsoleMode,GetLastError,CommandLineToArgvW\", \"src/click/core.py:F,V,batch,augment_usage_errors,iter_params_for_processing,ParameterSource,Context,Command\", \"src/click/decorators.py:R,T,FC,pass_context,pass_obj,make_pass_decorator,pass_meta_key,CmdType\", \"src/click/exceptions.py:ClickException,UsageError,BadParameter,MissingParameter,NoSuchOption,NoSuchCommand,BadOptionUsage,BadArgumentUsage\", \"src/click/formatting.py:FORCED_WIDTH,measure_table,iter_rows,wrap_text,HelpFormatter,join_options\", \"src/click/globals.py:get_current_context,get_current_context,get_current_context,push_context,pop_context,resolve_color_default\", \"src/click/parser.py:V\", \"src/click/shell_completion.py:shell_complete,CompletionItem,ShellComplete,BashComplete,ZshComplete,FishComplete,PowerShellComplete,add_completion_class\", \"src/click/termui.py:V,visible_prompt_func,hidden_prompt_func,prompt,prompt,prompt,confirm,get_pager_file\", \"src/click/testing.py:ExceptionInfo,EchoingStdin,BytesIOCopy,StreamMixer,make_input_stream,Result,CliRunner\", \"src/click/types.py:ParamTypeInfoDict,ParamType,CompositeParamType,FuncParamType,UnprocessedParamType,StringParamType,Choice,DateTimeInfoDict\", \"src/click/utils.py:R,make_str,echo,open_file,format_filename,get_app_dir\"]\nPrioritize different Click behaviors, categories, and modules. Avoid duplicate or renamed variants of the same behavior. Choose focused, self-contained features that can be genuinely implemented end-to-end without OS-wide monkeypatching or stubbed I/O. Each behavior <= 120 words. Return JSON matching the schema.",
+  "prompt_sha256": "c6cb5057ee8a2b75c9f74e43769bdd9ecaa3bb76c447a14f20667c89852daa91",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "proposals": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "slug": {
+                "type": "STRING"
+              },
+              "title": {
+                "type": "STRING"
+              },
+              "category": {
+                "type": "STRING"
+              },
+              "behavior": {
+                "type": "STRING"
+              },
+              "target_file": {
+                "type": "STRING"
+              },
+              "model_after": {
+                "type": "STRING"
+              },
+              "new_symbols": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              },
+              "public_names": {
+                "type": "ARRAY",
+                "items": {
+                  "type": "STRING"
+                }
+              }
+            },
+            "required": [
+              "slug",
+              "title",
+              "category",
+              "behavior",
+              "target_file",
+              "model_after",
+              "new_symbols",
+              "public_names"
+            ]
+          }
+        }
+      },
+      "required": [
+        "proposals"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 18.11
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"proposals\": [\n    {\n      \"slug\": \"ip-address-param-type\",\n      \"title\": \"IP Address Parameter Type\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds an IPAddress type to types.py that validates input strings as valid IPv4 or IPv6 addresses using the ipaddress module, raising a BadParameter error if invalid.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"Choice\",\n      \"new_symbols\": [\"IPAddress\"],\n      \"public_names\": [\"IPAddress\"]\n    },\n    {\n      \"slug\": \"email-validation-param\",\n      \"title\": \"Email Address Validation\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Introduces an Email type that validates input strings against a standard email format regex, ensuring parameters are valid email addresses before reaching the command logic.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"Email\"],\n      \"public_names\": [\"Email\"]\n    },\n    {\n      \"slug\": \"command-group-alias\",\n      \"title\": \"Command Group Aliasing\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allows defining aliases for commands within a Group, enabling users to invoke the same command via multiple names, with help text automatically reflecting the primary name.\",\n      \"target_file\": \"src/click/core.py\",\n      \"model_after\": \"Command\",\n      \"new_symbols\": [\"CommandAlias\"],\n      \"public_names\": [\"CommandAlias\"]\n    },\n    {\n      \"slug\": \"auto-pager-decorator\",\n      \"title\": \"Auto-Pager Decorator\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Adds a @use_pager decorator that automatically pipes the command output to the system pager if the output exceeds the terminal height, simplifying long-form CLI output.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"pass_context\",\n      \"new_symbols\": [\"use_pager\"],\n      \"public_names\": [\"use_pager\"]\n    },\n    {\n      \"slug\": \"cli-runner-env-mock\",\n      \"title\": \"Environment Variable Mocking\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Extends CliRunner to include an env_vars parameter, allowing tests to easily inject or override environment variables for a specific command invocation without modifying os.environ.\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"CliRunner\",\n      \"new_symbols\": [\"CliRunnerEnv\"],\n      \"public_names\": [\"CliRunnerEnv\"]\n    },\n    {\n      \"slug\": \"terminal-spinner-ui\",\n      \"title\": \"Terminal Spinner UI\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Adds a simple Spinner class to termui.py that provides a context manager for displaying a loading animation in the terminal during long-running operations.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"ProgressBar\",\n      \"new_symbols\": [\"Spinner\"],\n      \"public_names\": [\"Spinner\"]\n    },\n    {\n      \"slug\": \"range-param-type\",\n      \"title\": \"Numeric Range Parameter\",\n      \"category\": \"new parameter type\",\n      \"behavior\": \"Adds a Range type that accepts a min and max value, validating that the provided integer or float falls within the inclusive bounds, raising a BadParameter error otherwise.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"Range\"],\n      \"public_names\": [\"Range\"]\n    },\n    {\n      \"slug\": \"help-section-grouping\",\n      \"title\": \"Help Section Grouping\",\n      \"category\": \"command behaviour or help formatting\",\n      \"behavior\": \"Allows developers to group options in the help output under custom headers, improving readability for commands with a large number of parameters.\",\n      \"target_file\": \"src/click/formatting.py\",\n      \"model_after\": \"HelpFormatter\",\n      \"new_symbols\": [\"HelpSection\"],\n      \"public_names\": [\"HelpSection\"]\n    },\n    {\n      \"slug\": \"confirm-timeout\",\n      \"title\": \"Confirm with Timeout\",\n      \"category\": \"terminal or shell utility\",\n      \"behavior\": \"Extends the confirm() function to accept a timeout parameter, defaulting to a specific value if the user does not provide input within the specified duration.\",\n      \"target_file\": \"src/click/termui.py\",\n      \"model_after\": \"confirm\",\n      \"new_symbols\": [\"confirm_with_timeout\"],\n      \"public_names\": [\"confirm_with_timeout\"]\n    },\n    {\n      \"slug\": \"deprecated-option-warning\",\n      \"title\": \"Deprecated Option Warning\",\n      \"category\": \"decorator or API convenience\",\n      \"behavior\": \"Adds a 'deprecated' flag to the option decorator that triggers a warning message to stderr when the option is used, without breaking current functionality.\",\n      \"target_file\": \"src/click/decorators.py\",\n      \"model_after\": \"option\",\n      \"new_symbols\": [\"deprecated_option\"],\n      \"public_names\": [\"deprecated_option\"]\n    },\n    {\n      \"slug\": \"file-extension-validator\",\n      \"title\": \"File Extension Validator\",\n      \"category\": \"option or argument validation\",\n      \"behavior\": \"Adds a FileExtension type that validates that a provided file path ends with one of the allowed extensions, useful for enforcing input file formats.\",\n      \"target_file\": \"src/click/types.py\",\n      \"model_after\": \"ParamType\",\n      \"new_symbols\": [\"FileExtension\"],\n      \"public_names\": [\"FileExtension\"]\n    },\n    {\n      \"slug\": \"test-result-assertion\",\n      \"title\": \"Test Result Assertion Helpers\",\n      \"category\": \"testing utility\",\n      \"behavior\": \"Adds helper methods to the Result object returned by CliRunner to simplify assertions on exit codes and output content, such as assert_success() or assert_output_contains().\",\n      \"target_file\": \"src/click/testing.py\",\n      \"model_after\": \"Result\",\n      \"new_symbols\": [\"ResultAssertions\"],\n      \"public_names\": [\"ResultAssertions\"]\n    }\n  ]\n}",
+  "usage": {
+    "promptTokenCount": 860,
+    "candidatesTokenCount": 1510,
+    "totalTokenCount": 2370,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 860
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

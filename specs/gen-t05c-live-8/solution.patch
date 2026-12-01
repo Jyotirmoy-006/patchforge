@@ -1,0 +1,39 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+index c4aa2de..9e34fa1 100644
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -1,6 +1,7 @@
+ from __future__ import annotations
+ 
+ import collections.abc as cabc
++import types
+ from contextlib import contextmanager
+ from gettext import gettext as _
+ 
+@@ -107,6 +108,26 @@ def wrap_text(
+     return "\n\n".join(rv)
+ 
+ 
++class HelpSection:
++    name: str
++    formatter: HelpFormatter
++
++    def __init__(self, formatter: HelpFormatter, name: str) -> None:
++        if not isinstance(name, str) or not name:
++            raise ValueError("Section name must be a non-empty string")
++        self.formatter = formatter
++        self.name = name
++
++    @contextmanager
++    def __enter__(self) -> cabc.Generator[None]:
++        with self.formatter.section(self.name):
++            yield
++
++    def __exit__(self, exc_type: type[BaseException] | None, exc_value: BaseException | None, traceback: types.TracebackType | None) -> None:
++        pass
++
++    def __repr__(self) -> str:
++        return f"<HelpSection {self.name!r}>"
+ class HelpFormatter:
+     """This class helps with formatting text-based help pages.  It's
+     usually just needed for very special internal cases, but it's also

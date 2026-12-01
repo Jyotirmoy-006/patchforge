@@ -1,0 +1,120 @@
+{
+  "purpose": "author-impl-1-r3",
+  "prompt": "Focused repair for baseline_collection_failed (pytest failed to collect tests at the pinned base commit).\n\nImport/collection error details:\ntests/test_ip_address_param_type.py:4: in <module>\nE   ImportError: cannot import name 'IPAddress' from 'click.types' (/work/src/click/types.py)\n\nPytest output:\nFeature test collection failed at base commit (rc=2).\n==================================== ERRORS ====================================\n_____________ ERROR collecting tests/test_ip_address_param_type.py _____________\nImportError while importing test module '/work/tests/test_ip_address_param_type.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.12/importlib/__init__.py:90: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\ntests/test_ip_address_param_type.py:4: in <module>\n    from click.types import IPAddress\nE   ImportError: cannot import name 'IPAddress' from 'click.types' (/work/src/click/types.py)\n=========================== short test summary info ============================\nERROR tests/test_ip_address_param_type.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.10s\n\nFeature contract:\nBehavior: Adds an IPAddress type to types.py that validates input strings as valid IPv4 or IPv6 addresses using the ipaddress module, raising a BadParameter error if invalid.\n\ninstruction.md:\nThis change introduces the `IPAddress` parameter type to `click.types`. The `IPAddress` class validates input strings as valid IPv4 or IPv6 addresses using the standard library `ipaddress` module. It raises a `BadParameter` error if the input is invalid. The `IPAddress` type is exposed as a public symbol in `click.types` and `click.__init__`.\n\nCurrent test_file_text:\nimport pytest\nimport click\nimport ipaddress\nfrom click.types import IPAddress\n\ndef test_ip_address_valid():\n    ip_type = IPAddress()\n    assert ip_type.convert(\"127.0.0.1\", None, None) == ipaddress.IPv4Address(\"127.0.0.1\")\n    assert ip_type.convert(\"::1\", None, None) == ipaddress.IPv6Address(\"::1\")\n\ndef test_ip_address_invalid():\n    ip_type = IPAddress()\n    with pytest.raises(click.BadParameter) as exc:\n        ip_type.convert(\"not-an-ip\", None, None)\n    assert \"not a valid IP address\" in str(exc.value)\n\ndef test_ip_address_name():\n    assert IPAddress().name == \"ip address\"\n\ndef test_ip_address_repr():\n    assert repr(IPAddress()) == \"IPAddress()\"\n\ndef test_ip_address_already_converted():\n    ip_type = IPAddress()\n    val = ipaddress.IPv4Address(\"192.168.1.1\")\n    assert ip_type.convert(val, None, None) is val\n\ndef test_ip_address_integration():\n    @click.command()\n    @click.option(\"--ip\", type=click.IPAddress())\n    def cli(ip):\n        click.echo(str(ip))\n\n    runner = click.testing.CliRunner()\n    result = runner.invoke(cli, [\"--ip\", \"10.0.0.1\"])\n    assert result.exit_code == 0\n    assert result.output.strip() == \"10.0.0.1\"\n\ndef test_ip_address_integration_fail():\n    @click.command()\n    @click.option(\"--ip\", type=click.IPAddress())\n    def cli(ip):\n        click.echo(str(ip))\n\n    runner = click.testing.CliRunner()\n    result = runner.invoke(cli, [\"--ip\", \"999.999.999.999\"])\n    assert result.exit_code != 0\n    assert \"Invalid value\" in result.output\n\nInstructions:\n- Return mode='test_only' with only the revised test_file_text (instruction.md and solution.patch will be preserved unchanged).\n- Move imports of newly introduced symbols inside each test function or resolve them through an existing module inside the test so pytest collects all tests at both the pinned base commit and the patched commit.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.",
+  "prompt_sha256": "0e651a93237952ef63d3609fa6b3b31fb46b362b6d72452c13ac87decaa6265f",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 503,
+      "latency_sec": 12.547,
+      "error": "{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+    },
+    {
+      "model": "models/gemini-3.1-flash-lite",
+      "status": 200,
+      "latency_sec": 3.546
+    }
+  ],
+  "model": "models/gemini-3.1-flash-lite",
+  "model_version": "gemini-3.1-flash-lite",
+  "text": "{\n  \"mode\": \"test_only\",\n  \"test_file_text\": \"import pytest\\nimport click\\nimport ipaddress\\n\\ndef test_ip_address_valid():\\n    from click.types import IPAddress\\n    ip_type = IPAddress()\\n    assert ip_type.convert(\\\"127.0.0.1\\\", None, None) == ipaddress.IPv4Address(\\\"127.0.0.1\\\")\\n    assert ip_type.convert(\\\"::1\\\", None, None) == ipaddress.IPv6Address(\\\"::1\\\")\\n\\ndef test_ip_address_invalid():\\n    from click.types import IPAddress\\n    ip_type = IPAddress()\\n    with pytest.raises(click.BadParameter) as exc:\\n        ip_type.convert(\\\"not-an-ip\\\", None, None)\\n    assert \\\"not a valid IP address\\\" in str(exc.value)\\n\\ndef test_ip_address_name():\\n    from click.types import IPAddress\\n    assert IPAddress().name == \\\"ip address\\\"\\n\\ndef test_ip_address_repr():\\n    from click.types import IPAddress\\n    assert repr(IPAddress()) == \\\"IPAddress()\\\"\\n\\ndef test_ip_address_already_converted():\\n    from click.types import IPAddress\\n    ip_type = IPAddress()\\n    val = ipaddress.IPv4Address(\\\"192.168.1.1\\\")\\n    assert ip_type.convert(val, None, None) is val\\n\\ndef test_ip_address_integration():\\n    @click.command()\\n    @click.option(\\\"--ip\\\", type=click.IPAddress())\\n    def cli(ip):\\n        click.echo(str(ip))\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"--ip\\\", \\\"10.0.0.1\\\"])\\n    assert result.exit_code == 0\\n    assert result.output.strip() == \\\"10.0.0.1\\\"\\n\\ndef test_ip_address_integration_fail():\\n    @click.command()\\n    @click.option(\\\"--ip\\\", type=click.IPAddress())\\n    def cli(ip):\\n        click.echo(str(ip))\\n\\n    runner = click.testing.CliRunner()\\n    result = runner.invoke(cli, [\\\"--ip\\\", \\\"999.999.999.999\\\"])\\n    assert result.exit_code != 0\\n    assert \\\"Invalid value\\\" in result.output\"\n}",
+  "usage": {
+    "promptTokenCount": 1422,
+    "candidatesTokenCount": 619,
+    "totalTokenCount": 2041,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 1422
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

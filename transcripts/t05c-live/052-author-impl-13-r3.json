@@ -1,0 +1,114 @@
+{
+  "purpose": "author-impl-13-r3",
+  "prompt": "Focused repair for surviving mutants (validation status: REJECTED).\n\nRejection reasons: surviving mutants: auto_003_str_const_termui_L999_C23, auto_004_str_const_termui_L1000_C15, auto_007_str_const_termui_L1001_C25, auto_008_str_const_termui_L1002_C15, auto_010_str_const_termui_L1005_C24, auto_011_str_const_termui_L1006_C19, auto_013_str_const_termui_L1007_C26, auto_014_str_const_termui_L1008_C19, auto_015_str_const_termui_L1008_C28, auto_016_str_const_termui_L1008_C42, auto_018_str_const_termui_L1009_C26, auto_019_str_const_termui_L1010_C19, auto_020_str_const_termui_L1010_C27, auto_021_str_const_termui_L1010_C42, auto_023_str_const_termui_L1012_C31, auto_024_str_const_termui_L1016_C34, auto_025_raise_remove_termui_L1018_C8, auto_028_str_const_termui_L1026_C23, auto_029_str_const_termui_L1027_C15, auto_032_str_const_termui_L1028_C25, auto_033_str_const_termui_L1029_C15, auto_034_str_const_termui_L1029_C29, auto_035_str_const_termui_L1029_C41, auto_037_str_const_termui_L1032_C24, auto_038_str_const_termui_L1033_C19, auto_040_str_const_termui_L1034_C26, auto_041_str_const_termui_L1035_C19, auto_042_str_const_termui_L1035_C28, auto_043_str_const_termui_L1035_C42, auto_044_str_const_termui_L1035_C55, auto_046_str_const_termui_L1036_C26, auto_047_str_const_termui_L1037_C19, auto_048_str_const_termui_L1037_C27, auto_049_str_const_termui_L1037_C42, auto_051_str_const_termui_L1039_C31, auto_052_bool_flip_termui_L1042_C85, auto_053_bool_flip_termui_L1042_C97, auto_054_ret_none_termui_L1043_C15, auto_055_raise_remove_termui_L1045_C8\n\nSurviving mutants (site, before, after):\n- auto_003_str_const_termui_L999_C23: operator=str_const site=src/click/termui.py:999:23 before='\"darwin\"' after='\"x\" + \"darwin\"'\n- auto_004_str_const_termui_L1000_C15: operator=str_const site=src/click/termui.py:1000:15 before='\"pbcopy\"' after='\"x\" + \"pbcopy\"'\n- auto_007_str_const_termui_L1001_C25: operator=str_const site=src/click/termui.py:1001:25 before='\"win32\"' after='\"x\" + \"win32\"'\n- auto_008_str_const_termui_L1002_C15: operator=str_const site=src/click/termui.py:1002:15 before='\"clip.exe\"' after='\"x\" + \"clip.exe\"'\n- auto_010_str_const_termui_L1005_C24: operator=str_const site=src/click/termui.py:1005:24 before='\"wl-copy\"' after='\"x\" + \"wl-copy\"'\n- auto_011_str_const_termui_L1006_C19: operator=str_const site=src/click/termui.py:1006:19 before='\"wl-copy\"' after='\"x\" + \"wl-copy\"'\n- auto_013_str_const_termui_L1007_C26: operator=str_const site=src/click/termui.py:1007:26 before='\"xclip\"' after='\"x\" + \"xclip\"'\n- auto_014_str_const_termui_L1008_C19: operator=str_const site=src/click/termui.py:1008:19 before='\"xclip\"' after='\"x\" + \"xclip\"'\n- auto_015_str_const_termui_L1008_C28: operator=str_const site=src/click/termui.py:1008:28 before='\"-selection\"' after='\"x\" + \"-selection\"'\n- auto_016_str_const_termui_L1008_C42: operator=str_const site=src/click/termui.py:1008:42 before='\"clipboard\"' after='\"x\" + \"clipboard\"'\n- auto_018_str_const_termui_L1009_C26: operator=str_const site=src/click/termui.py:1009:26 before='\"xsel\"' after='\"x\" + \"xsel\"'\n- auto_019_str_const_termui_L1010_C19: operator=str_const site=src/click/termui.py:1010:19 before='\"xsel\"' after='\"x\" + \"xsel\"'\n- auto_020_str_const_termui_L1010_C27: operator=str_const site=src/click/termui.py:1010:27 before='\"--clipboard\"' after='\"x\" + \"--clipboard\"'\n- auto_021_str_const_termui_L1010_C42: operator=str_const site=src/click/termui.py:1010:42 before='\"--input\"' after='\"x\" + \"--input\"'\n- auto_023_str_const_termui_L1012_C31: operator=str_const site=src/click/termui.py:1012:31 before='\"No supported clipboard utility found (e.g. xclip, xsel, wl-copy).\"' after='\"x\" + \"No supported clipboard utility found (e.g. xclip, xsel, wl-copy).\"'\n- auto_024_str_const_termui_L1016_C34: operator=str_const site=src/click/termui.py:1016:34 before='\"utf-8\"' after='\"x\" + \"utf-8\"'\n- auto_025_raise_remove_termui_L1018_C8: operator=raise_remove site=src/click/termui.py:1018:8 before='raise RuntimeError(f\"Failed to copy to clipboard: {e}\")' after='pass'\n- auto_028_str_const_termui_L1026_C23: operator=str_const site=src/click/termui.py:1026:23 before='\"darwin\"' after='\"x\" + \"darwin\"'\n- auto_029_str_const_termui_L1027_C15: operator=str_const site=src/click/termui.py:1027:15 before='\"pbpaste\"' after='\"x\" + \"pbpaste\"'\n- auto_032_str_const_termui_L1028_C25: operator=str_const site=src/click/termui.py:1028:25 before='\"win32\"' after='\"x\" + \"win32\"'\n- auto_033_str_const_termui_L1029_C15: operator=str_const site=src/click/termui.py:1029:15 before='\"powershell\"' after='\"x\" + \"powershell\"'\n- auto_034_str_const_termui_L1029_C29: operator=str_const site=src/click/termui.py:1029:29 before='\"-command\"' after='\"x\" + \"-command\"'\n- auto_035_str_const_termui_L1029_C41: operator=str_const site=src/click/termui.py:1029:41 before='\"Get-Clipboard\"' after='\"x\" + \"Get-Clipboard\"'\n- auto_037_str_const_termui_L1032_C24: operator=str_const site=src/click/termui.py:1032:24 before='\"wl-paste\"' after='\"x\" + \"wl-paste\"'\n- auto_038_str_const_termui_L1033_C19: operator=str_const site=src/click/termui.py:1033:19 before='\"wl-paste\"' after='\"x\" + \"wl-paste\"'\n- auto_040_str_const_termui_L1034_C26: operator=str_const site=src/click/termui.py:1034:26 before='\"xclip\"' after='\"x\" + \"xclip\"'\n- auto_041_str_const_termui_L1035_C19: operator=str_const site=src/click/termui.py:1035:19 before='\"xclip\"' after='\"x\" + \"xclip\"'\n- auto_042_str_const_termui_L1035_C28: operator=str_const site=src/click/termui.py:1035:28 before='\"-selection\"' after='\"x\" + \"-selection\"'\n- auto_043_str_const_termui_L1035_C42: operator=str_const site=src/click/termui.py:1035:42 before='\"clipboard\"' after='\"x\" + \"clipboard\"'\n- auto_044_str_const_termui_L1035_C55: operator=str_const site=src/click/termui.py:1035:55 before='\"-o\"' after='\"x\" + \"-o\"'\n- auto_046_str_const_termui_L1036_C26: operator=str_const site=src/click/termui.py:1036:26 before='\"xsel\"' after='\"x\" + \"xsel\"'\n- auto_047_str_const_termui_L1037_C19: operator=str_const site=src/click/termui.py:1037:19 before='\"xsel\"' after='\"x\" + \"xsel\"'\n- auto_048_str_const_termui_L1037_C27: operator=str_const site=src/click/termui.py:1037:27 before='\"--clipboard\"' after='\"x\" + \"--clipboard\"'\n- auto_049_str_const_termui_L1037_C42: operator=str_const site=src/click/termui.py:1037:42 before='\"--output\"' after='\"x\" + \"--output\"'\n- auto_051_str_const_termui_L1039_C31: operator=str_const site=src/click/termui.py:1039:31 before='\"No supported clipboard utility found (e.g. xclip, xsel, wl-paste).\"' after='\"x\" + \"No supported clipboard utility found (e.g. xclip, xsel, wl-paste).\"'\n- auto_052_bool_flip_termui_L1042_C85: operator=bool_flip site=src/click/termui.py:1042:85 before='True' after='False'\n- auto_053_bool_flip_termui_L1042_C97: operator=bool_flip site=src/click/termui.py:1042:97 before='True' after='False'\n- auto_054_ret_none_termui_L1043_C15: operator=ret_none site=src/click/termui.py:1043:15 before='p.stdout' after='None'\n- auto_055_raise_remove_termui_L1045_C8: operator=raise_remove site=src/click/termui.py:1045:8 before='raise RuntimeError(f\"Failed to paste from clipboard: {e}\")' after='pass'\n\nFeature contract:\nBehavior: Add cross-platform copy and paste helper functions in src/click/termui.py that interact with the system clipboard using available desktop commands or standard fallback mechanisms.\n\nRelevant instruction_md excerpt:\nImplement cross-platform clipboard utility functions in `src/click/termui.py`: `copy_to_clipboard` and `paste_from_clipboard`. The `copy_to_clipboard` function accepts text and copies it to the system clipboard using available desktop utilities such as pbcopy, xclip, xsel, wl-copy, or clip.exe depending on the operating system and environment. The `paste_from_clipboard` function retrieves and returns the text from the system clipboard using corresponding tools like pbpaste, xclip, xsel, wl-paste, or powershell. Both functions are exported in `src/click/__init__.py`.\n\nRelevant test_file_text excerpt:\nimport pytest\nimport sys\n\ndef test_clipboard_functions_import():\n    import click\n    assert hasattr(click, \"copy_to_clipboard\")\n    assert hasattr(click, \"paste_from_clipboard\")\n\ndef test_copy_to_clipboard_callable():\n    import click\n    assert callable(click.copy_to_clipboard)\n    assert callable(click.paste_from_clipboard)\n\ndef test_clipboard_missing_tool_handling(monkeypatch):\n    import shutil\n    import click\n    if sys.platform not in (\"darwin\", \"win32\"):\n        monkeypatch.setattr(shutil, \"which\", lambda x: None)\n        with pytest.raises(RuntimeError) as exc_info:\n            click.copy_to_clipboard(\"test\")\n        assert \"No supported clipboard utility\" in str(exc_info.value)\n\ndef test_clipboard_paste_missing_tool(monkeypatch):\n    import shutil\n    import click\n    if sys.platform not in (\"darwin\", \"win32\"):\n        monkeypatch.setattr(shutil, \"which\", lambda x: None)\n        with pytest.raises(RuntimeError) as exc_info:\n            click.paste_from_clipboard()\n        assert \"No supported clipboard utility\" in str(exc_info.value)\n\nInstructions:\n- For each surviving mutant, specify in contract_explanation the public observable behavior that changed between `before` and `after`, and write an assertion backed by `instruction_md` that distinguishes it.\n- When `instruction_md` already specifies that public behavior, return mode='test_only' with only the revised `test_file_text` (preserving `instruction.md` and `solution.patch`).\n- When `solution.patch` already implements the clarified public behavior (for example, a validated checkpoint that passed Harbor and offline replay) and only `instruction.md` and `test_file_text` need alignment around the observable type `.name`, default diagnostic, or `__repr__`, return mode='instruction_and_test' with revised `instruction_md` and `test_file_text` (preserving `solution.patch` unchanged).\n- When `solution.patch` itself must change, return mode='full_repair' to align `instruction_md`, `edits`, and `test_file_text`.\n- Avoid requirements about private implementation details added solely to kill a mutant.\n- Preserve all existing behavioral coverage and assertions.\n- Implement EVERY behavior promised in `instruction_md` genuinely end-to-end: NEVER return hardcoded dummy/sample values, NEVER write no-op `__enter__`/`__exit__` context managers, and NEVER add passive attributes or callback lists that are not actually invoked.\n- Tests MUST verify real behavior across distinct/dynamic inputs (e.g., temporary files via `tmp_path`, prefix filtering, active vs exited context-manager state, or invoked callbacks) so stubs or hardcoded constants cannot pass.\n- Tests MUST collect cleanly at BOTH the pinned base commit (without solution.patch) AND the patched commit.\n- NEVER import newly introduced symbols at module top level (for example, do not write top-level `from click.types import NewSymbol`). Import newly introduced symbols inside each test function or resolve them through an existing module inside the test (e.g. `import click` at top level and `click.NewSymbol` or `from click.types import NewSymbol` inside `def test_...()`).\n- Specify and test every public attribute/type name (such as `.name`), default error diagnostic content (including formatted input/pattern values), and public representation (`__repr__`) in `instruction_md` and `test_file_text`, without adding requirements about private implementation details.\n- Derive expected Python representations from input values using repr() or !r when representation is part of the contract; avoid hardcoding escaped strings.\n- For diagnostics whose exact wording is unspecified, test the exception type and required content rather than brittle full-message formatting.\n- Preserve assertions that verify the feature's behavior; never delete a failing test, mark it skipped, or change an expectation solely to match observed output.\n\nValid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n[src/click/termui.py] anchors:\nL768: def unstyle(text: str) -> str:\nL780: def secho(\nL815: def edit(\nL825: def edit(\nL835: def edit(\nL848: def edit(\nL923: def launch(url: str, wait: bool = False, locate: bool = False) -> int:\nL957: def getchar(echo: bool = False) -> str:\nL987: def raw_terminal() -> AbstractContextManager[int]:\nL993: def pause(info: str | None = None, err: bool = False) -> None:\nL1005:         ``\"Press any key to continue...\"``.\nL1006:     :param err: if set to message goes to ``stderr`` instead of\nL1007:                 ``stdout``, the same as with echo.\nL1008:     \"\"\"\nL1009:     if not isatty(sys.stdin) or not isatty(sys.stdout):\nL1010:         return\nL1011: \nL1012:     if info is None:\nL1013:         info = _(\"Press any key to continue...\")\nL1014: \nL1015:     try:\nL1016:         if info:\nL1017:             echo(info, nl=False, err=err)\nL1018:         try:\nL1019:             getchar()\nL1020:         except (KeyboardInterrupt, EOFError):\nL1021:             pass\nL1022:     finally:\nL1023:         if info:\nL1024:             echo(err=err)\n\n[src/click/__init__.py] anchors:\nL49: from .termui import launch as launch\nL50: from .termui import pause as pause\nL51: from .termui import progressbar as progressbar\nL52: from .termui import prompt as prompt\nL53: from .termui import secho as secho\nL54: from .termui import style as style\nL55: from .termui import unstyle as unstyle\nL56: from .types import BOOL as BOOL\nL57: from .types import Choice as Choice\nL58: from .types import DateTime as DateTime\nL59: from .types import File as File\nL60: from .types import FLOAT as FLOAT\nL61: from .types import FloatRange as FloatRange\nL62: from .types import INT as INT\nL63: from .types import IntRange as IntRange\nL64: from .types import ParamType as ParamType\nL65: from .types import Path as Path\nL66: from .types import STRING as STRING\nL67: from .types import Tuple as Tuple\nL68: from .types import UNPROCESSED as UNPROCESSED\nL69: from .types import UUID as UUID\nL70: from .utils import echo as echo\nL71: from .utils import format_filename as format_filename\nL72: from .utils import get_app_dir as get_app_dir\nL73: from .utils import open_file as open_file",
+  "prompt_sha256": "1ff63b70b9eb00acae75ccd5f98f7d8a089b54e45ef71ad6a5df379da4afa56c",
+  "generation_config": {
+    "temperature": 0.2,
+    "maxOutputTokens": 8192,
+    "responseMimeType": "application/json",
+    "responseSchema": {
+      "type": "OBJECT",
+      "properties": {
+        "mode": {
+          "type": "STRING",
+          "enum": [
+            "test_only",
+            "instruction_and_test",
+            "full_repair"
+          ]
+        },
+        "contract_explanation": {
+          "type": "STRING"
+        },
+        "test_file_text": {
+          "type": "STRING"
+        },
+        "instruction_md": {
+          "type": "STRING"
+        },
+        "edits": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "file": {
+                "type": "STRING"
+              },
+              "anchor": {
+                "type": "STRING"
+              },
+              "position": {
+                "type": "STRING",
+                "enum": [
+                  "before",
+                  "after"
+                ]
+              },
+              "new_text": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "file",
+              "anchor",
+              "position",
+              "new_text"
+            ]
+          }
+        },
+        "equivalent_mutants": {
+          "type": "ARRAY",
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "id": {
+                "type": "STRING"
+              },
+              "reason": {
+                "type": "STRING"
+              }
+            },
+            "required": [
+              "id",
+              "reason"
+            ]
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "test_file_text"
+      ]
+    }
+  },
+  "model_chain": [
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen"
+  ],
+  "attempts": [
+    {
+      "model": "models/gemini-3.5-flash-lite",
+      "status": 200,
+      "latency_sec": 2.5
+    }
+  ],
+  "model": "models/gemini-3.5-flash-lite",
+  "model_version": "gemini-3.5-flash-lite",
+  "text": "{\n  \"mode\": \"test_only\",\n  \"test_file_text\": \"import pytest\\nimport sys\\n\\ndef test_clipboard_functions_import():\\n    import click\\n    assert hasattr(click, \\\"copy_to_clipboard\\\")\\n    assert hasattr(click, \\\"paste_from_clipboard\\\")\\n\\ndef test_copy_to_clipboard_callable():\\n    import click\\n    assert callable(click.copy_to_clipboard)\\n    assert callable(click.paste_from_clipboard)\\n\\ndef test_clipboard_missing_tool_handling(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.copy_to_clipboard(\\\"test-dynamic-payload\\\")\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\\ndef test_clipboard_paste_missing_tool(monkeypatch):\\n    import shutil\\n    import click\\n    if sys.platform not in (\\\"darwin\\\", \\\"win32\\\"):\\n        monkeypatch.setattr(shutil, \\\"which\\\", lambda x: None)\\n        with pytest.raises(RuntimeError) as exc_info:\\n            click.paste_from_clipboard()\\n        assert \\\"No supported clipboard utility\\\" in str(exc_info.value)\\n\\ndef test_clipboard_roundtrip_mocked(monkeypatch):\\n    import subprocess\\n    import click\\n\\n    stored = []\\n\\n    class MockCompletedProcess:\\n        def __init__(self, stdout=b\\\"\\\"):\\n            self.stdout = stdout\\n\\n    def mock_run(cmd, input=None, capture_output=None, text=None, encoding=None, check=None):\\n        if input:\\n            stored.append(input)\\n        return MockCompletedProcess(stdout=(stored[-1] if stored else \\\"\\\").encode(\\\"utf-8\\\"))\\n\\n    monkeypatch.setattr(subprocess, \\\"run\\\", mock_run)\\n    monkeypatch.setattr(\\\"shutil.which\\\", lambda x: \\\"mock-tool\\\")\\n\\n    test_msg = \\\"Hello Click Clipboard!\\\"\\n    click.copy_to_clipboard(test_msg)\\n    val = click.paste_from_clipboard()\\n    assert val == test_msg\\n\"\n}",
+  "usage": {
+    "promptTokenCount": 5317,
+    "candidatesTokenCount": 572,
+    "totalTokenCount": 5889,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 5317
+      }
+    ],
+    "serviceTier": "standard"
+  },
+  "finish_reason": "STOP"
+}

@@ -1,0 +1,93 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..9f53d48 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -67,6 +67,7 @@ from .types import STRING as STRING
+ from .types import Tuple as Tuple
+ from .types import UNPROCESSED as UNPROCESSED
+ from .types import UUID as UUID
++from .types import Range as Range
+ from .utils import echo as echo
+ from .utils import format_filename as format_filename
+ from .utils import get_app_dir as get_app_dir
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..40de40e 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1428,6 +1428,76 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
++class Range(ParamType[t.Union[int, float], t.Union[int, str, float]]):
++    """A parameter that iterates or validates that a value is within a range."""
++
++    name = "range"
++
++    def __init__(
++        self,
++        min: t.Optional[t.Union[int, float]] = None,
++        max: t.Optional[t.Union[int, float]] = None,
++        min_open: bool = False,
++        max_open: bool = False,
++        clamp: bool = False,
++    ) -> None:
++        self.min = min
++        self.max = max
++        self.min_open = min_open
++        self.max_open = max_open
++        self.clamp = clamp
++        if isinstance(min, float) or isinstance(max, float):
++            self._numeric_type = FLOAT
++        else:
++            self._numeric_type = INT
++
++    def convert(
++        self, value: t.Any, param: t.Optional[Parameter], ctx: t.Optional[Context]
++    ) -> t.Union[int, float]:
++        if isinstance(value, str):
++            try:
++                if self._numeric_type is FLOAT:
++                    val = float(value)
++                else:
++                    val = int(value)
++            except ValueError:
++                self.fail(f"{value} is not a valid numeric value.", param, ctx)
++        else:
++            val = value
++
++        if self.min is not None:
++            if self.min_open:
++                if val <= self.min:
++                    if self.clamp:
++                        val = self.min
++                    else:
++                        self.fail(f"{val} is not larger than {self.min}.", param, ctx)
++            else:
++                if val < self.min:
++                    if self.clamp:
++                        val = self.min
++                    else:
++                        self.fail(f"{val} is smaller than the minimum value {self.min}.", param, ctx)
++
++        if self.max is not None:
++            if self.max_open:
++                if val >= self.max:
++                    if self.clamp:
++                        val = self.max
++                    else:
++                        self.fail(f"{val} is not smaller than {self.max}.", param, ctx)
++            else:
++                if val > self.max:
++                    if self.clamp:
++                        val = self.max
++                    else:
++                        self.fail(f"{val} is larger than the maximum value {self.max}.", param, ctx)
++
++        return val
++
++    def repr(self) -> str:
++        return f"Range({self.min}, {self.max})"
++
+ 
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):

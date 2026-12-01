@@ -1,0 +1,77 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..4989b8e 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -46,6 +46,8 @@ from .termui import echo_via_pager as echo_via_pager
+ from .termui import edit as edit
+ from .termui import get_pager_file as get_pager_file
+ from .termui import getchar as getchar
++from .termui import copy_to_clipboard as copy_to_clipboard
++from .termui import paste_from_clipboard as paste_from_clipboard
+ from .termui import launch as launch
+ from .termui import pause as pause
+ from .termui import progressbar as progressbar
+diff --git a/src/click/termui.py b/src/click/termui.py
+index 8fe0085..d5cc78f 100644
+--- a/src/click/termui.py
++++ b/src/click/termui.py
+@@ -990,6 +990,59 @@ def raw_terminal() -> AbstractContextManager[int]:
+     return f()
+ 
+ 
++
++def copy_to_clipboard(text: str) -> None:
++    """Copy text to the system clipboard."""
++    import subprocess
++    import sys
++
++    if sys.platform == "darwin":
++        cmd = ["pbcopy"]
++    elif sys.platform == "win32":
++        cmd = ["clip.exe"]
++    else:
++        import shutil
++        if shutil.which("wl-copy"):
++            cmd = ["wl-copy"]
++        elif shutil.which("xclip"):
++            cmd = ["xclip", "-selection", "clipboard"]
++        elif shutil.which("xsel"):
++            cmd = ["xsel", "--clipboard", "--input"]
++        else:
++            raise RuntimeError("No supported clipboard utility found (e.g. xclip, xsel, wl-copy).")
++
++    try:
++        p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
++        p.communicate(text.encode("utf-8"))
++    except Exception as e:
++        raise RuntimeError(f"Failed to copy to clipboard: {e}")
++
++
++def paste_from_clipboard() -> str:
++    """Paste text from the system clipboard."""
++    import subprocess
++    import sys
++
++    if sys.platform == "darwin":
++        cmd = ["pbpaste"]
++    elif sys.platform == "win32":
++        cmd = ["powershell", "-command", "Get-Clipboard"]
++    else:
++        import shutil
++        if shutil.which("wl-paste"):
++            cmd = ["wl-paste"]
++        elif shutil.which("xclip"):
++            cmd = ["xclip", "-selection", "clipboard", "-o"]
++        elif shutil.which("xsel"):
++            cmd = ["xsel", "--clipboard", "--output"]
++        else:
++            raise RuntimeError("No supported clipboard utility found (e.g. xclip, xsel, wl-paste).")
++
++    try:
++        p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
++        return p.stdout
++    except Exception as e:
++        raise RuntimeError(f"Failed to paste from clipboard: {e}")
+ def pause(info: str | None = None, err: bool = False) -> None:
+     """This command stops execution and waits for the user to press any
+     key to continue.  This is similar to the Windows batch "pause"
