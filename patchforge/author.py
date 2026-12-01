@@ -1184,7 +1184,7 @@ def run_author(
                     "test_file_text": resume_seed["test_file_text"],
                     "edits": [],
                     "survivors": list(resume_seed["survivors"]),
-                    "reasons": list(resume_seed["reasons"]),
+                    "reasons": ([repair_goal] if repair_goal else []) + list(resume_seed["reasons"]),
                 }
             focused_prompt = build_mutation_repair_prompt(
                 prop=prop,
