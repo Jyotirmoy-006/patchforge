@@ -27,11 +27,21 @@ DEFAULT_MODELS = [
 ]
 
 
+DEFAULT_AUTHOR_MODELS = [
+    "models/gemini-3.1-flash-lite",
+    "models/gemini-3.5-flash-lite",
+    "models/gemini-3.5-flash",
+    "models/gemini-3.6-flash",
+    "models/gemini-4-hydrogen",
+]
+
+
 def load_llm_config(config_path: Path | None = None) -> dict[str, Any]:
     """Load config/llm.json or return defaults when missing."""
     path = config_path if config_path is not None else Path("config/llm.json")
     defaults: dict[str, Any] = {
         "models": list(DEFAULT_MODELS),
+        "author_models": list(DEFAULT_AUTHOR_MODELS),
         "max_requests_per_run": 150,
         "timeout_sec": 120,
     }
@@ -60,6 +70,8 @@ def load_provider(
     max_requests: int | None = None,
     root_dir: Path | None = None,
     max_transient_attempts: int = 5,
+    models: list[str] | None = None,
+    purpose_group: str = "default",
 ) -> tuple[GeminiProvider | ReplayProvider, UsageLedger]:
     """Build a GeminiProvider ('live') or ReplayProvider ('replay') with its UsageLedger."""
     base = root_dir if root_dir is not None else Path.cwd()
@@ -82,8 +94,14 @@ def load_provider(
     if not api_key:
         raise ValueError("PATCHFORGE_LLM_API_KEY is not set in environment or .env")
     recorder = TranscriptRecorder(run_dir)
+    if models is not None:
+        model_list = list(models)
+    elif purpose_group == "author":
+        model_list = list(cfg.get("author_models") or cfg["models"])
+    else:
+        model_list = list(cfg["models"])
     provider = GeminiProvider(
-        list(cfg["models"]),
+        model_list,
         api_key,
         ledger,
         recorder,

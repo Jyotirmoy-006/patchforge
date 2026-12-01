@@ -78,6 +78,16 @@ class GeminiProvider:
         self._rng = random.Random(rng_seed)
         self._jitter_frac = jitter_frac
         self._max_transient_attempts = max_transient_attempts
+        self._last_success_model: str | None = None
+        self._model_failures: dict[str, int] = {}
+
+    def _ordered_models(self) -> list[str]:
+        """Prefer last successful model and defer models with repeated transient/quota failures."""
+        healthy = [m for m in self.models if self._model_failures.get(m, 0) < 2]
+        deferred = [m for m in self.models if self._model_failures.get(m, 0) >= 2]
+        if self._last_success_model and self._last_success_model in healthy:
+            healthy = [self._last_success_model] + [m for m in healthy if m != self._last_success_model]
+        return healthy + deferred
 
     def _backoff(self, attempt_idx: int) -> None:
         base = float(2 ** attempt_idx)  # 2, 4, 8, 16 for attempt_idx 1..4
@@ -108,18 +118,21 @@ class GeminiProvider:
 
         all_attempts: list[dict[str, Any]] = []
         model_reasons: dict[str, str] = {}
+        ordered_models = self._ordered_models()
 
-        for model in self.models:
+        for model in ordered_models:
             model_path = model if model.startswith("models/") else f"models/{model}"
             url = f"{self.base_url}/{model_path}:generateContent"
             try:
                 res = self._call_one_model(model, url, body_bytes, all_attempts)
+                self._last_success_model = model
+                self._model_failures[model] = 0
                 if self.transcripts is not None:
                     self.transcripts.record(
                         purpose=purpose,
                         prompt=prompt,
                         generation_config=gen_cfg,
-                        model_chain=self.models,
+                        model_chain=ordered_models,
                         attempts=all_attempts,
                         text=res.text,
                         model=res.model,
@@ -129,6 +142,9 @@ class GeminiProvider:
                     )
                 return res
             except (ModelUnavailable, QuotaExceeded, TransientError) as exc:
+                self._model_failures[model] = self._model_failures.get(model, 0) + 1
+                if self._last_success_model == model:
+                    self._last_success_model = None
                 model_reasons[model] = redact_secret(str(exc), self.api_key)
 
         if self.transcripts is not None:
@@ -136,7 +152,7 @@ class GeminiProvider:
                 purpose=purpose,
                 prompt=prompt,
                 generation_config=gen_cfg,
-                model_chain=self.models,
+                model_chain=ordered_models,
                 attempts=all_attempts,
                 text=None,
                 model=None,

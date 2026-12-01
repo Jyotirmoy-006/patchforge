@@ -1224,6 +1224,182 @@ class TestAuthor(unittest.TestCase):
             self.assertFalse(ok_miss)
             self.assertIn("missing validation.json", reason_miss)
 
+    def test_t05a_author_model_ordering_and_adaptive_fallback_ledger(self) -> None:
+        import io
+        import urllib.error
+        from patchforge.llm import load_provider
+        from patchforge.llm.gemini import GeminiProvider
+        from patchforge.llm.ledger import UsageLedger
+
+        real_root = Path(__file__).resolve().parent.parent
+        with patch.dict("os.environ", {"PATCHFORGE_LLM_API_KEY": "FAKE_KEY"}, clear=False):
+            with tempfile.TemporaryDirectory() as td:
+                tmp_root = Path(td)
+                (tmp_root / "config").mkdir(parents=True)
+                (tmp_root / "config" / "llm.json").write_text(
+                    (real_root / "config" / "llm.json").read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                prov_auth, _ = load_provider("live", "ord-a", root_dir=tmp_root, purpose_group="author")
+                self.assertEqual(prov_auth.models[:2], ["models/gemini-3.1-flash-lite", "models/gemini-3.5-flash-lite"])
+                prov_def, _ = load_provider("live", "ord-d", root_dir=tmp_root, purpose_group="default")
+                self.assertEqual(prov_def.models[0], "models/gemini-4-hydrogen")
+
+                ledger = UsageLedger("t05a-adapt", tmp_root / "transcripts" / "t05a-adapt" / "ledger.json", max_requests=10)
+                seen_urls: list[str] = []
+
+                def _fake_urlopen(req, timeout=30):
+                    seen_urls.append(req.full_url)
+                    # m1 always 503s; m2 succeeds on calls 1..2 then 503s; m3 succeeds on call 3
+                    if "/models/m1:" in req.full_url:
+                        raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, io.BytesIO(b"overloaded"))
+                    if "/models/m2:" in req.full_url and len([u for u in seen_urls if "/models/m2:" in u]) <= 2:
+                        body = json.dumps({"candidates": [{"content": {"parts": [{"text": "ok"}]}, "finishReason": "STOP"}], "usageMetadata": {"totalTokenCount": 5}, "modelVersion": "m2-v"}).encode("utf-8")
+                        return io.BytesIO(body)
+                    if "/models/m2:" in req.full_url:
+                        raise urllib.error.HTTPError(req.full_url, 503, "Unavailable", {}, io.BytesIO(b"overloaded"))
+                    body = json.dumps({"candidates": [{"content": {"parts": [{"text": "ok3"}]}, "finishReason": "STOP"}], "usageMetadata": {"totalTokenCount": 7}, "modelVersion": "m3-v"}).encode("utf-8")
+                    return io.BytesIO(body)
+
+                prov = GeminiProvider(
+                    ["models/m1", "models/m2", "models/m3"],
+                    "FAKE_KEY",
+                    ledger,
+                    None,
+                    sleep=lambda s: None,
+                    urlopen=_fake_urlopen,
+                    max_transient_attempts=2,
+                )
+                r1 = prov.generate("p1", "hello")
+                self.assertEqual(r1.model, "models/m2")
+                self.assertEqual(ledger.total_requests, 3)  # 2 fails on m1 + 1 ok on m2
+                # Next call prefers last successful model (m2) first
+                self.assertEqual(prov._ordered_models()[0], "models/m2")
+                r2 = prov.generate("p2", "hello")
+                self.assertEqual(r2.model, "models/m2")
+                self.assertEqual(ledger.total_requests, 4)  # 1 ok on m2
+                # Now m2 fails twice, m1 fails a second time (now deferred), falls back to m3
+                r3 = prov.generate("p3", "hello")
+                self.assertEqual(r3.model, "models/m3")
+                self.assertEqual(ledger.total_requests, 9)  # 4 + 2 fails on m2 + 2 fails on m1 + 1 ok on m3
+                self.assertEqual(prov._ordered_models(), ["models/m3", "models/m2", "models/m1"])
+
+    def test_t05a_rejects_dynamic_help_indentation_error_before_docker(self) -> None:
+        from patchforge.llm.types import LLMResult
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, _ = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .formatting import HelpFormatter as HelpFormatter\n", encoding="utf-8")
+            (repo / "src" / "click" / "formatting.py").write_text(
+                "class HelpFormatter:\n    \"\"\"Helps format help pages.\"\"\"\n    def write(self):\n        return ''\n",
+                encoding="utf-8",
+            )
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add formatting"], cwd=repo, capture_output=True, check=True)
+
+            prompts_seen: list[tuple[str, str]] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts_seen.append((purpose, prompt))
+                    if purpose == "author-propose":
+                        payload = {
+                            "proposals": [
+                                {
+                                    "slug": "dynamic-help",
+                                    "title": "Dynamic Help Formatter",
+                                    "category": "formatting or help output",
+                                    "target_file": "src/click/formatting.py",
+                                    "model_after": "HelpFormatter",
+                                    "public_names": ["DynamicHelpFormatter"],
+                                    "new_symbols": ["DynamicHelpFormatter"],
+                                    "behavior": "Dynamic help formatter subclass.",
+                                }
+                            ]
+                        }
+                    elif purpose.endswith("-r1"):
+                        # Exact T05 Dynamic Help indentation bug: inserted right after `class HelpFormatter:`
+                        payload = {
+                            "instruction_md": "Add DynamicHelpFormatter to click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/formatting.py",
+                                    "position": "after",
+                                    "anchor": "class HelpFormatter:",
+                                    "new_text": "class DynamicHelpFormatter(HelpFormatter):\n    pass\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .formatting import HelpFormatter as HelpFormatter",
+                                    "new_text": "from .formatting import DynamicHelpFormatter as DynamicHelpFormatter\n",
+                                },
+                            ],
+                            "test_file_text": "def test_dyn():\n    assert True\n",
+                            "equivalent_mutants": [],
+                        }
+                    else:
+                        payload = {
+                            "instruction_md": "Add DynamicHelpFormatter to click.",
+                            "edits": [
+                                {
+                                    "file": "src/click/formatting.py",
+                                    "position": "after",
+                                    "anchor": "        return ''",
+                                    "new_text": "\nclass DynamicHelpFormatter(HelpFormatter):\n    pass\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .formatting import HelpFormatter as HelpFormatter",
+                                    "new_text": "from .formatting import DynamicHelpFormatter as DynamicHelpFormatter\n",
+                                },
+                            ],
+                            "test_file_text": "def test_dyn():\n    assert True\n",
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": 3}
+
+            pkg_calls = 0
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                nonlocal pkg_calls
+                pkg_calls += 1
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(n=1, repo_dir=repo, run_id="t05a-syn", root_dir=root, skip_upstream=True)
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(pkg_calls, 1)  # Round 1 rejected before Docker!
+            r2_prompt = prompts_seen[-1][1]
+            self.assertIn("syntax_check", r2_prompt)
+            self.assertIn("src/click/formatting.py", r2_prompt)
+            self.assertIn("IndentationError", r2_prompt)
+            self.assertIn("class HelpFormatter:", r2_prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

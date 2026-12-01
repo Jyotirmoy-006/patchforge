@@ -610,6 +610,32 @@ def _verify_accepted_evidence(spec_id: str, base_commit: str, root_dir: Path) ->
     return True, "verified"
 
 
+def _check_python_syntax(files_to_check: dict[str, str]) -> dict[str, Any] | None:
+    """Syntax-check Python source/test files before Docker validation; return error details or None."""
+    for rel_path, content in files_to_check.items():
+        if not rel_path.endswith(".py"):
+            continue
+        try:
+            ast.parse(content, filename=rel_path)
+        except SyntaxError as exc:
+            lineno = exc.lineno or 1
+            lines = content.splitlines()
+            start = max(0, lineno - 6)
+            end = min(len(lines), lineno + 5)
+            nearby = "\n".join(
+                f"{'>>>' if (i + 1) == lineno else '   '} L{i + 1}: {lines[i]}"
+                for i in range(start, end)
+            )
+            return {
+                "file": rel_path,
+                "line": lineno,
+                "offset": exc.offset,
+                "message": f"{type(exc).__name__}: {exc.msg}",
+                "nearby_source": nearby,
+            }
+    return None
+
+
 def _is_harbor_and_replay_passing(val_json: dict[str, Any]) -> bool:
     """Return True iff Harbor nop=0.0, oracle=1.0 and offline replay + network control pass."""
     h_runs = {r.get("run"): r for r in val_json.get("harbor_runs", []) if isinstance(r, dict)}
@@ -727,7 +753,10 @@ def run_author(
         max_requests=max_requests,
         root_dir=root_dir,
         max_transient_attempts=2,
+        purpose_group="author",
     )
+    if getattr(provider, "models", None):
+        print(f"AUTHOR MODEL ORDER: {json.dumps(list(provider.models))}")
 
     state_path = cache_dir / f"author-{run_id}.json"
     state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"done": []}
@@ -1055,6 +1084,40 @@ def run_author(
                     with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                         rf.write(f"=== round {round_idx}: edit_apply ===\n{exc}\n")
                     continue
+                files_to_syntax_check = dict(modified)
+            else:
+                files_to_syntax_check = {}
+
+            files_to_syntax_check[test_name] = (spec_dir / test_name).read_text(encoding="utf-8")
+            syn_err = _check_python_syntax(files_to_syntax_check)
+            if syn_err is not None:
+                syn_msg = (
+                    f"{syn_err['file']}:{syn_err['line']}: {syn_err['message']}\n"
+                    f"Nearby source:\n{syn_err['nearby_source']}"
+                )
+                cand_last_reason = f"syntax_check: {syn_err['file']}:{syn_err['line']}: {syn_err['message']}"
+                if verified_checkpoint is not None:
+                    _restore_checkpoint()
+                    focused_prompt = build_mutation_repair_prompt(
+                        prop=prop,
+                        instruction_md=verified_checkpoint["instruction_md"],
+                        test_file_text=verified_checkpoint["test_file_text"],
+                        reasons=verified_checkpoint["reasons"],
+                        survivors=verified_checkpoint["survivors"],
+                        available_anchors=anchor_ctx,
+                        regression_details=f"Syntax check failed:\n{syn_msg}",
+                    )
+                else:
+                    feedback = build_repair_feedback(
+                        "syntax_check",
+                        f"Invalid Python syntax at {syn_err['file']}:{syn_err['line']} ({syn_err['message']})",
+                        test_output=syn_msg,
+                        previous_attempt=last_impl,
+                        available_anchors=anchor_ctx,
+                    )
+                with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                    rf.write(f"=== round {round_idx}: syntax_check ===\n{syn_msg}\n")
+                continue
 
             spec_json = {
                 "id": spec_id,
