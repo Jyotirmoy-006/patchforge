@@ -758,6 +758,217 @@ class TestAuthor(unittest.TestCase):
             self.assertIn("auto_007_str_const_types_L364_C20", r2_prompt)
             self.assertIn("RegexParamType.name == 'regex'", (root / "specs" / "gen-t04f-test-1" / "test_regex_param.py").read_text(encoding="utf-8"))
 
+    def test_t04g_resume_spec_provenance_and_retains_verified_checkpoint(self) -> None:
+        from patchforge.author import _load_resume_seed
+        from patchforge.gate import GateError
+        from patchforge.llm.types import LLMResult
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            repo, head = _init_temp_repo(root / "repo")
+            (repo / "src" / "click" / "__init__.py").write_text("from .types import ExistingType as ExistingType\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, capture_output=True, check=True)
+            subprocess.run(["git", "commit", "-m", "add init"], cwd=repo, capture_output=True, check=True)
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+
+            # Create a source generated spec + matching validation.json (like gen-t04e-live-1)
+            src_spec_dir = root / "specs" / "gen-src-1"
+            src_spec_dir.mkdir(parents=True)
+            (src_spec_dir / "instruction.md").write_text("Add RegexParamType.\n", encoding="utf-8")
+            src_patch = "--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -1 +1,2 @@\n+class RegexParamType:\n+    name = 'regex'\n"
+            (src_spec_dir / "solution.patch").write_text(src_patch, encoding="utf-8")
+            (src_spec_dir / "test_regex_param_type.py").write_text(
+                "def test_ok():\n    from click.types import RegexParamType\n    assert RegexParamType\n",
+                encoding="utf-8",
+            )
+            spec_bytes = json.dumps(
+                {
+                    "id": "gen-src-1",
+                    "name": "patchforge/gen-src-1",
+                    "title": "RegexParamType",
+                    "category": "feature",
+                    "keywords": ["click"],
+                    "repo": {
+                        "url": "https://github.com/pallets/click",
+                        "base_commit": head,
+                        "tag": "8.5.1",
+                        "license": "BSD-3-Clause",
+                        "license_file": "LICENSE.txt",
+                    },
+                    "image": {"python_digest": "sha256:" + "0" * 64},
+                    "versions": {"pytest": "9.2.0"},
+                    "instruction": "instruction.md",
+                    "solution_patch": "solution.patch",
+                    "tests": ["test_regex_param_type.py"],
+                    "public_names": ["RegexParamType"],
+                    "new_symbols": ["RegexParamType"],
+                    "mutants": [],
+                    "equivalent_mutants": {},
+                }
+            ).encode("utf-8")
+            (src_spec_dir / "spec.json").write_bytes(spec_bytes)
+            src_sha = hashlib.sha256(spec_bytes).hexdigest()
+
+            src_ev = root / "evidence" / "gen-src-1"
+            src_ev.mkdir(parents=True)
+            passing_val = {
+                "task_id": "gen-src-1",
+                "base_commit": head,
+                "spec_sha256": src_sha,
+                "harbor_runs": [
+                    {"run": "nop-1", "reward": 0.0},
+                    {"run": "nop-2", "reward": 0.0},
+                    {"run": "oracle-1", "reward": 1.0},
+                    {"run": "oracle-2", "reward": 1.0},
+                ],
+                "offline_replay": {
+                    "nop_1": {"reward": 0.0},
+                    "nop_2": {"reward": 0.0},
+                    "oracle_1": {"reward": 1.0},
+                    "oracle_2": {"reward": 1.0},
+                },
+                "network_control": True,
+                "mutants": {
+                    "auto": [
+                        {
+                            "id": "auto_001_str_const_types_L1_C1",
+                            "operator": "str_const",
+                            "file": "src/click/types.py",
+                            "line": 1,
+                            "col": 1,
+                            "old_text": '"regex"',
+                            "new_text": '"x" + "regex"',
+                            "applied": True,
+                            "killed": False,
+                        }
+                    ]
+                },
+                "reasons": ["surviving mutants: auto_001_str_const_types_L1_C1"],
+            }
+            (src_ev / "validation.json").write_text(json.dumps(passing_val), encoding="utf-8")
+
+            # Provenance mismatch check
+            bad_val = dict(passing_val, spec_sha256="deadbeef")
+            (src_ev / "validation.json").write_text(json.dumps(bad_val), encoding="utf-8")
+            with self.assertRaises(GateError) as cm:
+                _load_resume_seed(src_spec_dir, repo, root, head)
+            self.assertEqual(cm.exception.gate_name, "resume_provenance_mismatch")
+            (src_ev / "validation.json").write_text(json.dumps(passing_val), encoding="utf-8")
+
+            prompts_seen: list[tuple[str, str, dict | None]] = []
+
+            class _MockProv:
+                def generate(self, purpose, prompt, json_schema=None, temperature=0.2, max_output_tokens=None):
+                    prompts_seen.append((purpose, prompt, json_schema))
+                    if purpose.endswith("-r1"):
+                        # Round 1 tries a full_repair that regresses Choice shell completion
+                        payload = {
+                            "mode": "full_repair",
+                            "contract_explanation": "Tried full_repair.",
+                            "instruction_md": "Add RegexParamType (name='regex').",
+                            "edits": [
+                                {
+                                    "file": "src/click/types.py",
+                                    "position": "after",
+                                    "anchor": "    return 1",
+                                    "new_text": "class RegexParamType:\n    name = 'regex'\n",
+                                },
+                                {
+                                    "file": "src/click/__init__.py",
+                                    "position": "after",
+                                    "anchor": "from .types import ExistingType as ExistingType",
+                                    "new_text": "from .types import RegexParamType as RegexParamType\n",
+                                },
+                            ],
+                            "test_file_text": "def test_ok():\n    from click.types import RegexParamType\n    assert RegexParamType.name == 'regex'\n",
+                            "equivalent_mutants": [],
+                        }
+                    else:
+                        # Round 2 sees regression + checkpoint survivor, uses instruction_and_test to keep checkpoint patch
+                        payload = {
+                            "mode": "instruction_and_test",
+                            "contract_explanation": "Rolled back to verified checkpoint patch; aligned instruction and test.",
+                            "instruction_md": "Add RegexParamType with name 'regex'.",
+                            "test_file_text": "def test_ok():\n    from click.types import RegexParamType\n    assert RegexParamType.name == 'regex'\n",
+                            "equivalent_mutants": [],
+                        }
+                    return LLMResult(
+                        text=json.dumps(payload),
+                        model="mock-model",
+                        model_version="mock-v1",
+                        usage={},
+                        latency_sec=0.01,
+                        finish_reason="STOP",
+                    )
+
+            class _MockLedger:
+                def save(self):
+                    return None
+
+                def summary(self):
+                    return {"total_requests": 2}
+
+            val_calls = 0
+
+            def _fake_package(spec_obj, repo_dir: Path, root_dir: Path | None = None, skip_upstream: bool = False):
+                return root / "tasks" / spec_obj.id, "mock-img", "mock-id"
+
+            def _fake_validate(spec_obj, root_dir: Path | None = None, agent_image: str | None = None, agent_image_id: str | None = None):
+                nonlocal val_calls
+                val_calls += 1
+                ev_dir = root / "evidence" / spec_obj.id
+                (ev_dir / "offline-replay" / "oracle").mkdir(parents=True, exist_ok=True)
+                if val_calls == 1:
+                    # Regresses Harbor + offline replay
+                    reg_val = dict(passing_val)
+                    reg_val["harbor_runs"] = [
+                        {"run": "nop-1", "reward": 0.0},
+                        {"run": "nop-2", "reward": 0.0},
+                        {"run": "oracle-1", "reward": 0.0},
+                        {"run": "oracle-2", "reward": 0.0},
+                    ]
+                    reg_val["offline_replay"] = {
+                        "nop_1": {"reward": 0.0},
+                        "nop_2": {"reward": 0.0},
+                        "oracle_1": {"reward": 0.0},
+                        "oracle_2": {"reward": 0.0},
+                    }
+                    (ev_dir / "validation.json").write_text(json.dumps(reg_val), encoding="utf-8")
+                    (ev_dir / "offline-replay" / "oracle" / "pytest-output.txt").write_text(
+                        "FAILED tests/test_shell_completion.py::test_argument_order - AssertionError\n"
+                        "E       AssertionError: assert [] == ['a1', 'a2']\n",
+                        encoding="utf-8",
+                    )
+                    return "REJECTED", ["harbor oracle-1 (oracle): exit=0, reward=0.0 (expected 1.0)"]
+                return "ACCEPTED", []
+
+            with (
+                patch("patchforge.author.load_provider", return_value=(_MockProv(), _MockLedger())),
+                patch("patchforge.__main__.run_package", side_effect=_fake_package),
+                patch("patchforge.__main__.run_validate", side_effect=_fake_validate),
+            ):
+                rc = run_author(
+                    n=1,
+                    repo_dir=repo,
+                    run_id="t04g-test",
+                    root_dir=root,
+                    skip_upstream=True,
+                    max_requests=25,
+                    resume_spec=src_spec_dir,
+                )
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(val_calls, 2)
+            # No author-propose call; r1 + r2 only
+            self.assertEqual([p[0] for p in prompts_seen], ["author-impl-1-r1", "author-impl-1-r2"])
+            r2_prompt = prompts_seen[1][1]
+            self.assertIn("FAILED tests/test_shell_completion.py::test_argument_order", r2_prompt)
+            self.assertIn("E       AssertionError: assert [] == ['a1', 'a2']", r2_prompt)
+            self.assertIn("auto_001_str_const_types_L1_C1", r2_prompt)
+            # Resumed spec kept the verified checkpoint's solution.patch and left source untouched
+            self.assertEqual((root / "specs" / "gen-t04g-test-1" / "solution.patch").read_text(encoding="utf-8"), src_patch)
+            self.assertEqual((src_spec_dir / "instruction.md").read_text(encoding="utf-8"), "Add RegexParamType.\n")
+
 
 if __name__ == "__main__":
     unittest.main()

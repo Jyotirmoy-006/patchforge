@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import re
 import subprocess
@@ -93,7 +94,7 @@ IMPLEMENT_SCHEMA = {
 TEST_ONLY_REPAIR_SCHEMA = {
     "type": "OBJECT",
     "properties": {
-        "mode": {"type": "STRING", "enum": ["test_only", "full_repair"]},
+        "mode": {"type": "STRING", "enum": ["test_only", "instruction_and_test", "full_repair"]},
         "contract_explanation": {"type": "STRING"},
         "test_file_text": {"type": "STRING"},
         "instruction_md": {"type": "STRING"},
@@ -411,6 +412,7 @@ def build_mutation_repair_prompt(
     reasons: list[str],
     survivors: list[dict[str, Any]],
     available_anchors: str,
+    regression_details: str = "",
 ) -> str:
     """Build focused repair prompt for surviving mutants from validation."""
     surv_lines = []
@@ -424,7 +426,7 @@ def build_mutation_repair_prompt(
     parts = [
         "Focused repair for surviving mutants (validation status: REJECTED).",
         f"Rejection reasons: {'; '.join(reasons)}",
-        "Surviving mutants (site, before, after):\n" + "\n".join(surv_lines),
+        "Surviving mutants (site, before, after):\n" + ("\n".join(surv_lines) if surv_lines else "(none)"),
         f"Feature contract:\nBehavior: {prop.get('behavior', '')}\n\nRelevant instruction_md excerpt:\n{inst_excerpt}",
         f"Relevant test_file_text excerpt:\n{test_excerpt}",
         (
@@ -434,14 +436,24 @@ def build_mutation_repair_prompt(
             "distinguishes it.\n"
             "- When `instruction_md` already specifies that public behavior, return mode='test_only' with only "
             "the revised `test_file_text` (preserving `instruction.md` and `solution.patch`).\n"
-            "- When a meaningful public requirement is missing from `instruction_md` (such as a public `.name`, "
-            "default error diagnostic content, or `__repr__` format), return mode='full_repair' to align "
-            "`instruction_md`, `edits`, and `test_file_text`.\n"
+            "- When `solution.patch` already implements the clarified public behavior (for example, a validated "
+            "checkpoint that passed Harbor and offline replay) and only `instruction.md` and `test_file_text` need "
+            "alignment around the observable type `.name`, default diagnostic, or `__repr__`, return "
+            "mode='instruction_and_test' with revised `instruction_md` and `test_file_text` (preserving "
+            "`solution.patch` unchanged).\n"
+            "- When `solution.patch` itself must change, return mode='full_repair' to align `instruction_md`, "
+            "`edits`, and `test_file_text`.\n"
             "- Avoid requirements about private implementation details added solely to kill a mutant.\n"
             "- Preserve all existing behavioral coverage and assertions.\n"
             f"{_PROMPT_REPR_RULES}"
         ),
     ]
+    if regression_details.strip():
+        parts.insert(
+            2,
+            "Previous candidate regressed and was rolled back to the last verified checkpoint. "
+            "Regression test IDs / build error details:\n" + regression_details.strip(),
+        )
     if available_anchors:
         parts.append(f"Valid anchor lines if mode='full_repair' (position must be 'before' or 'after'):\n{available_anchors}")
     return "\n\n".join(parts)
@@ -495,6 +507,90 @@ def _format_anchor_context(target_file: str, target_src: str, init_src: str) -> 
     )
 
 
+def _is_harbor_and_replay_passing(val_json: dict[str, Any]) -> bool:
+    """Return True iff Harbor nop=0.0, oracle=1.0 and offline replay + network control pass."""
+    h_runs = {r.get("run"): r for r in val_json.get("harbor_runs", []) if isinstance(r, dict)}
+    for name, exp_reward in (("nop-1", 0.0), ("nop-2", 0.0), ("oracle-1", 1.0), ("oracle-2", 1.0)):
+        run = h_runs.get(name)
+        if not run or float(run.get("reward", -1.0)) != exp_reward:
+            return False
+    rep = val_json.get("offline_replay", {})
+    for name, exp_reward in (("nop_1", 0.0), ("nop_2", 0.0), ("oracle_1", 1.0), ("oracle_2", 1.0)):
+        r = rep.get(name)
+        if not isinstance(r, dict) or float(r.get("reward", -1.0)) != exp_reward:
+            return False
+    return bool(val_json.get("network_control"))
+
+
+def _extract_oracle_regression_details(pytest_output_path: Path) -> str:
+    """Extract failing test IDs and assertion lines from offline oracle pytest output."""
+    if not pytest_output_path.is_file():
+        return ""
+    lines = pytest_output_path.read_text(encoding="utf-8", errors="replace").splitlines()
+    picked = [
+        ln
+        for ln in lines
+        if ln.startswith(("FAILED ", "ERROR ", "E   ", ">   ", "___"))
+    ]
+    if not picked:
+        picked = lines[-40:]
+    out = "\n".join(picked[:50])
+    return out[:2500] + ("\n...[truncated]" if len(out) > 2500 else "")
+
+
+def _load_resume_seed(
+    resume_spec: Path,
+    repo_dir: Path,
+    root_dir: Path,
+    base_commit: str,
+) -> dict[str, Any]:
+    """Load and verify a source generated spec and its matching validation evidence without modifying them."""
+    resolved = resume_spec if resume_spec.is_absolute() else (root_dir / resume_spec)
+    spec_json_path = resolved / "spec.json" if resolved.is_dir() else resolved
+    if not spec_json_path.is_file():
+        raise GateError("resume_spec_missing", f"Resume spec not found: {spec_json_path}")
+    spec = load_spec(spec_json_path)
+    if spec.repo.base_commit != base_commit:
+        raise GateError(
+            "resume_base_mismatch",
+            f"Resume spec base_commit {spec.repo.base_commit} != repo HEAD {base_commit}",
+        )
+    val_path = root_dir / "evidence" / spec.id / "validation.json"
+    if not val_path.is_file():
+        raise GateError("resume_evidence_missing", f"Matching validation.json not found: {val_path}")
+    val_json = json.loads(val_path.read_text(encoding="utf-8"))
+    actual_sha = hashlib.sha256(spec_json_path.read_bytes()).hexdigest()
+    if (
+        val_json.get("task_id") != spec.id
+        or val_json.get("base_commit") != base_commit
+        or val_json.get("spec_sha256") != actual_sha
+    ):
+        raise GateError(
+            "resume_provenance_mismatch",
+            f"Validation evidence {val_path} does not match {spec_json_path} at {base_commit}",
+        )
+    patch_text = spec.solution_patch_path.read_text(encoding="utf-8")
+    target_file = "src/click/types.py"
+    for m in re.finditer(r"^diff --git a/(src/[^\s]+) b/", patch_text, flags=re.MULTILINE):
+        cand = m.group(1)
+        if cand != "src/click/__init__.py":
+            target_file = cand
+            break
+    survivors = [m for m in val_json.get("mutants", {}).get("auto", []) if m.get("applied") and not m.get("killed")]
+    return {
+        "spec": spec,
+        "val_json": val_json,
+        "target_file": target_file,
+        "instruction_md": spec.instruction_path.read_text(encoding="utf-8"),
+        "solution_patch": patch_text,
+        "test_name": spec.test_paths[0].name,
+        "test_file_text": spec.test_paths[0].read_text(encoding="utf-8"),
+        "survivors": survivors,
+        "reasons": list(val_json.get("reasons") or []),
+        "harbor_and_replay_ok": _is_harbor_and_replay_passing(val_json),
+    }
+
+
 def run_author(
     *,
     n: int,
@@ -504,6 +600,7 @@ def run_author(
     replay_dir: Path | None = None,
     skip_upstream: bool = False,
     max_requests: int = 60,
+    resume_spec: Path | None = None,
 ) -> int:
     """Run the full LLM authoring, packaging, validation, and repair loop."""
     from patchforge.__main__ import run_package, run_validate
@@ -527,18 +624,35 @@ def run_author(
     state_path = cache_dir / f"author-{run_id}.json"
     state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"done": []}
 
-    propose_prompt = (
-        f"Propose 8 distinct new feature ideas for pallets/click (base {base_commit}).\n"
-        f"Allowed categories: {CATEGORIES}\n"
-        f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
-        "Each behavior <= 120 words. Return JSON matching the schema."
-    )
-    prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)
-    proposals = json.loads(prop_res.text).get("proposals", [])
-    chosen = select_proposals(proposals, n, repo_dir, base_commit, cache_dir, lambda c: None, skip_upstream=skip_upstream)
-    if not chosen:
-        print("AUTHOR: No valid proposals survived base/upstream filtering.")
-        return 1
+    resume_seed: dict[str, Any] | None = None
+    if resume_spec is not None:
+        resume_seed = _load_resume_seed(resume_spec, repo_dir, root_dir, base_commit)
+        src_spec: TaskSpec = resume_seed["spec"]
+        chosen = [
+            {
+                "slug": resume_seed["test_name"].removeprefix("test_").removesuffix(".py").replace("_", "-"),
+                "title": src_spec.title,
+                "category": src_spec.category,
+                "target_file": resume_seed["target_file"],
+                "model_after": "Choice",
+                "public_names": list(src_spec.public_names),
+                "new_symbols": list(src_spec.new_symbols),
+                "behavior": resume_seed["instruction_md"],
+            }
+        ]
+    else:
+        propose_prompt = (
+            f"Propose 8 distinct new feature ideas for pallets/click (base {base_commit}).\n"
+            f"Allowed categories: {CATEGORIES}\n"
+            f"Available src/click modules: {json.dumps([m['file'] + ':' + ','.join(m['public_names'][:8]) for m in repomap['modules']])}\n"
+            "Each behavior <= 120 words. Return JSON matching the schema."
+        )
+        prop_res = provider.generate("author-propose", propose_prompt, json_schema=PROPOSE_SCHEMA)
+        proposals = json.loads(prop_res.text).get("proposals", [])
+        chosen = select_proposals(proposals, n, repo_dir, base_commit, cache_dir, lambda c: None, skip_upstream=skip_upstream)
+        if not chosen:
+            print("AUTHOR: No valid proposals survived base/upstream filtering.")
+            return 1
 
     any_accepted = False
     for idx, prop in enumerate(chosen, 1):
@@ -572,17 +686,79 @@ def run_author(
         feedback = ""
         focused_prompt: str | None = None
         last_impl: dict[str, Any] | None = None
+        verified_checkpoint: dict[str, Any] | None = None
         prev_failing_ids: list[str] = []
         test_name = f"test_{prop['slug'].replace('-', '_')}.py"
+
+        if resume_seed is not None:
+            (spec_dir / "instruction.md").write_bytes(resume_seed["instruction_md"].replace("\r\n", "\n").encode("utf-8"))
+            (spec_dir / "solution.patch").write_bytes(resume_seed["solution_patch"].replace("\r\n", "\n").encode("utf-8"))
+            (spec_dir / test_name).write_bytes(resume_seed["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+            last_impl = {
+                "instruction_md": resume_seed["instruction_md"],
+                "edits": [],
+                "test_file_text": resume_seed["test_file_text"],
+                "equivalent_mutants": [],
+            }
+            if resume_seed["harbor_and_replay_ok"]:
+                verified_checkpoint = {
+                    "instruction_md": resume_seed["instruction_md"],
+                    "solution_patch": resume_seed["solution_patch"],
+                    "test_file_text": resume_seed["test_file_text"],
+                    "edits": [],
+                    "survivors": list(resume_seed["survivors"]),
+                    "reasons": list(resume_seed["reasons"]),
+                }
+            focused_prompt = build_mutation_repair_prompt(
+                prop=prop,
+                instruction_md=resume_seed["instruction_md"],
+                test_file_text=resume_seed["test_file_text"],
+                reasons=resume_seed["reasons"],
+                survivors=resume_seed["survivors"],
+                available_anchors=anchor_ctx,
+            )
+
+        def _restore_checkpoint() -> None:
+            nonlocal last_impl
+            if verified_checkpoint is None:
+                return
+            (spec_dir / "instruction.md").write_bytes(
+                verified_checkpoint["instruction_md"].replace("\r\n", "\n").encode("utf-8")
+            )
+            (spec_dir / "solution.patch").write_bytes(
+                verified_checkpoint["solution_patch"].replace("\r\n", "\n").encode("utf-8")
+            )
+            (spec_dir / test_name).write_bytes(
+                verified_checkpoint["test_file_text"].replace("\r\n", "\n").encode("utf-8")
+            )
+            last_impl = {
+                "instruction_md": verified_checkpoint["instruction_md"],
+                "edits": list(verified_checkpoint["edits"]),
+                "test_file_text": verified_checkpoint["test_file_text"],
+                "equivalent_mutants": [],
+            }
 
         for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
             if focused_prompt is not None:
                 res = provider.generate(f"author-impl-{idx}-r{round_idx}", focused_prompt, json_schema=TEST_ONLY_REPAIR_SCHEMA)
                 rep_obj = json.loads(res.text)
                 focused_prompt = None
-                if rep_obj.get("mode") == "test_only" and last_impl is not None:
+                rmode = rep_obj.get("mode")
+                if rmode == "test_only" and last_impl is not None:
                     (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
                     last_impl["test_file_text"] = rep_obj["test_file_text"]
+                    impl = last_impl
+                    skip_patch_regen = True
+                elif rmode == "instruction_and_test" and last_impl is not None and (spec_dir / "solution.patch").is_file():
+                    new_inst = rep_obj.get("instruction_md") or last_impl.get("instruction_md", "")
+                    (spec_dir / "instruction.md").write_bytes(new_inst.replace("\r\n", "\n").encode("utf-8"))
+                    (spec_dir / test_name).write_bytes(rep_obj["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
+                    last_impl = {
+                        "instruction_md": new_inst,
+                        "edits": list(last_impl.get("edits", [])),
+                        "test_file_text": rep_obj["test_file_text"],
+                        "equivalent_mutants": rep_obj.get("equivalent_mutants") or [],
+                    }
                     impl = last_impl
                     skip_patch_regen = True
                 else:
@@ -620,9 +796,21 @@ def run_author(
                         patch_text = generate_patch_from_git_repo(tgit, modified)
                     (spec_dir / "solution.patch").write_bytes(patch_text.encode("utf-8"))
                 except Exception as exc:
-                    feedback = build_repair_feedback(
-                        "edit_apply", str(exc), previous_attempt=last_impl, available_anchors=anchor_ctx
-                    )
+                    if verified_checkpoint is not None:
+                        _restore_checkpoint()
+                        focused_prompt = build_mutation_repair_prompt(
+                            prop=prop,
+                            instruction_md=verified_checkpoint["instruction_md"],
+                            test_file_text=verified_checkpoint["test_file_text"],
+                            reasons=verified_checkpoint["reasons"],
+                            survivors=verified_checkpoint["survivors"],
+                            available_anchors=anchor_ctx,
+                            regression_details=f"edit_apply failed: {exc}",
+                        )
+                    else:
+                        feedback = build_repair_feedback(
+                            "edit_apply", str(exc), previous_attempt=last_impl, available_anchors=anchor_ctx
+                        )
                     with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
                         rf.write(f"=== round {round_idx}: edit_apply ===\n{exc}\n")
                     continue
@@ -666,7 +854,47 @@ def run_author(
                     break
                 val_json = json.loads((root_dir / "evidence" / spec_id / "validation.json").read_text(encoding="utf-8"))
                 survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
-                if survs:
+                if _is_harbor_and_replay_passing(val_json):
+                    verified_checkpoint = {
+                        "instruction_md": (spec_dir / "instruction.md").read_text(encoding="utf-8"),
+                        "solution_patch": (spec_dir / "solution.patch").read_text(encoding="utf-8"),
+                        "test_file_text": (spec_dir / test_name).read_text(encoding="utf-8"),
+                        "edits": list((last_impl or {}).get("edits", [])),
+                        "survivors": survs,
+                        "reasons": list(reasons),
+                    }
+                    if survs:
+                        focused_prompt = build_mutation_repair_prompt(
+                            prop=prop,
+                            instruction_md=verified_checkpoint["instruction_md"],
+                            test_file_text=verified_checkpoint["test_file_text"],
+                            reasons=reasons,
+                            survivors=survs,
+                            available_anchors=anchor_ctx,
+                        )
+                    else:
+                        feedback = build_repair_feedback(
+                            "validate",
+                            "; ".join(reasons),
+                            survivors=survs,
+                            previous_attempt=last_impl,
+                            available_anchors=anchor_ctx,
+                        )
+                elif verified_checkpoint is not None:
+                    reg_details = _extract_oracle_regression_details(
+                        root_dir / "evidence" / spec_id / "offline-replay" / "oracle" / "pytest-output.txt"
+                    )
+                    _restore_checkpoint()
+                    focused_prompt = build_mutation_repair_prompt(
+                        prop=prop,
+                        instruction_md=verified_checkpoint["instruction_md"],
+                        test_file_text=verified_checkpoint["test_file_text"],
+                        reasons=reasons,
+                        survivors=verified_checkpoint["survivors"],
+                        available_anchors=anchor_ctx,
+                        regression_details=reg_details or "; ".join(reasons),
+                    )
+                elif survs:
                     focused_prompt = build_mutation_repair_prompt(
                         prop=prop,
                         instruction_md=(spec_dir / "instruction.md").read_text(encoding="utf-8"),

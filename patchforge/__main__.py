@@ -252,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
     p_auth.add_argument("--skip-upstream", action="store_true")
     p_auth.add_argument("--require-clean", action="store_true", help="Exit 2 if git working tree is dirty")
     p_auth.add_argument("--max-requests", type=int, default=60, help="Max HTTP requests per run (1..60)")
+    p_auth.add_argument("--resume-spec", type=Path, default=None, help="Resume repair from an existing generated spec dir")
 
     p_ask = sub.add_parser("llm-ask", help="Send a prompt using the configured LLM or replay directory")
     p_ask.add_argument("prompt", type=str)
@@ -288,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
                 replay_dir=args.replay,
                 skip_upstream=args.skip_upstream,
                 max_requests=args.max_requests,
+                resume_spec=args.resume_spec,
             )
         if args.command == "llm-ask":
             rid = args.run_id or ("ask-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
