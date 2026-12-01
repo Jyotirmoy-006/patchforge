@@ -12,12 +12,23 @@ from patchforge.llm.types import BudgetExceeded
 class UsageLedger:
     """Tracks requests, successes, failures, and tokens per model with a hard cap."""
 
-    def __init__(self, run_id: str, ledger_path: Path, max_requests: int = 150) -> None:
+    def __init__(
+        self,
+        run_id: str,
+        ledger_path: Path,
+        max_requests: int = 150,
+        *,
+        resume: bool = False,
+    ) -> None:
         self.run_id = run_id
         self.ledger_path = ledger_path
         self.max_requests = max_requests
         self.total_requests = 0
         self.models: dict[str, dict[str, int]] = {}
+        if resume and ledger_path.is_file():
+            existing = json.loads(ledger_path.read_text(encoding="utf-8"))
+            self.total_requests = int(existing.get("total_requests", 0))
+            self.models = dict(existing.get("models", {}))
 
     def check_budget(self) -> None:
         """Raise BudgetExceeded before sending if total_requests >= max_requests."""

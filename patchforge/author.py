@@ -67,7 +67,7 @@ IMPLEMENT_SCHEMA = {
                 "properties": {
                     "file": {"type": "STRING"},
                     "anchor": {"type": "STRING"},
-                    "position": {"type": "STRING"},
+                    "position": {"type": "STRING", "enum": ["before", "after"]},
                     "new_text": {"type": "STRING"},
                 },
                 "required": ["file", "anchor", "position", "new_text"],
@@ -276,8 +276,10 @@ def build_repair_feedback(
     error_msg: str,
     test_output: str = "",
     survivors: list[dict[str, Any]] | None = None,
+    previous_attempt: dict[str, Any] | None = None,
+    available_anchors: str = "",
 ) -> str:
-    """B5: Format exact gate/test/survivor feedback for the repair round."""
+    """B5: Format exact gate/test/survivor feedback, previous attempt context, and anchors for repair."""
     parts = [f"Repair required (failed stage: {stage}).", f"Error: {error_msg}"]
     if test_output.strip():
         tail = "\n".join(test_output.splitlines()[-40:])
@@ -290,7 +292,31 @@ def build_repair_feedback(
                 f"old={s.get('old_text')!r} new={s.get('new_text')!r}"
             )
         parts.append("Surviving mutants:\n" + "\n".join(surv_lines))
+    if previous_attempt is not None:
+        prev_summary = {
+            "instruction_md": previous_attempt.get("instruction_md", ""),
+            "edits": previous_attempt.get("edits", []),
+            "test_file_text": previous_attempt.get("test_file_text", ""),
+        }
+        parts.append("Previous attempt (revise to fix the failure above):\n" + json.dumps(prev_summary, indent=2))
+    if available_anchors:
+        parts.append(f"Valid anchor lines you may use (position must be 'before' or 'after' only):\n{available_anchors}")
     return "\n\n".join(parts)
+
+
+def _format_anchor_context(target_file: str, target_src: str, init_src: str) -> str:
+    t_lines = target_src.splitlines()
+    t_anchors = [
+        f"L{i + 1}: {ln}"
+        for i, ln in enumerate(t_lines)
+        if ln.startswith(("class ", "def ", "from ", "import ")) or i >= max(0, len(t_lines) - 20)
+    ]
+    i_lines = init_src.splitlines()
+    i_anchors = [f"L{i + 1}: {ln}" for i, ln in enumerate(i_lines[:80]) if ln.startswith("from .")]
+    return (
+        f"[{target_file}] anchors:\n" + "\n".join(t_anchors[-30:])
+        + "\n\n[src/click/__init__.py] anchors:\n" + "\n".join(i_anchors[-25:])
+    )
 
 
 def run_author(
@@ -301,16 +327,26 @@ def run_author(
     root_dir: Path,
     replay_dir: Path | None = None,
     skip_upstream: bool = False,
+    max_requests: int = 60,
 ) -> int:
     """Run the full LLM authoring, packaging, validation, and repair loop."""
     from patchforge.__main__ import run_package, run_validate
-    from patchforge.llm import load_llm_config
+
+    if max_requests < 1 or max_requests > 60:
+        raise ValueError(f"--max-requests must be between 1 and 60, got {max_requests}")
 
     base_commit = _git_text(repo_dir, "rev-parse", "HEAD").strip()
     cache_dir = root_dir / "cache"
     repomap = build_repo_map(repo_dir, base_commit, cache_dir)
     mode = "replay" if replay_dir is not None else "live"
-    provider, ledger = load_provider(mode, run_id, replay_dir=replay_dir, max_requests=60, root_dir=root_dir)
+    provider, ledger = load_provider(
+        mode,
+        run_id,
+        replay_dir=replay_dir,
+        max_requests=max_requests,
+        root_dir=root_dir,
+        max_transient_attempts=2,
+    )
 
     state_path = cache_dir / f"author-{run_id}.json"
     state: dict[str, Any] = json.loads(state_path.read_text(encoding="utf-8")) if state_path.is_file() else {"done": []}
@@ -328,8 +364,6 @@ def run_author(
         print("AUTHOR: No valid proposals survived base/upstream filtering.")
         return 1
 
-    cfg = load_llm_config(root_dir / "config" / "llm.json")
-    _ = cfg
     any_accepted = False
     for idx, prop in enumerate(chosen, 1):
         spec_id = f"gen-{run_id}-{idx}"
@@ -341,19 +375,30 @@ def run_author(
         target_src = _git_text(repo_dir, "show", f"{base_commit}:{target_file}")
         model_src = extract_symbol_source(target_src, prop["model_after"])
         init_src = _git_text(repo_dir, "show", f"{base_commit}:src/click/__init__.py")
+        anchor_ctx = _format_anchor_context(target_file, target_src, init_src)
+        req_names = ", ".join(prop["public_names"])
         impl_prompt = (
             f"Implement feature: {json.dumps(prop)}\n"
-            f"Target file {target_file} (lines={len(target_src.splitlines())}), model_after source:\n{model_src}\n"
-            f"src/click/__init__.py exports snippet:\n" + "\n".join(init_src.splitlines()[:80])
+            f"Target file {target_file} (lines={len(target_src.splitlines())}), model_after source:\n{model_src}\n\n"
+            f"{anchor_ctx}\n\n"
+            f"RULES:\n"
+            f"- Every edit position MUST be strictly 'before' or 'after' (never 'replace').\n"
+            f"- Each anchor must be an exact single line from the files above occurring once.\n"
+            f"- instruction_md MUST explicitly mention every public name as a whole word: {req_names}.\n"
+            f"- test_file_text must have 3 to 8 plain pytest functions, no network, no real credentials.\n"
         )
 
         spec_dir = root_dir / "specs" / spec_id
         spec_dir.mkdir(parents=True, exist_ok=True)
+        repair_log = root_dir / "evidence" / spec_id / "repair.log"
+        repair_log.parent.mkdir(parents=True, exist_ok=True)
         feedback = ""
+        last_impl: dict[str, Any] | None = None
         for round_idx in range(1, 5):  # initial + up to 3 repair rounds (<= 4 calls)
             prompt = impl_prompt if not feedback else f"{impl_prompt}\n\n{feedback}"
             res = provider.generate(f"author-impl-{idx}-r{round_idx}", prompt, json_schema=IMPLEMENT_SCHEMA)
             impl = json.loads(res.text)
+            last_impl = impl
             (spec_dir / "instruction.md").write_bytes(impl["instruction_md"].replace("\r\n", "\n").encode("utf-8"))
             test_name = f"test_{prop['slug'].replace('-', '_')}.py"
             (spec_dir / test_name).write_bytes(impl["test_file_text"].replace("\r\n", "\n").encode("utf-8"))
@@ -373,7 +418,11 @@ def run_author(
                     patch_text = generate_patch_from_git_repo(tgit, modified)
                 (spec_dir / "solution.patch").write_bytes(patch_text.encode("utf-8"))
             except Exception as exc:
-                feedback = build_repair_feedback("edit_apply", str(exc))
+                feedback = build_repair_feedback(
+                    "edit_apply", str(exc), previous_attempt=last_impl, available_anchors=anchor_ctx
+                )
+                with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                    rf.write(f"=== round {round_idx}: edit_apply ===\n{exc}\n")
                 continue
 
             spec_json = {
@@ -410,12 +459,31 @@ def run_author(
                 status, reasons = run_validate(spec_obj, root_dir=root_dir, agent_image=ag_img, agent_image_id=ag_id)
                 if status == "ACCEPTED":
                     any_accepted = True
+                    with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                        rf.write(f"=== round {round_idx}: ACCEPTED ===\n")
                     break
                 val_json = json.loads((root_dir / "evidence" / spec_id / "validation.json").read_text(encoding="utf-8"))
                 survs = [m for m in val_json["mutants"]["auto"] if m["applied"] and not m["killed"]]
-                feedback = build_repair_feedback("validate", "; ".join(reasons), survivors=survs)
+                feedback = build_repair_feedback(
+                    "validate",
+                    "; ".join(reasons),
+                    survivors=survs,
+                    previous_attempt=last_impl,
+                    available_anchors=anchor_ctx,
+                )
+                with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                    rf.write(f"=== round {round_idx}: REJECTED ===\n{'; '.join(reasons)}\n")
             except GateError as exc:
-                feedback = build_repair_feedback(exc.gate_name, exc.reason)
+                test_out = exc.reason if "\n" in exc.reason else ""
+                feedback = build_repair_feedback(
+                    exc.gate_name,
+                    exc.reason.splitlines()[0],
+                    test_output=test_out,
+                    previous_attempt=last_impl,
+                    available_anchors=anchor_ctx,
+                )
+                with repair_log.open("a", encoding="utf-8", newline="\n") as rf:
+                    rf.write(f"=== round {round_idx}: {exc.gate_name} ===\n{exc.reason}\n")
 
         state["done"].append(spec_id)
         state_path.write_bytes((json.dumps(state, indent=2) + "\n").encode("utf-8"))

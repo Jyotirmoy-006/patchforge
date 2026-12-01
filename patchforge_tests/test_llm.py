@@ -188,6 +188,15 @@ class TestLLMClient(unittest.TestCase):
                 prov.generate("p-budget", "hi")
             self.assertEqual(len(_FakeGeminiHandler.recorded_requests), 0)
 
+    def test_budget_cap_includes_retries_and_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            _FakeGeminiHandler.routes = [(503, {"error": {"code": 503}})] * 5
+            prov, ledger, _ = self._make_provider(Path(td), max_requests=2)
+            with self.assertRaises(BudgetExceeded):
+                prov.generate("p-cap-retry", "hi")
+            self.assertEqual(ledger.total_requests, 2)
+            self.assertEqual(len(_FakeGeminiHandler.recorded_requests), 2)
+
     def test_ledger_counts_retries(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             _FakeGeminiHandler.routes = [(503, {"error": {"code": 503}})]

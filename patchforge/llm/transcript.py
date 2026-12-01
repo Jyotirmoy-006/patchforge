@@ -18,7 +18,12 @@ class TranscriptRecorder:
 
     def __init__(self, run_dir: Path) -> None:
         self.run_dir = run_dir
-        self._counter = 0
+        existing = [
+            int(p.name.split("-", 1)[0])
+            for p in (run_dir.glob("*.json") if run_dir.is_dir() else [])
+            if p.name != "ledger.json" and p.name[:3].isdigit()
+        ]
+        self._counter = max(existing, default=0)
 
     def record(
         self,

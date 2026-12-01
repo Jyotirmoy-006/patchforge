@@ -251,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     p_auth.add_argument("--replay", type=Path, default=None)
     p_auth.add_argument("--skip-upstream", action="store_true")
     p_auth.add_argument("--require-clean", action="store_true", help="Exit 2 if git working tree is dirty")
+    p_auth.add_argument("--max-requests", type=int, default=60, help="Max HTTP requests per run (1..60)")
 
     p_ask = sub.add_parser("llm-ask", help="Send a prompt using the configured LLM or replay directory")
     p_ask.add_argument("prompt", type=str)
@@ -276,6 +277,9 @@ def main(argv: list[str] | None = None) -> int:
             run_llm_check(root_dir=root_dir, models=mlist, max_requests=args.max_requests)
             return 0
         if args.command == "author":
+            if args.max_requests < 1 or args.max_requests > 60:
+                print("GATE REJECTED: [invalid_max_requests] --max-requests must be between 1 and 60", file=sys.stderr)
+                return 2
             return run_author(
                 n=args.n,
                 repo_dir=args.repo,
@@ -283,6 +287,7 @@ def main(argv: list[str] | None = None) -> int:
                 root_dir=root_dir,
                 replay_dir=args.replay,
                 skip_upstream=args.skip_upstream,
+                max_requests=args.max_requests,
             )
         if args.command == "llm-ask":
             rid = args.run_id or ("ask-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))

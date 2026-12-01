@@ -191,6 +191,46 @@ class TestAuthor(unittest.TestCase):
             rc = main(["author", "--n", "1", "--repo", "c:/projects/click", "--run-id", "t", "--require-clean"])
         self.assertEqual(rc, 2)
 
+    def test_repair_feedback_includes_pytest_previous_attempt_and_anchors(self) -> None:
+        from patchforge.author import IMPLEMENT_SCHEMA
+        self.assertEqual(IMPLEMENT_SCHEMA["properties"]["edits"]["items"]["properties"]["position"]["enum"], ["before", "after"])
+        pytest_tail = "\n".join(f"E   assert {i} == 0" for i in range(50))
+        fb = build_repair_feedback(
+            "oracle_feature_test_failed",
+            "Feature test failed",
+            test_output=pytest_tail,
+            previous_attempt={"instruction_md": "old inst", "edits": [{"file": "src/click/types.py"}], "test_file_text": "def test_a(): pass"},
+            available_anchors="L1: class ParamType:",
+        )
+        self.assertIn("E   assert 49 == 0", fb)
+        self.assertNotIn("E   assert 0 == 0", fb)
+        self.assertIn("old inst", fb)
+        self.assertIn("L1: class ParamType:", fb)
+
+    def test_author_max_requests_over_60_exits_2(self) -> None:
+        from patchforge.__main__ import main
+        rc = main(["author", "--n", "1", "--repo", "c:/projects/click", "--run-id", "t", "--max-requests", "61"])
+        self.assertEqual(rc, 2)
+
+    def test_resume_live_run_preserves_ledger_cap(self) -> None:
+        from patchforge.llm import load_provider
+        from patchforge.llm.ledger import UsageLedger
+        from patchforge.llm.types import BudgetExceeded
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / ".env").write_text("PATCHFORGE_LLM_API_KEY=FAKE_KEY\n", encoding="utf-8")
+            ledger_path = root / "transcripts" / "res-1" / "ledger.json"
+            l1 = UsageLedger("res-1", ledger_path, max_requests=3)
+            l1.record_attempt("m1", success=False)
+            l1.record_attempt("m1", success=False)
+            l1.record_attempt("m2", success=True)
+
+            prov, l2 = load_provider("live", "res-1", max_requests=3, root_dir=root)
+            self.assertEqual(l2.total_requests, 3)
+            with self.assertRaises(BudgetExceeded):
+                prov.generate("p", "hello")
+
 
 if __name__ == "__main__":
     unittest.main()
