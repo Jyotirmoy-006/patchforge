@@ -50,7 +50,7 @@ harbor --version
 ## Commands
 
 ### 1. Judge Verification (Recommended — No Gemini Key Required)
-Verifies all five manifest packages in [docs/manifest.json](docs/manifest.json): checks SHA-256 hashes, verifies `/work` in the agent image contains neither `solution.patch` nor feature tests, runs `harbor lint`, `harbor nop` (`reward == 0.0`, `2434/2434` baseline regression tests passing), and `harbor oracle` (`reward == 1.0`, all feature and baseline tests passing), and saves raw evidence to `out/judge-verify/`:
+Verifies all five manifest packages in [docs/manifest.json](docs/manifest.json): checks SHA-256 hashes, verifies `/work` in the agent image contains neither `solution.patch` nor feature tests, runs `harbor lint`, `harbor nop` (`reward == 0.0`, `0/28` feature tests and `2,434/2,434` baseline regression tests passing across the 5 packages), and `harbor oracle` (`reward == 1.0`, `28/28` feature tests and `2,434/2,434` baseline tests passing per package; `38/38` total AST mutations killed across the 5 packages: `5/5`, `6/6`, `4/4`, `11/11`, `12/12`), and saves raw evidence to `out/judge-verify/`:
 
 Windows:
 ```powershell
@@ -62,11 +62,16 @@ Linux:
 python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/judge-verify
 ```
 
-### 2. Offline Unit Tests (No Gemini Key Required)
+### 2. Offline Unit Tests & Clean-Clone Demo Replay (No Gemini Key Required)
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s patchforge_tests -v
 ```
-(On Linux: `python -m unittest discover -s patchforge_tests -v`. Tests that inspect un-committed historical experiment logs skip automatically in a release clone.)
+(`97` unit tests passing; on Linux: `python -m unittest discover -s patchforge_tests -v`, where 4 tests inspecting un-committed historical experiment logs skip automatically.)
+
+Replay the recorded `RegexParamType` mutation-repair demo from a clean clone (requires `./click-pinned` at `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, no Gemini key required):
+```bash
+python -m patchforge author --n 1 --repo ./click-pinned --run-id demo-regex --replay transcripts/t04g-live --resume-spec specs/gen-t04e-live-1 --require-clean
+```
 
 ### 3. Author a New Batch or Resume Repair (Requires Gemini API Key)
 ```powershell
@@ -145,5 +150,6 @@ Aggregate model usage into `docs/models-used.json` (No Gemini key required):
 ## Documentation
 - Machine-readable manifest: [docs/manifest.json](docs/manifest.json)
 - Submission manifest & architecture: [docs/SUBMISSION.md](docs/SUBMISSION.md)
-- Demo script & form drafts: [docs/DEMO_AND_FORM.md](docs/DEMO_AND_FORM.md)
+- Demo script, criteria mapping & form drafts: [docs/DEMO_AND_FORM.md](docs/DEMO_AND_FORM.md)
 - Model usage ledger: [docs/models-used.json](docs/models-used.json)
+- Final hardening & verification report: [reports/T07.md](reports/T07.md)
