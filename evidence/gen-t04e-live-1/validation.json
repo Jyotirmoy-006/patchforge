@@ -1,0 +1,448 @@
+{
+  "task_id": "gen-t04e-live-1",
+  "task_name": "patchforge/gen-t04e-live-1",
+  "public_names": [
+    "RegexParamType"
+  ],
+  "new_symbols": [
+    "RegexParamType"
+  ],
+  "spec_sha256": "af93f7f1b2a56ecbeca85335f6c3f1b89abb1a801d750c873788b04a15e67c53",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "harbor_version": "0.25.0",
+  "docker_version": "Docker version 29.9.3, build 5457199",
+  "pipeline": {
+    "git_commit": "2c27bea2ee2ebb44de5477d08aafaaa89ef5dc0d",
+    "dirty": true,
+    "python_version": "3.12.10",
+    "patchforge_sha256": {
+      "__init__.py": "c5f4d9647abe46ea7358af61856a989511b6ec6ab04cf5e963accb4e0d71dca3",
+      "__main__.py": "1ae2359d5b537623c4b7b037abe9d91e822d5338eb598ea77e4f6ac221df164e",
+      "audit.py": "ba9f6b497e8f15cd9bfadef3e2c729d2898cb57e982a0442c7f2d3316272bee0",
+      "author.py": "0fb2141b8c4971607d780be505a4ae5f50e1ff8e9db5b90838410afa461dda60",
+      "automut.py": "eec0853f0a9b2e73b1ad2b5fc048324921e65075ec6c1abfbdb3bbc7da928b17",
+      "baseline.py": "b3337da8df3f667ea9562ea14afc945e686d3a359dbba9a1ffb1aa013e407350",
+      "env.py": "b4b92b2cbac89ee071593a1ee52d69949c3d90c48865b31f1e9fda09cb1097f8",
+      "gate.py": "8470abe9737b2fedecd536bf4ba54876306d57c2896d6dbdca10312b00e2a676",
+      "harbor_runner.py": "45fe9696b6fc4666079732edae28a808fec58b598b57da54a63dcea02f4c9e6a",
+      "llm/__init__.py": "5bdaa086724db929517a9bd1c80639f65234ed3af42440a421f40ecaa3ce9a60",
+      "llm/check.py": "b0c7e7c760a0d93c38d31952cad46a91db1314301f6d23590842daf7c995b54e",
+      "llm/gemini.py": "e4f418f92dc4c6f19fd002b79c3aa4e34a0f0f84599f7dd1342edb5f31740b33",
+      "llm/ledger.py": "257c9aa5e8db19ad3fafd8746fcb0e5a9dbaf54aefa11fca8f82828d14997295",
+      "llm/replay.py": "e15a767d2e202091f83581f882fc43d2bf30251590f50bd735311a341ca9a596",
+      "llm/transcript.py": "269ea959f4a6bd00e465c3f34ca198d13ad5a3421810e25ede425b56db262fcc",
+      "llm/types.py": "f7f7d3c30078ee1b6d2105fdc48555ded97e316bfab80e3158fb0997d8e56f35",
+      "mutation.py": "eee3a20ad0f6bfdc451d506821e36aa75a41288a6dcd2b4bed76b17a853da8f3",
+      "offline.py": "38f30b1dbd2c728c8b03a9484b8f775b109809df30f764b82ba54e6209cbe169",
+      "render.py": "2f999feaa40a113e46ed6394f9f86787238b5ef321989d689e1c35bfd0db763e",
+      "report.py": "dc49ed6f48fc62e5d45177b2f298db328a6fe2194282477854e3edfec6641fc0",
+      "spec.py": "956de188d507f40faf43485171c601a9f19afa0849d0dfd73d1cc09442bf83c2",
+      "upstream.py": "ca04be5bf5df5172c0e5c3b0dd70405e5a50cfe241669e408ac953837af3f0c4"
+    },
+    "templates_sha256": {
+      "click-task/environment/Dockerfile": "02894c7be89312bbedd18f1d065861d461987c54c5cec78bf075eee4d02e333e",
+      "click-task/solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+      "click-task/task.toml": "00a5675746c46fa5fdbd223124456d38db1f418921950df5a77a6f2b0e5745d9",
+      "click-task/tests/Dockerfile": "e7326b74bd191e8ace710317606ed8c18577444e5b12e4cd4ec67e679150e0c7",
+      "click-task/tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+      "click-task/tests/test.sh": "f86352e1fd31dbbe117a45363be87a7b2cbf813d0a746ddfa8c75c4199e73ae1"
+    }
+  },
+  "task_tree_sha256": {
+    "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+    "instruction.md": "f2c1e5356073764b35b111fbac9589920d0fdee9f2b817539722f8e7741098cc",
+    "solution/solution.patch": "7458e1caa2ee16f719353c48672c657e81ed25d519478dc2ad466553533fe0e6",
+    "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+    "task.toml": "ce37c1e254f73d15d98526c2146ea6ff2fa15c239ad5b8c55755be469169661d",
+    "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+    "tests/fail_to_pass.json": "f7b512598bdc04e2dac55e0ce12817defd35e966f4992217baa57959501343ec",
+    "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+    "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+    "tests/test.sh": "5d9e3b2149636d974ad289a0e11e49bbd84ab9f3b54e77c72a7de10e00b4b6e9",
+    "tests/test_regex_param_type.py": "3c0948123c3dd14aff68fe46f663dd57aabe7e72262b6a0bd757c2c548444a3d"
+  },
+  "images": {
+    "agent": {
+      "tag": "patchforge-gen-t04e-live-1-agent",
+      "id": "sha256:b5b7c072af45097d4d1845f20b5e6bd68454edee33de614616ecb9b4fe9f3e88"
+    },
+    "verifier": {
+      "tag": "patchforge-gen-t04e-live-1-tests",
+      "id": "sha256:c3ad32df5fb108e9f5dc51eda2d8e2e8571872e003dee2610727ccc254756b8a"
+    }
+  },
+  "upstream": {
+    "skipped": false,
+    "manual_intervention": null,
+    "upstream_head": "08b803cf32ceb2ae6a772c62d5da42757a897d44",
+    "upstream_date": "2026-11-16 09:03:40 -0800",
+    "default_branch": "main",
+    "newest_tag": "8.5.1",
+    "checked_refs": [
+      "main",
+      "8.5.1"
+    ],
+    "checked_names": [
+      "RegexParamType"
+    ],
+    "derived_terms": [
+      "regex"
+    ],
+    "hit_counts": {
+      "main": {
+        "RegexParamType": {
+          "src": 0,
+          "docs": 0
+        }
+      },
+      "8.5.1": {
+        "RegexParamType": {
+          "src": 0,
+          "docs": 0
+        }
+      }
+    },
+    "warnings": [
+      "WARNING upstream log --grep=regex: 61bdc2a Implement a regex-based solution to hide hidden input"
+    ]
+  },
+  "instruction_audit": {
+    "passed": true,
+    "found": [
+      "RegexParamType"
+    ],
+    "missing": [],
+    "violations": [],
+    "test_file_checks": {
+      "test_regex_param_type.py": true
+    }
+  },
+  "lint": {
+    "exit_code": 0,
+    "output": ""
+  },
+  "harbor_runs": [
+    {
+      "run": "nop-1",
+      "agent": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 50.422
+    },
+    {
+      "run": "nop-2",
+      "agent": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 55.015
+    },
+    {
+      "run": "oracle-1",
+      "agent": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 55.344
+    },
+    {
+      "run": "oracle-2",
+      "agent": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 53.609
+    }
+  ],
+  "offline_replay": {
+    "nop_1": {
+      "mode": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 14.64
+    },
+    "nop_2": {
+      "mode": "nop",
+      "exit_code": 0,
+      "reward": 0.0,
+      "duration_sec": 14.578
+    },
+    "oracle_1": {
+      "mode": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 15.016
+    },
+    "oracle_2": {
+      "mode": "oracle",
+      "exit_code": 0,
+      "reward": 1.0,
+      "duration_sec": 15.578
+    }
+  },
+  "network_control": {
+    "offline_blocked": true,
+    "offline_output": "1.1.1.1:443 -> OSError: [Errno 101] Network is unreachable\npypi.org:443 -> gaierror: [Errno -3] Temporary failure in name resolution",
+    "public_succeeded": true,
+    "public_output": "1.1.1.1:443 -> OK\npypi.org:443 -> OK (24 addr)",
+    "behaved": true
+  },
+  "mutants": {
+    "auto": [
+      {
+        "id": "auto_001_str_const_types_L351_C11",
+        "applied": true,
+        "killed": false,
+        "killed_by": "none",
+        "failing_ids": [],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 351,
+        "col": 11,
+        "old_text": "\"regex\"",
+        "new_text": "\"x\" + \"regex\"",
+        "equivalent": false
+      },
+      {
+        "id": "auto_002_cond_negate_types_L354_C46",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_success",
+          "tests/test_regex_param_type.py::test_regex_param_type_failure",
+          "tests/test_regex_param_type.py::test_regex_param_type_custom_message",
+          "tests/test_regex_param_type.py::test_regex_param_type_repr",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration_fail"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 354,
+        "col": 46,
+        "old_text": "isinstance(pattern, str)",
+        "new_text": "not (isinstance(pattern, str))",
+        "equivalent": false
+      },
+      {
+        "id": "auto_003_cond_negate_types_L358_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_success",
+          "tests/test_regex_param_type.py::test_regex_param_type_failure",
+          "tests/test_regex_param_type.py::test_regex_param_type_custom_message",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration_fail"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 358,
+        "col": 11,
+        "old_text": "self.pattern.search(value)",
+        "new_text": "not (self.pattern.search(value))",
+        "equivalent": false
+      },
+      {
+        "id": "auto_004_ret_none_types_L359_C19",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_success",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration"
+        ],
+        "kind": "auto",
+        "operator": "ret_none",
+        "file": "src/click/types.py",
+        "line": 359,
+        "col": 19,
+        "old_text": "value",
+        "new_text": "None",
+        "equivalent": false
+      },
+      {
+        "id": "auto_005_cond_negate_types_L361_C11",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_failure",
+          "tests/test_regex_param_type.py::test_regex_param_type_custom_message",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration_fail"
+        ],
+        "kind": "auto",
+        "operator": "cond_negate",
+        "file": "src/click/types.py",
+        "line": 361,
+        "col": 11,
+        "old_text": "self.message is not None",
+        "new_text": "not (self.message is not None)",
+        "equivalent": false
+      },
+      {
+        "id": "auto_006_cmp_flip_types_L361_C24",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_failure",
+          "tests/test_regex_param_type.py::test_regex_param_type_custom_message",
+          "tests/test_regex_param_type.py::test_regex_param_type_integration_fail"
+        ],
+        "kind": "auto",
+        "operator": "cmp_flip",
+        "file": "src/click/types.py",
+        "line": 361,
+        "col": 24,
+        "old_text": "is not",
+        "new_text": "is",
+        "equivalent": false
+      },
+      {
+        "id": "auto_007_str_const_types_L364_C20",
+        "applied": true,
+        "killed": false,
+        "killed_by": "none",
+        "failing_ids": [],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 364,
+        "col": 20,
+        "old_text": "\"{value!r} does not match the pattern {pattern!r}.\"",
+        "new_text": "\"x\" + \"{value!r} does not match the pattern {pattern!r}.\"",
+        "equivalent": false
+      },
+      {
+        "id": "auto_008_ret_none_types_L375_C15",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_repr"
+        ],
+        "kind": "auto",
+        "operator": "ret_none",
+        "file": "src/click/types.py",
+        "line": 375,
+        "col": 15,
+        "old_text": "_(\"Regex({pattern!r})\").format(pattern=self.pattern.pattern)",
+        "new_text": "None",
+        "equivalent": false
+      },
+      {
+        "id": "auto_009_str_const_types_L375_C17",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_regex_param_type.py::test_regex_param_type_repr"
+        ],
+        "kind": "auto",
+        "operator": "str_const",
+        "file": "src/click/types.py",
+        "line": 375,
+        "col": 17,
+        "old_text": "\"Regex({pattern!r})\"",
+        "new_text": "\"x\" + \"Regex({pattern!r})\"",
+        "equivalent": false
+      }
+    ],
+    "targeted": [],
+    "auto_counts": {
+      "generated": 9,
+      "invalid": 0,
+      "valid": 9,
+      "cap": 60,
+      "k": 1,
+      "selected": 9,
+      "applied": 9,
+      "killed": 7,
+      "survived": 2,
+      "equivalent_survived": 0
+    },
+    "targeted_counts": {
+      "total": 0,
+      "applied": 0,
+      "killed": 0,
+      "survived": 0,
+      "equivalent_survived": 0
+    },
+    "killed_by_counts": {
+      "assertion": 7,
+      "collection_error": 0,
+      "timeout": 0,
+      "none": 2
+    },
+    "per_operator": {
+      "cmp_flip": {
+        "generated": 1,
+        "invalid": 0,
+        "applied": 1,
+        "killed": 1,
+        "survived": 0
+      },
+      "cond_negate": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 3,
+        "survived": 0
+      },
+      "ret_none": {
+        "generated": 2,
+        "invalid": 0,
+        "applied": 2,
+        "killed": 2,
+        "survived": 0
+      },
+      "str_const": {
+        "generated": 3,
+        "invalid": 0,
+        "applied": 3,
+        "killed": 1,
+        "survived": 2
+      }
+    },
+    "timings": {
+      "auto_sec": 10.141,
+      "targeted_sec": 0.0
+    }
+  },
+  "equivalent_mutants": {},
+  "equivalent_exceptions_count": 0,
+  "equivalent_cap": 1,
+  "equivalent_warnings": [],
+  "timings_sec": {
+    "gates_sec": 4.047,
+    "baseline_sec": 13.031,
+    "package_sec": 17.109,
+    "lint_sec": 1.766,
+    "harbor_runs_sec": {
+      "nop-1": 50.422,
+      "nop-2": 55.015,
+      "oracle-1": 55.344,
+      "oracle-2": 53.609
+    },
+    "offline_replays_sec": {
+      "nop_1": 14.64,
+      "nop_2": 14.578,
+      "oracle_1": 15.016,
+      "oracle_2": 15.578
+    },
+    "mutation_sec": {
+      "auto_sec": 10.141,
+      "targeted_sec": 0.0
+    },
+    "validate_sec": 289.563,
+    "total_sec": 306.672
+  },
+  "status": "REJECTED",
+  "reasons": [
+    "surviving mutants: auto_001_str_const_types_L351_C11, auto_007_str_const_types_L364_C20"
+  ],
+  "manual_interventions": "none",
+  "timestamp_utc": "2026-12-01T12:01:49.909316+00:00"
+}
