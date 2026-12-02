@@ -1,31 +1,31 @@
 {
-  "task_id": "gen-t07-pager-live5-1",
-  "task_name": "patchforge/gen-t07-pager-live5-1",
+  "task_id": "gen-t07-pager-live6-1",
+  "task_name": "patchforge/gen-t07-pager-live6-1",
   "public_names": [
     "use_pager"
   ],
   "new_symbols": [
     "use_pager"
   ],
-  "spec_sha256": "418f6b684c4742248f22508f30c548a1f14da98757e51fb2852ac7efd0a1ea9e",
+  "spec_sha256": "869bd906341b0c437fa7a652f867f838d28b440fd0daf16f70db8662ba97da9a",
   "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
   "harbor_version": "0.25.0",
   "docker_version": "Docker version 29.9.3, build 5457199",
   "pipeline": {
-    "git_commit": "acdc86bf2d2db82771a0a815fcf33fba77be8955",
+    "git_commit": "111b081a477515e6827470f3a830abbd929ba289",
     "dirty": true,
     "python_version": "3.12.10",
     "patchforge_sha256": {
       "__init__.py": "c5f4d9647abe46ea7358af61856a989511b6ec6ab04cf5e963accb4e0d71dca3",
       "__main__.py": "3f5641cc5d668f3b368e7e0199a9febcd12e469afdd8feaef40a0c9161c650dd",
       "audit.py": "ba9f6b497e8f15cd9bfadef3e2c729d2898cb57e982a0442c7f2d3316272bee0",
-      "author.py": "00ad6009042259c9269355cad0067dd2e718e6dafc4545c15420548ee78c8f5f",
+      "author.py": "746cbf91584a3e6dd6ccc8fdbeddc3fd155d58d8f96fb2748378519076dfa52c",
       "automut.py": "eec0853f0a9b2e73b1ad2b5fc048324921e65075ec6c1abfbdb3bbc7da928b17",
       "baseline.py": "47ca62837a7df3f7e692c5f26ab6c5e1aeacbdec9c94c0e326430f44c6230de0",
       "env.py": "b4b92b2cbac89ee071593a1ee52d69949c3d90c48865b31f1e9fda09cb1097f8",
       "gate.py": "8470abe9737b2fedecd536bf4ba54876306d57c2896d6dbdca10312b00e2a676",
       "harbor_runner.py": "45fe9696b6fc4666079732edae28a808fec58b598b57da54a63dcea02f4c9e6a",
-      "judge.py": "4ff6f33fea3799ed5e0b3fe7781a7d23b8251bfe16dbb968849c4c029dd043d2",
+      "judge.py": "a5685e9b7faf127feb38e1134ab3986c8d22954e5fdd428fc454ca923ebe0598",
       "llm/__init__.py": "c40add405efdf53f441c21d82f4baa9baf20d969b88128b9919efff93fabf7e8",
       "llm/check.py": "b0c7e7c760a0d93c38d31952cad46a91db1314301f6d23590842daf7c995b54e",
       "llm/gemini.py": "c0b537cdde304f6689d7dfe8e5a3c39fe38cafb0bf9749e6a275d4cace92e46a",
@@ -54,22 +54,22 @@
     "instruction.md": "c32874981bae2856d71c403e3684c2f00a4b62b0c7cb834d0ad1b0c47feee8ee",
     "solution/solution.patch": "b9cebd8882328baef53a882ade1eb18ef4edb60e60fd07b1affd04c2ba4b7a01",
     "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
-    "task.toml": "eabd437156c672814b49216f1847f388574941169c2cc8a66887224a8a394463",
+    "task.toml": "52e1c34b45a76eb70c1ecb191dd692205b4581f378d51182779dd573c80cae7c",
     "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-    "tests/fail_to_pass.json": "4a2cc4845f358179fc582928b6c548a7fd1c646c26c4c10ecabb6d4164b49060",
+    "tests/fail_to_pass.json": "20256008e2530d1573107a6efda4c5e4c85c6a55f53ae337048c5a4b9e1c81a1",
     "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
     "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
     "tests/test.sh": "f742715e9a7a5bab6830f465b8142b8f10a7a7424cfea47968fa35887597849f",
-    "tests/test_auto_pager_decorator.py": "6756fa1ec23926d4583f031aa61da0ff6366ae8d7eb9151e47f0f9d1e81364e9"
+    "tests/test_auto_pager_decorator.py": "627e92eeab4cd732bad0eefaed8e0dfecf3d29bdb50e15f288e4b5cfc71eb93e"
   },
   "images": {
     "agent": {
-      "tag": "patchforge-gen-t07-pager-live5-1-agent",
-      "id": "sha256:36bd59c6b9701840ee2dbe6838d375a9566502a8b1b73db2b9a4260dda93bda3"
+      "tag": "patchforge-gen-t07-pager-live6-1-agent",
+      "id": "sha256:e4389b5597436afc495fbad8c3577936c31ae1657383dbf88f5f05a64697822f"
     },
     "verifier": {
-      "tag": "patchforge-gen-t07-pager-live5-1-tests",
-      "id": "sha256:7826cfd1b55128d01024eb8ee0b3c2d540629d9b7b2ef9c813081469c9fefc4a"
+      "tag": "patchforge-gen-t07-pager-live6-1-tests",
+      "id": "sha256:cb54c97bc0cf2a02e2a18024c994c3ec63d822178960ded234a5f03b1b789adf"
     }
   },
   "upstream": {
@@ -130,28 +130,28 @@
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 53.062
+      "duration_sec": 62.563
     },
     {
       "run": "nop-2",
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 51.282
+      "duration_sec": 56.656
     },
     {
       "run": "oracle-1",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 51.421
+      "duration_sec": 57.578
     },
     {
       "run": "oracle-2",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 51.422
+      "duration_sec": 59.875
     }
   ],
   "offline_replay": {
@@ -159,25 +159,25 @@
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 15.547
+      "duration_sec": 18.0
     },
     "nop_2": {
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 13.031
+      "duration_sec": 15.735
     },
     "oracle_1": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 12.781
+      "duration_sec": 16.484
     },
     "oracle_2": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 12.797
+      "duration_sec": 15.828
     }
   },
   "network_control": {
@@ -198,7 +198,8 @@
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_string",
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator",
           "tests/test_auto_pager_decorator.py::test_use_pager_none_return",
-          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli"
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli",
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli"
         ],
         "kind": "auto",
         "operator": "cond_negate",
@@ -218,7 +219,8 @@
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_string",
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator",
           "tests/test_auto_pager_decorator.py::test_use_pager_none_return",
-          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli"
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli",
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli"
         ],
         "kind": "auto",
         "operator": "cmp_flip",
@@ -255,7 +257,8 @@
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_string",
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator",
           "tests/test_auto_pager_decorator.py::test_use_pager_none_return",
-          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli"
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli",
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli"
         ],
         "kind": "auto",
         "operator": "ret_none",
@@ -317,7 +320,7 @@
       }
     },
     "timings": {
-      "auto_sec": 5.109,
+      "auto_sec": 5.75,
       "targeted_sec": 0.0
     }
   },
@@ -326,31 +329,31 @@
   "equivalent_cap": 0,
   "equivalent_warnings": [],
   "timings_sec": {
-    "gates_sec": 4.234,
-    "baseline_sec": 14.828,
-    "package_sec": 19.078,
-    "lint_sec": 2.219,
+    "gates_sec": 221.781,
+    "baseline_sec": 18.313,
+    "package_sec": 240.125,
+    "lint_sec": 3.531,
     "harbor_runs_sec": {
-      "nop-1": 53.062,
-      "nop-2": 51.282,
-      "oracle-1": 51.421,
-      "oracle-2": 51.422
+      "nop-1": 62.563,
+      "nop-2": 56.656,
+      "oracle-1": 57.578,
+      "oracle-2": 59.875
     },
     "offline_replays_sec": {
-      "nop_1": 15.547,
-      "nop_2": 13.031,
-      "oracle_1": 12.781,
-      "oracle_2": 12.797
+      "nop_1": 18.0,
+      "nop_2": 15.735,
+      "oracle_1": 16.484,
+      "oracle_2": 15.828
     },
     "mutation_sec": {
-      "auto_sec": 5.109,
+      "auto_sec": 5.75,
       "targeted_sec": 0.0
     },
-    "validate_sec": 272.234,
-    "total_sec": 291.312
+    "validate_sec": 316.094,
+    "total_sec": 556.219
   },
   "status": "ACCEPTED",
   "reasons": [],
   "manual_interventions": "none",
-  "timestamp_utc": "2026-12-01T19:55:20.325931+00:00"
+  "timestamp_utc": "2026-12-02T15:54:36.542312+00:00"
 }

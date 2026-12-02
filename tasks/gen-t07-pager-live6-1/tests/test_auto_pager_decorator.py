@@ -60,3 +60,19 @@ def test_auto_pager_decorator_cli(monkeypatch):
     assert len(paged_output) == 1
     assert paged_output[0] == "cli_output"
     assert result.output == ""
+
+def test_auto_pager_decorator_iterator_cli(monkeypatch):
+    paged_output = []
+    monkeypatch.setattr(click.termui, "echo_via_pager", lambda text, color=None: paged_output.append(text))
+
+    @click.command()
+    @click.use_pager
+    def cli():
+        yield "chunk1"
+        yield "chunk2"
+
+    runner = CliRunner()
+    result = runner.invoke(cli)
+    assert result.exit_code == 0
+    assert len(paged_output) == 1
+    assert list(paged_output[0]) == ["chunk1", "chunk2"]

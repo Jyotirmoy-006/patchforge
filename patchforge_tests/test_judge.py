@@ -221,6 +221,68 @@ class TestJudgeVerify(unittest.TestCase):
             self.assertIn("resume_provenance_mismatch", str(ctx.exception))
             self.assertIn("tests/test_feat.py", str(ctx.exception))
 
+    def test_lint_nop_f2p_oracle_f2p_and_agent_leak_failures(self) -> None:
+        from patchforge.judge import check_agent_environment
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            pkg = _write_minimal_pkg(root, "pkg-1")
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"base_commit": "a" * 40, "packages": [pkg]}), encoding="utf-8")
+
+            with patch("patchforge.judge.run_harbor_lint", return_value=(1, "bad task.toml")):
+                rc, summary = verify_manifest(manifest, root, root / "out-lint", skip_agent_check=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("harbor lint failed", summary["packages"][0]["error"])
+
+            def fake_nop_leak(task_dir, agent, run_label, jobs_root, evidence_harbor_dir, log_cmd):
+                dst = evidence_harbor_dir / run_label
+                dst.mkdir(parents=True, exist_ok=True)
+                (dst / "score_breakdown.json").write_text(
+                    json.dumps({"reward": 0.0, "f2p_passed": 1, "f2p_total": 2, "p2p_passed": 10, "p2p_total": 10, "p2p_failed": []}),
+                    encoding="utf-8",
+                )
+                return {"reward": 0.0}
+
+            with patch("patchforge.judge.run_harbor_lint", return_value=(0, "ok")), patch(
+                "patchforge.judge.run_harbor_trial", side_effect=fake_nop_leak
+            ):
+                rc, summary = verify_manifest(manifest, root, root / "out-nop", skip_agent_check=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("expected 0 feature tests passing before patch", summary["packages"][0]["error"])
+
+            def fake_oracle_fail(task_dir, agent, run_label, jobs_root, evidence_harbor_dir, log_cmd):
+                dst = evidence_harbor_dir / run_label
+                dst.mkdir(parents=True, exist_ok=True)
+                if run_label == "nop":
+                    (dst / "score_breakdown.json").write_text(
+                        json.dumps({"reward": 0.0, "f2p_passed": 0, "f2p_total": 2, "p2p_passed": 10, "p2p_total": 10, "p2p_failed": []}),
+                        encoding="utf-8",
+                    )
+                    return {"reward": 0.0}
+                (dst / "score_breakdown.json").write_text(
+                    json.dumps({"reward": 0.5, "f2p_passed": 1, "f2p_total": 2, "p2p_passed": 10, "p2p_total": 10, "p2p_failed": []}),
+                    encoding="utf-8",
+                )
+                return {"reward": 0.5}
+
+            with patch("patchforge.judge.run_harbor_lint", return_value=(0, "ok")), patch(
+                "patchforge.judge.run_harbor_trial", side_effect=fake_oracle_fail
+            ):
+                rc, summary = verify_manifest(manifest, root, root / "out-ora", skip_agent_check=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("expected reward=1.0", summary["packages"][0]["error"])
+
+            with patch("patchforge.judge.build_image", return_value="img"), patch(
+                "patchforge.judge.subprocess.run"
+            ) as mock_run:
+                mock_run.return_value.returncode = 1
+                mock_run.return_value.stdout = "LEAK:/work/solution.patch"
+                mock_run.return_value.stderr = ""
+                ok, msg = check_agent_environment(root / "tasks" / "pkg-1", "pkg-1", "tests/test_feat.py", lambda c: None)
+                self.assertFalse(ok)
+                self.assertIn("LEAK:/work/solution.patch", msg)
+
 
 if __name__ == "__main__":
     unittest.main()

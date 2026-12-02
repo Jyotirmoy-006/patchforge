@@ -2,7 +2,7 @@ schema_version = "1.4"
 artifacts = ["/work/src"]
 
 [task]
-name = "patchforge/gen-t07-pager-live5-1"
+name = "patchforge/gen-t07-pager-live6-1"
 version = "1.0.0"
 description = "Auto-Pager Decorator"
 authors = []

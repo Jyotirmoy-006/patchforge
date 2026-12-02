@@ -4,7 +4,7 @@ Deterministic feature-task authoring, packaging, and Harbor validation pipeline 
 
 ## Prerequisites
 - Python `3.12+` with virtual environment (`.venv`)
-- Docker Engine / Docker Desktop running (`docker info`)
+- Docker Engine / Docker Desktop running (`docker info` and `docker compose version`)
 - Harbor CLI `0.25.0` (`harbor --version`)
 - Git
 
@@ -77,7 +77,7 @@ python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/ju
 Resume repair on an existing spec with an optional `--repair-goal`:
 ```powershell
 .\.venv\Scripts\python.exe -m patchforge author --n 1 --repo ./click-pinned --run-id my-resume --require-clean --max-requests 25 `
-  --resume-spec specs\gen-t07-pager-live5-1
+  --resume-spec specs\gen-t07-pager-live6-1
 ```
 Aggregate model usage into `docs/models-used.json` (No Gemini key required):
 ```powershell
@@ -106,7 +106,7 @@ Aggregate model usage into `docs/models-used.json` (No Gemini key required):
        click.echo(repr(data))
    ```
 
-3. **`gen-t07-pager-live5-1` (`click.use_pager`)**: Decorator that passes any non-`None` return value (string or iterator) through a single `click.termui.echo_via_pager(result)` call and returns `result`.
+3. **`gen-t07-pager-live6-1` (`click.use_pager`)**: Decorator that passes any non-`None` return value (string or iterator) through a single `click.termui.echo_via_pager(result)` call and returns `result`.
    ```python
    import click
 

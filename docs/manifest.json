@@ -5,6 +5,7 @@
     {
       "id": "gen-t04g-live-1",
       "title": "Regex Pattern Parameter Type",
+      "behavior": "Validates CLI strings against a regex pattern via RegexParamType (name=regex) and raises BadParameter on mismatch.",
       "public_names": [
         "RegexParamType"
       ],
@@ -24,11 +25,18 @@
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "5d9e3b2149636d974ad289a0e11e49bbd84ab9f3b54e77c72a7de10e00b4b6e9",
         "tests/test_regex_param_type.py": "486d2d5a8338093e57b850bf5b1e1cc3dc7ac01e55c0616725a25573d7d14cce"
-      }
+      },
+      "evidence_paths": [
+        "evidence/gen-t04g-live-1/validation.json",
+        "evidence/gen-t04g-live-1/validation.md",
+        "evidence/gen-t04g-live-1/audit.json",
+        "evidence/gen-t04g-live-1/upstream.json"
+      ]
     },
     {
       "id": "gen-t07-json-live-1",
       "title": "JSON Parameter Type",
+      "behavior": "Parses JSON strings (objects, arrays, and scalars) via click.JSON / JSONParamType (name=json) and raises BadParameter on invalid JSON.",
       "public_names": [
         "JSON"
       ],
@@ -48,35 +56,49 @@
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "f03919013663f02349c738e89f183ecd60cbafc821e86f6d53a03b865efa0d82",
         "tests/test_json_param_type.py": "7b8dd360a5e3f83e95c5585226a12b63d2074dbd15bf3f9f648a86507ea6e381"
-      }
+      },
+      "evidence_paths": [
+        "evidence/gen-t07-json-live-1/validation.json",
+        "evidence/gen-t07-json-live-1/validation.md",
+        "evidence/gen-t07-json-live-1/audit.json",
+        "evidence/gen-t07-json-live-1/upstream.json"
+      ]
     },
     {
-      "id": "gen-t07-pager-live5-1",
+      "id": "gen-t07-pager-live6-1",
       "title": "Auto-Pager Decorator",
+      "behavior": "Decorator @click.use_pager passes non-None string or iterator output to a single echo_via_pager call and returns result.",
       "public_names": [
         "use_pager"
       ],
       "test_file": "tests/test_auto_pager_decorator.py",
-      "originating_run": "t07-pager-live5 (resumed from t05c-live)",
+      "originating_run": "t07-pager-live6 (resumed from t07-pager-live5)",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
-      "spec_sha256": "418f6b684c4742248f22508f30c548a1f14da98757e51fb2852ac7efd0a1ea9e",
+      "spec_sha256": "869bd906341b0c437fa7a652f867f838d28b440fd0daf16f70db8662ba97da9a",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
         "instruction.md": "c32874981bae2856d71c403e3684c2f00a4b62b0c7cb834d0ad1b0c47feee8ee",
         "solution/solution.patch": "b9cebd8882328baef53a882ade1eb18ef4edb60e60fd07b1affd04c2ba4b7a01",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
-        "task.toml": "eabd437156c672814b49216f1847f388574941169c2cc8a66887224a8a394463",
+        "task.toml": "52e1c34b45a76eb70c1ecb191dd692205b4581f378d51182779dd573c80cae7c",
         "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-        "tests/fail_to_pass.json": "4a2cc4845f358179fc582928b6c548a7fd1c646c26c4c10ecabb6d4164b49060",
+        "tests/fail_to_pass.json": "20256008e2530d1573107a6efda4c5e4c85c6a55f53ae337048c5a4b9e1c81a1",
         "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "f742715e9a7a5bab6830f465b8142b8f10a7a7424cfea47968fa35887597849f",
-        "tests/test_auto_pager_decorator.py": "6756fa1ec23926d4583f031aa61da0ff6366ae8d7eb9151e47f0f9d1e81364e9"
-      }
+        "tests/test_auto_pager_decorator.py": "627e92eeab4cd732bad0eefaed8e0dfecf3d29bdb50e15f288e4b5cfc71eb93e"
+      },
+      "evidence_paths": [
+        "evidence/gen-t07-pager-live6-1/validation.json",
+        "evidence/gen-t07-pager-live6-1/validation.md",
+        "evidence/gen-t07-pager-live6-1/audit.json",
+        "evidence/gen-t07-pager-live6-1/upstream.json"
+      ]
     },
     {
       "id": "gen-t05d-12-live-1",
       "title": "Mutually Exclusive Options",
+      "behavior": "MutuallyExclusiveOption subclass of Option rejects conflicting option pairs with UsageError.",
       "public_names": [
         "MutuallyExclusiveOption"
       ],
@@ -96,11 +118,18 @@
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "d5d3d89a653f208d56f0991d80805d22ded9f947c79394577bd1226068494279",
         "tests/test_exclusive_option_group.py": "be5b4f15c087ef13892e9a2d2079cf4f2f8093834524d23cade43525d9270cea"
-      }
+      },
+      "evidence_paths": [
+        "evidence/gen-t05d-12-live-1/validation.json",
+        "evidence/gen-t05d-12-live-1/validation.md",
+        "evidence/gen-t05d-12-live-1/audit.json",
+        "evidence/gen-t05d-12-live-1/upstream.json"
+      ]
     },
     {
       "id": "gen-t05d-2-live-1",
       "title": "Command Group Aliasing",
+      "behavior": "CommandAlias subclass of Command delegates invocation, args, params, and help metadata to a target command in a Group.",
       "public_names": [
         "CommandAlias"
       ],
@@ -120,7 +149,13 @@
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "7bc3615bcc0fc5b78f0e7cccf8d8ad6d6ba9f0929ea6a5da463c88ace06a1fe3",
         "tests/test_command_group_alias.py": "674b71d9653e09bf96f9a7aad037dfa1886ca71c166bd0cd10c880f51fc0a6ad"
-      }
+      },
+      "evidence_paths": [
+        "evidence/gen-t05d-2-live-1/validation.json",
+        "evidence/gen-t05d-2-live-1/validation.md",
+        "evidence/gen-t05d-2-live-1/audit.json",
+        "evidence/gen-t05d-2-live-1/upstream.json"
+      ]
     }
   ]
 }

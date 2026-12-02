@@ -1,5 +1,6 @@
 [
   "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli",
+  "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli",
   "tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator",
   "tests/test_auto_pager_decorator.py::test_use_pager_decorator_string",
   "tests/test_auto_pager_decorator.py::test_use_pager_none_return",
