@@ -12,28 +12,29 @@
   "harbor_version": "0.25.0",
   "docker_version": "Docker version 29.9.3, build 5457199",
   "pipeline": {
-    "git_commit": "1e126e3d96f36a045708dbae14084388106da7cb",
+    "git_commit": "90bdd311459ca08a3c92e968194a2c4e2dfaa593",
     "dirty": true,
     "python_version": "3.12.10",
     "patchforge_sha256": {
       "__init__.py": "c5f4d9647abe46ea7358af61856a989511b6ec6ab04cf5e963accb4e0d71dca3",
-      "__main__.py": "d3a85bc28b328bfdcb0df4767eca4708d052e346564323a3865450ab85d132a4",
+      "__main__.py": "3f5641cc5d668f3b368e7e0199a9febcd12e469afdd8feaef40a0c9161c650dd",
       "audit.py": "ba9f6b497e8f15cd9bfadef3e2c729d2898cb57e982a0442c7f2d3316272bee0",
-      "author.py": "76595c03e24dad60da65fe0b52abc4bacde8273b7d926750a6da3213c52e61e9",
+      "author.py": "746cbf91584a3e6dd6ccc8fdbeddc3fd155d58d8f96fb2748378519076dfa52c",
       "automut.py": "eec0853f0a9b2e73b1ad2b5fc048324921e65075ec6c1abfbdb3bbc7da928b17",
-      "baseline.py": "b3337da8df3f667ea9562ea14afc945e686d3a359dbba9a1ffb1aa013e407350",
+      "baseline.py": "47ca62837a7df3f7e692c5f26ab6c5e1aeacbdec9c94c0e326430f44c6230de0",
       "env.py": "b4b92b2cbac89ee071593a1ee52d69949c3d90c48865b31f1e9fda09cb1097f8",
       "gate.py": "8470abe9737b2fedecd536bf4ba54876306d57c2896d6dbdca10312b00e2a676",
       "harbor_runner.py": "45fe9696b6fc4666079732edae28a808fec58b598b57da54a63dcea02f4c9e6a",
-      "llm/__init__.py": "5bdaa086724db929517a9bd1c80639f65234ed3af42440a421f40ecaa3ce9a60",
+      "judge.py": "a5685e9b7faf127feb38e1134ab3986c8d22954e5fdd428fc454ca923ebe0598",
+      "llm/__init__.py": "c40add405efdf53f441c21d82f4baa9baf20d969b88128b9919efff93fabf7e8",
       "llm/check.py": "b0c7e7c760a0d93c38d31952cad46a91db1314301f6d23590842daf7c995b54e",
-      "llm/gemini.py": "e4f418f92dc4c6f19fd002b79c3aa4e34a0f0f84599f7dd1342edb5f31740b33",
+      "llm/gemini.py": "c0b537cdde304f6689d7dfe8e5a3c39fe38cafb0bf9749e6a275d4cace92e46a",
       "llm/ledger.py": "257c9aa5e8db19ad3fafd8746fcb0e5a9dbaf54aefa11fca8f82828d14997295",
       "llm/replay.py": "e15a767d2e202091f83581f882fc43d2bf30251590f50bd735311a341ca9a596",
       "llm/transcript.py": "269ea959f4a6bd00e465c3f34ca198d13ad5a3421810e25ede425b56db262fcc",
       "llm/types.py": "f7f7d3c30078ee1b6d2105fdc48555ded97e316bfab80e3158fb0997d8e56f35",
       "mutation.py": "eee3a20ad0f6bfdc451d506821e36aa75a41288a6dcd2b4bed76b17a853da8f3",
-      "offline.py": "38f30b1dbd2c728c8b03a9484b8f775b109809df30f764b82ba54e6209cbe169",
+      "offline.py": "80cd2c643503623396e77f23e9f73c62ced18ffccb145d533569609ac02af7d9",
       "render.py": "2f999feaa40a113e46ed6394f9f86787238b5ef321989d689e1c35bfd0db763e",
       "report.py": "dc49ed6f48fc62e5d45177b2f298db328a6fe2194282477854e3edfec6641fc0",
       "spec.py": "956de188d507f40faf43485171c601a9f19afa0849d0dfd73d1cc09442bf83c2",
@@ -50,7 +51,7 @@
   },
   "task_tree_sha256": {
     "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-    "instruction.md": "f2c1e5356073764b35b111fbac9589920d0fdee9f2b817539722f8e7741098cc",
+    "instruction.md": "5376ce4d902b146b3caf909a6f98ff62b3e749a0d73451a447374d5e726c6745",
     "solution/solution.patch": "fe573d61dd0befb15a63301b22604f2b5e43a11b3169c12fef81fc51bcc056a7",
     "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
     "task.toml": "9481dbe94cefdac6719372f798a57097088fec897ad167abd6204a771447eda8",
@@ -64,11 +65,11 @@
   "images": {
     "agent": {
       "tag": "patchforge-gen-t04g-live-1-agent",
-      "id": "sha256:4c39c4fc7037964b9e25b2762bf7c18849a5042f9fc473f7c7003883acc63cef"
+      "id": "sha256:60bee1eb52b777228a71d285c68c50885dcfe3e6ab21bfe3567849c600ae7090"
     },
     "verifier": {
       "tag": "patchforge-gen-t04g-live-1-tests",
-      "id": "sha256:02b3e6a4e6737bbce259d8825ef9ba19a17ba772f8cc0f48309055245219923b"
+      "id": "sha256:aee0f2fb42235b230e776e458d19828a9d4621766c0c0e9398f75cbde34968a2"
     }
   },
   "upstream": {
@@ -127,28 +128,28 @@
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 51.5
+      "duration_sec": 108.421
     },
     {
       "run": "nop-2",
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 51.157
+      "duration_sec": 72.657
     },
     {
       "run": "oracle-1",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 55.078
+      "duration_sec": 116.312
     },
     {
       "run": "oracle-2",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 58.344
+      "duration_sec": 81.531
     }
   ],
   "offline_replay": {
@@ -156,25 +157,25 @@
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 14.906
+      "duration_sec": 30.141
     },
     "nop_2": {
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 14.422
+      "duration_sec": 18.969
     },
     "oracle_1": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 15.0
+      "duration_sec": 17.187
     },
     "oracle_2": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 15.031
+      "duration_sec": 17.516
     }
   },
   "network_control": {
@@ -329,7 +330,7 @@
       }
     },
     "timings": {
-      "auto_sec": 5.718,
+      "auto_sec": 7.453,
       "targeted_sec": 0.0
     }
   },
@@ -338,31 +339,31 @@
   "equivalent_cap": 0,
   "equivalent_warnings": [],
   "timings_sec": {
-    "gates_sec": 4.406,
-    "baseline_sec": 14.438,
-    "package_sec": 18.875,
-    "lint_sec": 1.937,
+    "gates_sec": 14.469,
+    "baseline_sec": 38.36,
+    "package_sec": 53.032,
+    "lint_sec": 18.282,
     "harbor_runs_sec": {
-      "nop-1": 51.5,
-      "nop-2": 51.157,
-      "oracle-1": 55.078,
-      "oracle-2": 58.344
+      "nop-1": 108.421,
+      "nop-2": 72.657,
+      "oracle-1": 116.312,
+      "oracle-2": 81.531
     },
     "offline_replays_sec": {
-      "nop_1": 14.906,
-      "nop_2": 14.422,
-      "oracle_1": 15.0,
-      "oracle_2": 15.031
+      "nop_1": 30.141,
+      "nop_2": 18.969,
+      "oracle_1": 17.187,
+      "oracle_2": 17.516
     },
     "mutation_sec": {
-      "auto_sec": 5.718,
+      "auto_sec": 7.453,
       "targeted_sec": 0.0
     },
-    "validate_sec": 286.562,
-    "total_sec": 305.437
+    "validate_sec": 492.766,
+    "total_sec": 545.798
   },
   "status": "ACCEPTED",
   "reasons": [],
   "manual_interventions": "none",
-  "timestamp_utc": "2026-12-01T12:50:25.340339+00:00"
+  "timestamp_utc": "2026-12-03T14:32:30.146254+00:00"
 }

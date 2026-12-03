@@ -36,22 +36,27 @@
 ## Models Used
 
 See the [tool and manual-intervention disclosure](TOOL_DISCLOSURE.md).
-
-See the [tool and manual-intervention disclosure](TOOL_DISCLOSURE.md).
 - Live authoring used `models/gemini-3.1-flash-lite` (`modelVersion: gemini-3.1-flash-lite`) and `models/gemini-3.5-flash-lite` (`modelVersion: gemini-3.5-flash-lite`) via Gemini REST API, with within-run preference for the last successful model and deferral on repeated transient/quota errors.
 - Full aggregated usage across all runs is recorded in [docs/models-used.json](models-used.json).
 
+## Separated Verification Results
+- **Clean-Clone Judge Results** ([docs/judge-summary.json](judge-summary.json), `judge-verify`): `5/5` manifest packages passed (`nop=0.0` with `0/32` feature tests and `2,434/2,434` baseline tests per package; `oracle=1.0` with `32/32` feature tests and `2,434/2,434` baseline tests per package; `agent_clean=True` confirming `/work/solution.patch`, `/solution`, `/tests`, and feature test files are absent from the agent container).
+- **Authoring Mutation Results** (`evidence/<id>/validation.json`): `39/39` AST mutations killed (`0` survivors) across the 5 release packages: `gen-t04g-live-1` (`5/5`), `gen-t07-json-live-1` (`7/7`), `gen-t07-pager-live6-1` (`4/4`), `gen-t05d-12-live-1` (`11/11`), `gen-t05d-2-live-1` (`12/12`).
+- **Historical 6-Test JSON Replay vs Hardened 10-Test Release Package**:
+  - *Historical Replay (`demo-json`)*: Replays `specs/gen-t05-live-1` + `transcripts/t07-json-live` (`6` feature tests, `6/6` mutants killed, `total_requests=0`).
+  - *Hardened Release Package (`gen-t07-json-live-1`)*: Manually revised `JSONParamType.convert()` to keep lazy `import json` inside `convert()` (preserving `test_light_imports`) and pass `parse_constant=_reject_constant` so `NaN`, `Infinity`, `-Infinity`, and nested `NaN` raise `BadParameter` (`10` feature tests, `7/7` mutants killed, repackaged and revalidated).
+- **Single Blind Trial**: One `Terminus-2` / `Gemini 3.1 Flash-Lite` trial (`max_episodes=8`, `n_episodes=6`, `cost_usd=$0.010`) on `gen-t04g-live-1` preserved `2,434/2,434` baseline tests and scored `0/7` feature tests (`reward=0.0`, `ImportError: cannot import name 'RegexParamType'`).
+
 ## Representative Failure & Repair (`gen-t04g-live-1`)
 - **Initial Failure (`t04e-live`)**: `RegexParamType` passed Harbor (`nop=0.0`, `oracle=1.0`) and `--network none` replay, but was `REJECTED` at the mutation gate due to two surviving `str_const` mutants (`"regex"` on `.name` and `"{value!r} does not match the pattern {pattern!r}."`).
-- **Resumed Repair (`t04g-live`)**: Resumed via `--resume-spec specs/gen-t04e-live-1`. Round 1 hit `oracle_feature_test_failed` (raw regex representation mismatch in test), Round 2 hit `NameError: name 're' is not defined` in `full_repair`, Round 3 passed Harbor + replay with 1 survivor (`"regex"`), and Round 4 added `test_regex_param_type_name` to kill `5 / 5` auto mutants and achieve `ACCEPTED`.
+- **Resumed Repair (`t04g-live`)**: Round 4 added `test_regex_param_type_name` to kill `5 / 5` auto mutants (`ACCEPTED`). Side-by-side alignment after task-fairness audit:
 
-## Supplemental evidence
+| Instruction Excerpt (`specs/gen-t04g-live-1/instruction.md`) | Matching Test (`test_regex_param_type.py`) | Caught Mutant (`src/click/types.py`) |
+|---|---|---|
+| `Set name = "regex" and implement __repr__ to return f"Regex({self.pattern!r})".` | `def test_regex_param_type_name(): ... assert regex.name == "regex"` | `auto_001_str_const_types_L1061_C11`: `"regex"` -> `"x" + "regex"` (escaped in `t04e`, killed in `t04g`) |
 
-See the [accepted live IP-address run](fresh-run/README.md).
-
-## Supplemental evidence
-
-See the [accepted live IP-address run](fresh-run/README.md).
+## Supplemental Evidence
+See the [accepted live IP-address run](fresh-run/README.md) (`7/7` AST mutations killed, `ACCEPTED`, kept outside the 5-package release manifest).
 
 ## Public Release Scope
 - **Included (tracked in Git)**: `README.md`, `patchforge/`, `patchforge_tests/`, `templates/`, `config/llm.json`, `docs/`, `specs/`, `tasks/`, `evidence/`, `reports/`, `transcripts/`, the tracked baseline snapshot, `.env.example`, `.gitignore`.

@@ -10,12 +10,12 @@
         "RegexParamType"
       ],
       "test_file": "tests/test_regex_param_type.py",
-      "originating_run": "t04g-live (resumed from t04e-live)",
+      "originating_run": "t04g-live (resumed from t04e-live) + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "82a95cbd37cc2095473f68d5b8388375849c65f2a69162cb6c55dc7c8c4f480a",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "f2c1e5356073764b35b111fbac9589920d0fdee9f2b817539722f8e7741098cc",
+        "instruction.md": "5376ce4d902b146b3caf909a6f98ff62b3e749a0d73451a447374d5e726c6745",
         "solution/solution.patch": "fe573d61dd0befb15a63301b22604f2b5e43a11b3169c12fef81fc51bcc056a7",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "9481dbe94cefdac6719372f798a57097088fec897ad167abd6204a771447eda8",
@@ -41,12 +41,12 @@
         "JSON"
       ],
       "test_file": "tests/test_json_param_type.py",
-      "originating_run": "t07-json-live + manual NaN/Infinity hardening",
+      "originating_run": "t07-json-live + manual NaN/Infinity hardening + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "4855cb92df3c23de6e0e4ed9ccc6b53669dc87ea75a5cbbc8c7334e61f13e89a",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "b2a086276d2713afd56567c41d37606f4762102b6510c5e256ef1e4f61d84800",
+        "instruction.md": "e75cd8d2e9e50863e0bbd50e239b6796609f423c582d4ceb31eba25bec93b01e",
         "solution/solution.patch": "fd8b49825cc341346101853c643000a500e7550aca71c2b08cdc8ed34ece77a9",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "5fecdfaa5a5d4b2f18d61a9e1b8f69a1af726dee3cc658abf02a87a1b45ab08f",
@@ -72,12 +72,12 @@
         "use_pager"
       ],
       "test_file": "tests/test_auto_pager_decorator.py",
-      "originating_run": "t07-pager-live6 (resumed from t07-pager-live5)",
+      "originating_run": "t07-pager-live6 (resumed from t07-pager-live5) + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "869bd906341b0c437fa7a652f867f838d28b440fd0daf16f70db8662ba97da9a",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "c32874981bae2856d71c403e3684c2f00a4b62b0c7cb834d0ad1b0c47feee8ee",
+        "instruction.md": "5ab41a0ea1d939dc43ec589af29bcc24b130344d258a747dd5f25493d5c845d7",
         "solution/solution.patch": "b9cebd8882328baef53a882ade1eb18ef4edb60e60fd07b1affd04c2ba4b7a01",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "52e1c34b45a76eb70c1ecb191dd692205b4581f378d51182779dd573c80cae7c",
@@ -103,12 +103,12 @@
         "MutuallyExclusiveOption"
       ],
       "test_file": "tests/test_exclusive_option_group.py",
-      "originating_run": "t05d-12-live (resumed from t05c-live-12)",
+      "originating_run": "t05d-12-live (resumed from t05c-live-12) + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "d3b9f0edbccf251a91f2646e956eb8c08f615e0cb09fb9d7a074e47580567619",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "626def83444130b0e4e98d178baf835dd5fc84d46bf60d8c279fbcde6676626e",
+        "instruction.md": "644dded49df57c4c525e75096e688879717e3af4018f8f612acca589dfbe7129",
         "solution/solution.patch": "eb912a2fbfd6f747e1c3f437f661601190f0c2e0a9bc9b1d2bbf17dcb3cd7e87",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "5474682369f1ddd5e4698603c79624d0025afd7c2a1472029f29262eb22d9522",
@@ -134,12 +134,12 @@
         "CommandAlias"
       ],
       "test_file": "tests/test_command_group_alias.py",
-      "originating_run": "t05d-2-live (resumed from t05c-live-2)",
+      "originating_run": "t05d-2-live (resumed from t05c-live-2) + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "edb2e80959d631c748007412aae940d8ec7e957e7c5501a919ce44bfce7607f5",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "3bb6a2fa87e7d34c48aaa0857b87cf2f7e57d416adf771246f352c174382feff",
+        "instruction.md": "689cbf59ca93cc277218ad898977f000b8045bf939fd5a7453e59caeb548d63c",
         "solution/solution.patch": "8494c9fb6a31acc4d6529fbd76576a1f50c3cd5af479590e3078a352d238c992",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "2e1eb715c11de64d53d5bf01b4f988261b94bd2e22f9674877c8a456b7559562",

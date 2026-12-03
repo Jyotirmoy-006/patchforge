@@ -2,6 +2,16 @@
 
 Deterministic feature-task authoring, packaging, and Harbor validation pipeline targeting `pallets/click` (`8.5.1`, commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`).
 
+## Reproduce (Quick Judge Box)
+- **Repository**: `https://github.com/Jyotirmoy-006/patchforge`
+- **Pinned Click SHA**: `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` (`pallets/click` `8.5.1`)
+- **Verified Tool Versions**: Python `3.12+`, Harbor `0.25.0`, Docker `29.9.3`, pytest `9.2.0`
+- **Setup**: See [Harbor & Environment Setup](#harbor--environment-setup) below (no Gemini key required for `judge-verify` or `demo-json` replay)
+- **Judge Command**:
+  ```bash
+  python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/judge-verify
+  ```
+
 ## Prerequisites
 - Python `3.12+` with virtual environment (`.venv`)
 - Docker Engine / Docker Desktop running (`docker info` and `docker compose version`)
@@ -154,16 +164,8 @@ Aggregate model usage into `docs/models-used.json` (No Gemini key required):
 - Model usage ledger: [docs/models-used.json](docs/models-used.json)
 - Final hardening & verification report: [reports/T07.md](reports/T07.md)
 
-## Submission evidence
-
-- [Technical explanation](docs/SUBMISSION.md)
+## Submission Evidence
+- [Technical explanation & fairness audit](docs/SUBMISSION.md)
 - [Saved clean-clone judge results](docs/judge-summary.json)
 - [Tool and manual-intervention disclosure](docs/TOOL_DISCLOSURE.md)
-- [Supplemental accepted live task and evidence](docs/fresh-run/README.md)
-
-## Submission evidence
-
-- [Technical explanation](docs/SUBMISSION.md)
-- [Saved clean-clone judge results](docs/judge-summary.json)
-- [Tool and manual-intervention disclosure](docs/TOOL_DISCLOSURE.md)
-- [Supplemental accepted live task and evidence](docs/fresh-run/README.md)
+- [Supplemental accepted live IP-address task and evidence](docs/fresh-run/README.md)

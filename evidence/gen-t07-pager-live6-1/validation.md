@@ -8,32 +8,32 @@
 - **Base Commit**: `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`
 - **Harbor Version**: `0.25.0`
 - **Docker Version**: `Docker version 29.9.3, build 5457199`
-- **Pipeline Commit**: `111b081a477515e6827470f3a830abbd929ba289` (dirty=`True`, python=`3.12.10`)
+- **Pipeline Commit**: `90bdd311459ca08a3c92e968194a2c4e2dfaa593` (dirty=`True`, python=`3.12.10`)
 - **Hashed Files**: patchforge=`23`, templates=`6`, task_tree=`11` (full SHA-256 lists in `validation.json`)
-- **Agent Image**: `patchforge-gen-t07-pager-live6-1-agent` (`sha256:e4389b5597436afc495fbad8c3577936c31ae1657383dbf88f5f05a64697822f`)
-- **Verifier Image**: `patchforge-gen-t07-pager-live6-1-tests` (`sha256:cb54c97bc0cf2a02e2a18024c994c3ec63d822178960ded234a5f03b1b789adf`)
-- **Timestamp (UTC)**: `2026-12-02T15:54:36.542312+00:00`
+- **Agent Image**: `patchforge-gen-t07-pager-live6-1-agent` (`sha256:5a993f78867d1d4f52b759a7b683c38b35ed55130a2e8b0098ad1d953947391c`)
+- **Verifier Image**: `patchforge-gen-t07-pager-live6-1-tests` (`sha256:7053fa0a19d19da24f3212b2345cd188af28ec5daf85d96d3419012a4e2a5a46`)
+- **Timestamp (UTC)**: `2026-12-03T14:44:47.641878+00:00`
 - **MANUAL INTERVENTIONS**: none
 
 ## Stage Timings (seconds)
 | Stage | Duration (s) |
 |---|---|
-| gates_sec | 221.781 |
-| baseline_sec | 18.313 |
-| package_sec | 240.125 |
-| lint_sec | 3.531 |
-| harbor_runs_sec.nop-1 | 62.563 |
-| harbor_runs_sec.nop-2 | 56.656 |
-| harbor_runs_sec.oracle-1 | 57.578 |
-| harbor_runs_sec.oracle-2 | 59.875 |
-| offline_replays_sec.nop_1 | 18.0 |
-| offline_replays_sec.nop_2 | 15.735 |
-| offline_replays_sec.oracle_1 | 16.484 |
-| offline_replays_sec.oracle_2 | 15.828 |
-| mutation_sec.auto_sec | 5.75 |
+| gates_sec | 5.516 |
+| baseline_sec | 22.75 |
+| package_sec | 28.297 |
+| lint_sec | 2.391 |
+| harbor_runs_sec.nop-1 | 62.718 |
+| harbor_runs_sec.nop-2 | 55.735 |
+| harbor_runs_sec.oracle-1 | 55.453 |
+| harbor_runs_sec.oracle-2 | 53.984 |
+| offline_replays_sec.nop_1 | 19.281 |
+| offline_replays_sec.nop_2 | 17.5 |
+| offline_replays_sec.oracle_1 | 15.594 |
+| offline_replays_sec.oracle_2 | 15.766 |
+| mutation_sec.auto_sec | 5.422 |
 | mutation_sec.targeted_sec | 0.0 |
-| validate_sec | 316.094 |
-| total_sec | 556.219 |
+| validate_sec | 307.406 |
+| total_sec | 335.703 |
 
 ## Upstream Gate
 - **Skipped**: `False`
@@ -50,16 +50,16 @@
 ## Harbor Runs
 | Run | Agent | Exit | Reward | Duration (s) |
 |---|---|---|---|---|
-| nop-1 | nop | 0 | 0.0 | 62.563 |
-| nop-2 | nop | 0 | 0.0 | 56.656 |
-| oracle-1 | oracle | 0 | 1.0 | 57.578 |
-| oracle-2 | oracle | 0 | 1.0 | 59.875 |
+| nop-1 | nop | 0 | 0.0 | 62.718 |
+| nop-2 | nop | 0 | 0.0 | 55.735 |
+| oracle-1 | oracle | 0 | 1.0 | 55.453 |
+| oracle-2 | oracle | 0 | 1.0 | 53.984 |
 
 ## Offline Replay (`--network none`)
-- `nop #1`: exit=0, reward=0.0, duration=18.0s
-- `nop #2`: exit=0, reward=0.0, duration=15.735s
-- `oracle #1`: exit=0, reward=1.0, duration=16.484s
-- `oracle #2`: exit=0, reward=1.0, duration=15.828s
+- `nop #1`: exit=0, reward=0.0, duration=19.281s
+- `nop #2`: exit=0, reward=0.0, duration=17.5s
+- `oracle #1`: exit=0, reward=1.0, duration=15.594s
+- `oracle #2`: exit=0, reward=1.0, duration=15.766s
 - Network control behaved: `True`
 
 ## Mutation Results

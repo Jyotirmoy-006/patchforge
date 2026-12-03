@@ -12,7 +12,7 @@
   "harbor_version": "0.25.0",
   "docker_version": "Docker version 29.9.3, build 5457199",
   "pipeline": {
-    "git_commit": "b09ddd1ba001639a809d5a2d3f3922087dbae8f7",
+    "git_commit": "90bdd311459ca08a3c92e968194a2c4e2dfaa593",
     "dirty": true,
     "python_version": "3.12.10",
     "patchforge_sha256": {
@@ -51,7 +51,7 @@
   },
   "task_tree_sha256": {
     "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-    "instruction.md": "b2a086276d2713afd56567c41d37606f4762102b6510c5e256ef1e4f61d84800",
+    "instruction.md": "e75cd8d2e9e50863e0bbd50e239b6796609f423c582d4ceb31eba25bec93b01e",
     "solution/solution.patch": "fd8b49825cc341346101853c643000a500e7550aca71c2b08cdc8ed34ece77a9",
     "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
     "task.toml": "5fecdfaa5a5d4b2f18d61a9e1b8f69a1af726dee3cc658abf02a87a1b45ab08f",
@@ -65,11 +65,11 @@
   "images": {
     "agent": {
       "tag": "patchforge-gen-t07-json-live-1-agent",
-      "id": "sha256:d7c829b942b430d60e9809fb3f9deffa027636e1a4f7f526daa399d00298468b"
+      "id": "sha256:4a92d0d67a6123aa7703ae251e22cdf77b9480808734b740cd3f66ec921860ba"
     },
     "verifier": {
       "tag": "patchforge-gen-t07-json-live-1-tests",
-      "id": "sha256:4f15a90faf306b35762fd6393c24a5c129469e6c92f8a75fd10aedd675fd895b"
+      "id": "sha256:736028396bfca65ca476c3e7b8336523e13d253e18a812487170267893008f29"
     }
   },
   "upstream": {
@@ -124,28 +124,28 @@
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 79.485
+      "duration_sec": 72.953
     },
     {
       "run": "nop-2",
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 79.046
+      "duration_sec": 69.969
     },
     {
       "run": "oracle-1",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 68.454
+      "duration_sec": 67.531
     },
     {
       "run": "oracle-2",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 72.0
+      "duration_sec": 67.375
     }
   ],
   "offline_replay": {
@@ -153,25 +153,25 @@
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 23.594
+      "duration_sec": 19.781
     },
     "nop_2": {
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 17.891
+      "duration_sec": 16.719
     },
     "oracle_1": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 17.625
+      "duration_sec": 19.672
     },
     "oracle_2": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 19.531
+      "duration_sec": 16.937
     }
   },
   "network_control": {
@@ -376,7 +376,7 @@
       }
     },
     "timings": {
-      "auto_sec": 9.829,
+      "auto_sec": 10.484,
       "targeted_sec": 0.0
     }
   },
@@ -385,31 +385,31 @@
   "equivalent_cap": 1,
   "equivalent_warnings": [],
   "timings_sec": {
-    "gates_sec": 16.39,
-    "baseline_sec": 34.797,
-    "package_sec": 51.25,
-    "lint_sec": 3.984,
+    "gates_sec": 5.406,
+    "baseline_sec": 23.125,
+    "package_sec": 28.578,
+    "lint_sec": 2.531,
     "harbor_runs_sec": {
-      "nop-1": 79.485,
-      "nop-2": 79.046,
-      "oracle-1": 68.454,
-      "oracle-2": 72.0
+      "nop-1": 72.953,
+      "nop-2": 69.969,
+      "oracle-1": 67.531,
+      "oracle-2": 67.375
     },
     "offline_replays_sec": {
-      "nop_1": 23.594,
-      "nop_2": 17.891,
-      "oracle_1": 17.625,
-      "oracle_2": 19.531
+      "nop_1": 19.781,
+      "nop_2": 16.719,
+      "oracle_1": 19.672,
+      "oracle_2": 16.937
     },
     "mutation_sec": {
-      "auto_sec": 9.829,
+      "auto_sec": 10.484,
       "targeted_sec": 0.0
     },
-    "validate_sec": 395.094,
-    "total_sec": 446.344
+    "validate_sec": 367.812,
+    "total_sec": 396.39
   },
   "status": "ACCEPTED",
   "reasons": [],
   "manual_interventions": "none",
-  "timestamp_utc": "2026-12-03T10:10:42.882449+00:00"
+  "timestamp_utc": "2026-12-03T14:39:09.516459+00:00"
 }
