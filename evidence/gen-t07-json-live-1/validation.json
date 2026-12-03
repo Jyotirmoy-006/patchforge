@@ -12,19 +12,20 @@
   "harbor_version": "0.25.0",
   "docker_version": "Docker version 29.9.3, build 5457199",
   "pipeline": {
-    "git_commit": "9721d1903429c21f2cf1e80a47a0ff67d6003b86",
+    "git_commit": "b09ddd1ba001639a809d5a2d3f3922087dbae8f7",
     "dirty": true,
     "python_version": "3.12.10",
     "patchforge_sha256": {
       "__init__.py": "c5f4d9647abe46ea7358af61856a989511b6ec6ab04cf5e963accb4e0d71dca3",
-      "__main__.py": "f769d9fe340ad4688ef59ff1315023a8dd4dbb8545d0dcd72741e794d50f03a7",
+      "__main__.py": "3f5641cc5d668f3b368e7e0199a9febcd12e469afdd8feaef40a0c9161c650dd",
       "audit.py": "ba9f6b497e8f15cd9bfadef3e2c729d2898cb57e982a0442c7f2d3316272bee0",
-      "author.py": "136c8d6acb6598b34270cc3b77559d368b6cf50f41896b1c177904b4f6a2afea",
+      "author.py": "746cbf91584a3e6dd6ccc8fdbeddc3fd155d58d8f96fb2748378519076dfa52c",
       "automut.py": "eec0853f0a9b2e73b1ad2b5fc048324921e65075ec6c1abfbdb3bbc7da928b17",
       "baseline.py": "47ca62837a7df3f7e692c5f26ab6c5e1aeacbdec9c94c0e326430f44c6230de0",
       "env.py": "b4b92b2cbac89ee071593a1ee52d69949c3d90c48865b31f1e9fda09cb1097f8",
       "gate.py": "8470abe9737b2fedecd536bf4ba54876306d57c2896d6dbdca10312b00e2a676",
       "harbor_runner.py": "45fe9696b6fc4666079732edae28a808fec58b598b57da54a63dcea02f4c9e6a",
+      "judge.py": "a5685e9b7faf127feb38e1134ab3986c8d22954e5fdd428fc454ca923ebe0598",
       "llm/__init__.py": "c40add405efdf53f441c21d82f4baa9baf20d969b88128b9919efff93fabf7e8",
       "llm/check.py": "b0c7e7c760a0d93c38d31952cad46a91db1314301f6d23590842daf7c995b54e",
       "llm/gemini.py": "c0b537cdde304f6689d7dfe8e5a3c39fe38cafb0bf9749e6a275d4cace92e46a",
@@ -50,25 +51,25 @@
   },
   "task_tree_sha256": {
     "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-    "instruction.md": "ed0c62c81994fff6032b14569c6ce760b05c5f1bc0a876fa18ac6ea506b949b9",
-    "solution/solution.patch": "05ba98397e19b5754813ca44c3081831e7645edf54eafcb9e58a45ddb973b96d",
+    "instruction.md": "b2a086276d2713afd56567c41d37606f4762102b6510c5e256ef1e4f61d84800",
+    "solution/solution.patch": "fd8b49825cc341346101853c643000a500e7550aca71c2b08cdc8ed34ece77a9",
     "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
     "task.toml": "5fecdfaa5a5d4b2f18d61a9e1b8f69a1af726dee3cc658abf02a87a1b45ab08f",
     "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-    "tests/fail_to_pass.json": "0f028fa1067557f8e1d429052f037ea935aedacd7129d5a5ea97a7fd1d1ffa4d",
+    "tests/fail_to_pass.json": "72e792dc3beb1af2858fcf1f1ca35ed03f43e1f82c8b373bbfb307adb5169668",
     "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
     "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
     "tests/test.sh": "f03919013663f02349c738e89f183ecd60cbafc821e86f6d53a03b865efa0d82",
-    "tests/test_json_param_type.py": "7b8dd360a5e3f83e95c5585226a12b63d2074dbd15bf3f9f648a86507ea6e381"
+    "tests/test_json_param_type.py": "2fee13bc7d4e1b88ef82f02a4971dd257f4eb5910a725c03f874f5e93d646f16"
   },
   "images": {
     "agent": {
       "tag": "patchforge-gen-t07-json-live-1-agent",
-      "id": "sha256:aa58e82419314df447ac1198db767183a6cc95477708b4e88304370079d09aed"
+      "id": "sha256:d7c829b942b430d60e9809fb3f9deffa027636e1a4f7f526daa399d00298468b"
     },
     "verifier": {
       "tag": "patchforge-gen-t07-json-live-1-tests",
-      "id": "sha256:9da5c0464c1d5b0d78faec6439fd2bf7621f25ad6ddac015f85ede662cdc8dc6"
+      "id": "sha256:4f15a90faf306b35762fd6393c24a5c129469e6c92f8a75fd10aedd675fd895b"
     }
   },
   "upstream": {
@@ -123,28 +124,28 @@
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 66.312
+      "duration_sec": 79.485
     },
     {
       "run": "nop-2",
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 68.813
+      "duration_sec": 79.046
     },
     {
       "run": "oracle-1",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 63.844
+      "duration_sec": 68.454
     },
     {
       "run": "oracle-2",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 62.703
+      "duration_sec": 72.0
     }
   ],
   "offline_replay": {
@@ -152,25 +153,25 @@
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 20.125
+      "duration_sec": 23.594
     },
     "nop_2": {
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 16.281
+      "duration_sec": 17.891
     },
     "oracle_1": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 17.094
+      "duration_sec": 17.625
     },
     "oracle_2": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 16.093
+      "duration_sec": 19.531
     }
   },
   "network_control": {
@@ -242,7 +243,11 @@
           "tests/test_json_param_type.py::test_json_type_parsing",
           "tests/test_json_param_type.py::test_json_type_invalid",
           "tests/test_json_param_type.py::test_json_type_already_parsed",
-          "tests/test_json_param_type.py::test_json_type_integration"
+          "tests/test_json_param_type.py::test_json_type_integration",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[NaN]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[-Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[{\"a\": NaN}]"
         ],
         "kind": "auto",
         "operator": "cond_negate",
@@ -271,35 +276,59 @@
         "equivalent": false
       },
       {
-        "id": "auto_006_ret_none_types_L1070_C19",
+        "id": "auto_006_raise_remove_types_L1072_C16",
+        "applied": true,
+        "killed": true,
+        "killed_by": "assertion",
+        "failing_ids": [
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[NaN]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[-Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[{\"a\": NaN}]"
+        ],
+        "kind": "auto",
+        "operator": "raise_remove",
+        "file": "src/click/types.py",
+        "line": 1072,
+        "col": 16,
+        "old_text": "raise ValueError(f\"Invalid JSON constant: {constant}\")",
+        "new_text": "pass",
+        "equivalent": false
+      },
+      {
+        "id": "auto_007_ret_none_types_L1074_C19",
         "applied": true,
         "killed": true,
         "killed_by": "assertion",
         "failing_ids": [
           "tests/test_json_param_type.py::test_json_type_parsing",
           "tests/test_json_param_type.py::test_json_type_invalid",
-          "tests/test_json_param_type.py::test_json_type_integration"
+          "tests/test_json_param_type.py::test_json_type_integration",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[NaN]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[-Infinity]",
+          "tests/test_json_param_type.py::test_json_type_rejects_nonstandard_constants[{\"a\": NaN}]"
         ],
         "kind": "auto",
         "operator": "ret_none",
         "file": "src/click/types.py",
-        "line": 1070,
+        "line": 1074,
         "col": 19,
-        "old_text": "json.loads(value)",
+        "old_text": "json.loads(value, parse_constant=_reject_constant)",
         "new_text": "None",
         "equivalent": false
       }
     ],
     "targeted": [],
     "auto_counts": {
-      "generated": 6,
+      "generated": 7,
       "invalid": 0,
-      "valid": 6,
+      "valid": 7,
       "cap": 60,
       "k": 1,
-      "selected": 6,
-      "applied": 6,
-      "killed": 6,
+      "selected": 7,
+      "applied": 7,
+      "killed": 7,
       "survived": 0,
       "equivalent_survived": 0
     },
@@ -311,13 +340,20 @@
       "equivalent_survived": 0
     },
     "killed_by_counts": {
-      "assertion": 6,
+      "assertion": 7,
       "collection_error": 0,
       "timeout": 0,
       "none": 0
     },
     "per_operator": {
       "cond_negate": {
+        "generated": 1,
+        "invalid": 0,
+        "applied": 1,
+        "killed": 1,
+        "survived": 0
+      },
+      "raise_remove": {
         "generated": 1,
         "invalid": 0,
         "applied": 1,
@@ -340,40 +376,40 @@
       }
     },
     "timings": {
-      "auto_sec": 8.39,
+      "auto_sec": 9.829,
       "targeted_sec": 0.0
     }
   },
   "equivalent_mutants": {},
   "equivalent_exceptions_count": 0,
-  "equivalent_cap": 0,
+  "equivalent_cap": 1,
   "equivalent_warnings": [],
   "timings_sec": {
-    "gates_sec": 8.938,
-    "baseline_sec": 16.765,
-    "package_sec": 25.735,
-    "lint_sec": 2.734,
+    "gates_sec": 16.39,
+    "baseline_sec": 34.797,
+    "package_sec": 51.25,
+    "lint_sec": 3.984,
     "harbor_runs_sec": {
-      "nop-1": 66.312,
-      "nop-2": 68.813,
-      "oracle-1": 63.844,
-      "oracle-2": 62.703
+      "nop-1": 79.485,
+      "nop-2": 79.046,
+      "oracle-1": 68.454,
+      "oracle-2": 72.0
     },
     "offline_replays_sec": {
-      "nop_1": 20.125,
-      "nop_2": 16.281,
-      "oracle_1": 17.094,
-      "oracle_2": 16.093
+      "nop_1": 23.594,
+      "nop_2": 17.891,
+      "oracle_1": 17.625,
+      "oracle_2": 19.531
     },
     "mutation_sec": {
-      "auto_sec": 8.39,
+      "auto_sec": 9.829,
       "targeted_sec": 0.0
     },
-    "validate_sec": 346.64,
-    "total_sec": 372.375
+    "validate_sec": 395.094,
+    "total_sec": 446.344
   },
   "status": "ACCEPTED",
   "reasons": [],
   "manual_interventions": "none",
-  "timestamp_utc": "2026-12-01T19:34:11.881082+00:00"
+  "timestamp_utc": "2026-12-03T10:10:42.882449+00:00"
 }

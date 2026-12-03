@@ -11,10 +11,10 @@ Deterministic feature-task authoring, packaging, and Harbor validation pipeline 
 ## Pinned Click Checkout (Only Required for Authoring / `package`)
 The five release tasks under `tasks/<id>/` are self-contained and build their own Docker environments directly from GitHub at commit `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1` — no local Click checkout or Gemini API key is required for `judge-verify`.
 
-If you want to author new tasks or run `patchforge package`:
+If you want to author new tasks, run `patchforge package`, or run the clean-clone demo replay (cloned into `out/click-pinned` so `--require-clean` stays happy):
 ```bash
-git clone https://github.com/pallets/click ./click-pinned
-git -C ./click-pinned checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
+git clone https://github.com/pallets/click out/click-pinned
+git -C out/click-pinned checkout cf19179e8e2fd54c601378cec9e0d21bb12b6fb1
 ```
 
 ## Harbor & Environment Setup
@@ -50,7 +50,7 @@ harbor --version
 ## Commands
 
 ### 1. Judge Verification (Recommended — No Gemini Key Required)
-Verifies all five manifest packages in [docs/manifest.json](docs/manifest.json): checks SHA-256 hashes, verifies `/work` in the agent image contains neither `solution.patch` nor feature tests, runs `harbor lint`, `harbor nop` (`reward == 0.0`, `0/28` feature tests and `2,434/2,434` baseline regression tests passing across the 5 packages), and `harbor oracle` (`reward == 1.0`, `28/28` feature tests and `2,434/2,434` baseline tests passing per package; `38/38` total AST mutations killed across the 5 packages: `5/5`, `6/6`, `4/4`, `11/11`, `12/12`), and saves raw evidence to `out/judge-verify/`:
+Verifies all five manifest packages in [docs/manifest.json](docs/manifest.json): checks SHA-256 hashes, verifies `/work` in the agent image contains neither `solution.patch` nor feature tests, runs `harbor lint`, `harbor nop` (`reward == 0.0`, `0/32` feature tests and `2,434/2,434` baseline regression tests passing across the 5 packages), and `harbor oracle` (`reward == 1.0`, `32/32` feature tests and `2,434/2,434` baseline tests passing per package; `39/39` total AST mutations killed across the 5 packages: `5/5`, `7/7`, `4/4`, `11/11`, `12/12`), and saves raw evidence to `out/judge-verify/` (latest saved clean-clone summary: [docs/judge-summary.json](docs/judge-summary.json)):
 
 Windows:
 ```powershell
@@ -68,9 +68,9 @@ python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/ju
 ```
 (`97` unit tests passing; on Linux: `python -m unittest discover -s patchforge_tests -v`, where 4 tests inspecting un-committed historical experiment logs skip automatically.)
 
-Replay the recorded `RegexParamType` mutation-repair demo from a clean clone (requires `./click-pinned` at `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, no Gemini key required):
+Replay the recorded `JSONParamType` repair demo from a clean clone (requires a pinned Click checkout at `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`, e.g. `out/click-pinned`, no Gemini key required):
 ```bash
-python -m patchforge author --n 1 --repo ./click-pinned --run-id demo-regex --replay transcripts/t04g-live --resume-spec specs/gen-t04e-live-1 --require-clean
+python -m patchforge author --n 1 --repo out/click-pinned --run-id demo-json --replay transcripts/t07-json-live --resume-spec specs/gen-t05-live-1 --repair-goal "Clarify in instruction.md and test_json_param_type.py that click.JSON (JSONParamType) parses valid JSON strings including objects, arrays, and JSON scalar values (numbers, strings, booleans, null) via json.loads, and raises BadParameter on invalid JSON." --require-clean
 ```
 
 ### 3. Author a New Batch or Resume Repair (Requires Gemini API Key)

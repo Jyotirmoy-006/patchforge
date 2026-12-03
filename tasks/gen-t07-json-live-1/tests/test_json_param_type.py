@@ -38,3 +38,9 @@ def test_json_type_integration():
     result = runner.invoke(cmd, ['--data', '{"foo": "bar"}'])
     assert result.exit_code == 0
     assert json.loads(result.output.strip()) == {"foo": "bar"}
+
+@pytest.mark.parametrize("bad_const", ["NaN", "Infinity", "-Infinity", '{"a": NaN}'])
+def test_json_type_rejects_nonstandard_constants(bad_const):
+    from click.types import JSON
+    with pytest.raises(click.BadParameter, match="is not valid JSON"):
+        JSON.convert(bad_const, None, None)

@@ -36,26 +36,26 @@
     {
       "id": "gen-t07-json-live-1",
       "title": "JSON Parameter Type",
-      "behavior": "Parses JSON strings (objects, arrays, and scalars) via click.JSON / JSONParamType (name=json) and raises BadParameter on invalid JSON.",
+      "behavior": "Parses JSON strings (objects, arrays, and scalars) via click.JSON / JSONParamType (name=json) and raises BadParameter on invalid JSON or non-standard NaN/Infinity/-Infinity constants.",
       "public_names": [
         "JSON"
       ],
       "test_file": "tests/test_json_param_type.py",
-      "originating_run": "t07-json-live (resumed from t05-live)",
+      "originating_run": "t07-json-live + manual NaN/Infinity hardening",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "4855cb92df3c23de6e0e4ed9ccc6b53669dc87ea75a5cbbc8c7334e61f13e89a",
       "task_tree_sha256": {
         "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
-        "instruction.md": "ed0c62c81994fff6032b14569c6ce760b05c5f1bc0a876fa18ac6ea506b949b9",
-        "solution/solution.patch": "05ba98397e19b5754813ca44c3081831e7645edf54eafcb9e58a45ddb973b96d",
+        "instruction.md": "b2a086276d2713afd56567c41d37606f4762102b6510c5e256ef1e4f61d84800",
+        "solution/solution.patch": "fd8b49825cc341346101853c643000a500e7550aca71c2b08cdc8ed34ece77a9",
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "5fecdfaa5a5d4b2f18d61a9e1b8f69a1af726dee3cc658abf02a87a1b45ab08f",
         "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-        "tests/fail_to_pass.json": "0f028fa1067557f8e1d429052f037ea935aedacd7129d5a5ea97a7fd1d1ffa4d",
+        "tests/fail_to_pass.json": "72e792dc3beb1af2858fcf1f1ca35ed03f43e1f82c8b373bbfb307adb5169668",
         "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "f03919013663f02349c738e89f183ecd60cbafc821e86f6d53a03b865efa0d82",
-        "tests/test_json_param_type.py": "7b8dd360a5e3f83e95c5585226a12b63d2074dbd15bf3f9f648a86507ea6e381"
+        "tests/test_json_param_type.py": "2fee13bc7d4e1b88ef82f02a4971dd257f4eb5910a725c03f874f5e93d646f16"
       },
       "evidence_paths": [
         "evidence/gen-t07-json-live-1/validation.json",

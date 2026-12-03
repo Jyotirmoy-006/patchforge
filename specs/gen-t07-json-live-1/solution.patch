@@ -14,7 +14,7 @@ diff --git a/src/click/types.py b/src/click/types.py
 index b6e98a9..4778397 100644
 --- a/src/click/types.py
 +++ b/src/click/types.py
-@@ -1056,6 +1056,22 @@ class PathInfoDict(ParamTypeInfoDict):
+@@ -1056,6 +1056,26 @@ class PathInfoDict(ParamTypeInfoDict):
      allow_dash: bool
  
  
@@ -29,7 +29,11 @@ index b6e98a9..4778397 100644
 +            return value
 +        try:
 +            import json
-+            return json.loads(value)
++
++            def _reject_constant(constant: str) -> t.NoReturn:
++                raise ValueError(f"Invalid JSON constant: {constant}")
++
++            return json.loads(value, parse_constant=_reject_constant)
 +        except (ValueError, TypeError):
 +            self.fail(f"{value!r} is not valid JSON", param, ctx)
 +
