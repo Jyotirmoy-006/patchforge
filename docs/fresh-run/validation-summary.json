@@ -1,0 +1,45 @@
+{
+  "task_id": "gen-t07-fresh-accepted-r2-1",
+  "task_name": "patchforge/gen-t07-fresh-accepted-r2-1",
+  "status": "ACCEPTED",
+  "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "harbor_version": "0.25.0",
+  "docker_version": "Docker version 29.9.3, build 5457199",
+  "spec_sha256": "deda0cd960d952cc07f1c374ed3ebe6f6b31dd097295a82c7fb1a1d2971c8935",
+  "task_tree_sha256": {
+    "environment/Dockerfile": "f9a1ab9254fa958ec0ef37dd3adfe358a6a849f97fc75da6aeb13e139916a1a2",
+    "instruction.md": "65d5960ba322ceb769bd7f63748055658e225f48dd6ff15198eb3e35ff4a025b",
+    "solution/solution.patch": "e32a7e3deb4d1897f382caa8a89eb25ea148dfbc878d71b8f85dd193aef3435f",
+    "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
+    "task.toml": "6168b36c49d1fde908e60aae80f8bcb6ec827b9ee5331159e679ae73b443a981",
+    "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
+    "tests/fail_to_pass.json": "f6df880dc3e94290bbe5ebd6dc42ca1b8edf3e4d9b2cec345bb4711d4ab92c7a",
+    "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
+    "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
+    "tests/test.sh": "76ad0ec2651b86be825b3d4ed618805980a03428cf64ff591649e5ca90d6b9f4",
+    "tests/test_ip_address_param_type.py": "66883d2146d744063bf2d31999667b12d91431fe7b8da396894b6fad030c3530"
+  },
+  "timestamp_utc": "2026-12-03T12:06:30.896022+00:00",
+  "network_control": {
+    "offline_blocked": true,
+    "offline_output": "1.1.1.1:443 -> OSError: [Errno 101] Network is unreachable\npypi.org:443 -> gaierror: [Errno -3] Temporary failure in name resolution",
+    "public_succeeded": true,
+    "public_output": "1.1.1.1:443 -> OK\npypi.org:443 -> OK (24 addr)",
+    "behaved": true
+  },
+  "scope": "Supplemental live generation and repair example outside the five-package manifest.",
+  "original_validation_sha256": "6271304bcf14ed2141f56fe23f3c6e3823fe4cd84836c05cf24d24e705ebec45",
+  "auto_mutations": {
+    "generated": 7,
+    "invalid": 0,
+    "valid": 7,
+    "cap": 60,
+    "k": 1,
+    "selected": 7,
+    "applied": 7,
+    "killed": 7,
+    "survived": 0,
+    "equivalent_survived": 0
+  },
+  "final_repair_requests": 3
+}

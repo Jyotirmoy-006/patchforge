@@ -1,0 +1,8 @@
+[
+  "tests/test_ip_address_param_type.py::test_ip_address_integration",
+  "tests/test_ip_address_param_type.py::test_ip_address_integration_fail",
+  "tests/test_ip_address_param_type.py::test_ip_address_invalid",
+  "tests/test_ip_address_param_type.py::test_ip_address_name",
+  "tests/test_ip_address_param_type.py::test_ip_address_repr",
+  "tests/test_ip_address_param_type.py::test_ip_address_valid"
+]

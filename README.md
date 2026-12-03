@@ -153,3 +153,17 @@ Aggregate model usage into `docs/models-used.json` (No Gemini key required):
 - Demo script, criteria mapping & form drafts: [docs/DEMO_AND_FORM.md](docs/DEMO_AND_FORM.md)
 - Model usage ledger: [docs/models-used.json](docs/models-used.json)
 - Final hardening & verification report: [reports/T07.md](reports/T07.md)
+
+## Submission evidence
+
+- [Technical explanation](docs/SUBMISSION.md)
+- [Saved clean-clone judge results](docs/judge-summary.json)
+- [Tool and manual-intervention disclosure](docs/TOOL_DISCLOSURE.md)
+- [Supplemental accepted live task and evidence](docs/fresh-run/README.md)
+
+## Submission evidence
+
+- [Technical explanation](docs/SUBMISSION.md)
+- [Saved clean-clone judge results](docs/judge-summary.json)
+- [Tool and manual-intervention disclosure](docs/TOOL_DISCLOSURE.md)
+- [Supplemental accepted live task and evidence](docs/fresh-run/README.md)

@@ -34,6 +34,10 @@
 - **Keyless Replay**: `ReplayProvider` replays recorded `transcripts/<run-id>/` responses without an API key; offline Docker verifier replay runs with `--network none`.
 
 ## Models Used
+
+See the [tool and manual-intervention disclosure](TOOL_DISCLOSURE.md).
+
+See the [tool and manual-intervention disclosure](TOOL_DISCLOSURE.md).
 - Live authoring used `models/gemini-3.1-flash-lite` (`modelVersion: gemini-3.1-flash-lite`) and `models/gemini-3.5-flash-lite` (`modelVersion: gemini-3.5-flash-lite`) via Gemini REST API, with within-run preference for the last successful model and deferral on repeated transient/quota errors.
 - Full aggregated usage across all runs is recorded in [docs/models-used.json](models-used.json).
 
@@ -41,6 +45,14 @@
 - **Initial Failure (`t04e-live`)**: `RegexParamType` passed Harbor (`nop=0.0`, `oracle=1.0`) and `--network none` replay, but was `REJECTED` at the mutation gate due to two surviving `str_const` mutants (`"regex"` on `.name` and `"{value!r} does not match the pattern {pattern!r}."`).
 - **Resumed Repair (`t04g-live`)**: Resumed via `--resume-spec specs/gen-t04e-live-1`. Round 1 hit `oracle_feature_test_failed` (raw regex representation mismatch in test), Round 2 hit `NameError: name 're' is not defined` in `full_repair`, Round 3 passed Harbor + replay with 1 survivor (`"regex"`), and Round 4 added `test_regex_param_type_name` to kill `5 / 5` auto mutants and achieve `ACCEPTED`.
 
+## Supplemental evidence
+
+See the [accepted live IP-address run](fresh-run/README.md).
+
+## Supplemental evidence
+
+See the [accepted live IP-address run](fresh-run/README.md).
+
 ## Public Release Scope
-- **Included (tracked in Git)**: `README.md`, `patchforge/`, `patchforge_tests/`, `templates/`, `config/llm.json`, `docs/`, `specs/`, `reports/`, `transcripts/`, `.env.example`, `.gitignore`.
-- **Excluded (untracked / gitignored)**: `.env`, `.venv/`, `out/`, `cache/`, `*.key`, and local `evidence/` / `tasks/` runtime artifacts unless explicitly packaged for submission.
+- **Included (tracked in Git)**: `README.md`, `patchforge/`, `patchforge_tests/`, `templates/`, `config/llm.json`, `docs/`, `specs/`, `tasks/`, `evidence/`, `reports/`, `transcripts/`, the tracked baseline snapshot, `.env.example`, `.gitignore`.
+- **Excluded (untracked / gitignored)**: `.env`, `.venv/`, `out/`, transient caches, `*.key`, and local `evidence/` / `tasks/` runtime artifacts unless explicitly packaged for submission.

@@ -1,0 +1,44 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..d19da8e 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -60,6 +60,7 @@ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
++from .types import IPAddress as IPAddress
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..8716bed 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -1428,6 +1428,27 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ 
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
++class IPAddress(ParamType):
++    name = "ip address"
++
++    def convert(self, value: t.Any, param: Parameter | None, ctx: Context | None) -> str:
++        import ipaddress
++
++        if isinstance(value, (ipaddress.IPv4Address, ipaddress.IPv6Address)):
++            return str(value)
++
++        try:
++            ipaddress.ip_address(value)
++            return str(value)
++        except ValueError:
++            self.fail(
++                _("{value!r} is not a valid IP address.").format(value=value),
++                param,
++                ctx,
++            )
++
++    def __repr__(self) -> str:
++        return "IPAddress()"
+ 
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
