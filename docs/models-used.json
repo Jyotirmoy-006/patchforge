@@ -2,11 +2,11 @@
   "models": [
     {
       "model": "models/gemini-3.1-flash-lite",
-      "requests": 92,
-      "successes": 66,
+      "requests": 95,
+      "successes": 69,
       "failures": 26,
-      "input_tokens": 178092,
-      "output_tokens": 59931
+      "input_tokens": 186331,
+      "output_tokens": 62696
     },
     {
       "model": "models/gemini-3.5-flash",
