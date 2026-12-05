@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-05T14:58:36.897263+00:00",
+  "timestamp": "2026-12-05T16:28:16.378727+00:00",
   "manifest": "docs\\manifest.json",
   "all_passed": true,
   "passed_count": 5,
@@ -53,14 +53,14 @@
       "nop": {
         "reward": 0.0,
         "f2p_passed": 0,
-        "f2p_total": 6,
+        "f2p_total": 7,
         "p2p_passed": 2434,
         "p2p_total": 2434
       },
       "oracle": {
         "reward": 1.0,
-        "f2p_passed": 6,
-        "f2p_total": 6,
+        "f2p_passed": 7,
+        "f2p_total": 7,
         "p2p_passed": 2434,
         "p2p_total": 2434
       }

@@ -52,7 +52,7 @@ See the [tool and manual-intervention disclosure](TOOL_DISCLOSURE.md).
 - Full aggregated usage across all runs is recorded in [docs/models-used.json](models-used.json).
 
 ## Separated Verification Results
-- **Clean-Clone Judge Results** ([docs/judge-summary.json](judge-summary.json), `judge-verify`): `5/5` manifest packages passed (`nop=0.0` with `0/32` feature tests and `2,434/2,434` baseline tests per package; `oracle=1.0` with `32/32` feature tests and `2,434/2,434` baseline tests per package; `agent_clean=True` confirming `/work/solution.patch`, `/solution`, `/tests`, and feature test files are absent from the agent container).
+- **Clean-Clone Judge Results** ([docs/judge-summary.json](judge-summary.json), `judge-verify`): `5/5` manifest packages passed (`nop=0.0` with `0/33` feature tests and `2,434/2,434` baseline tests per package; `oracle=1.0` with `33/33` feature tests and `2,434/2,434` baseline tests per package; `agent_clean=True` confirming `/work/solution.patch`, `/solution`, `/tests`, and feature test files are absent from the agent container).
 - **Authoring Mutation Results** (`evidence/<id>/validation.json`): `39/39` AST mutations killed (`0` survivors) across the 5 release packages: `gen-t04g-live-1` (`5/5`), `gen-t07-json-live-1` (`7/7`), `gen-t07-pager-live6-1` (`4/4`), `gen-t05d-12-live-1` (`11/11`), `gen-t05d-2-live-1` (`12/12`).
 - **Historical 6-Test JSON Replay vs Hardened 10-Test Release Package**:
   - *Historical Replay (`demo-json`)*: Replays `specs/gen-t05-live-1` + `transcripts/t07-json-live` (`6` feature tests, `6/6` mutants killed, `total_requests=0`).

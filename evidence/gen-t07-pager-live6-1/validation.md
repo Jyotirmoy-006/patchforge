@@ -8,32 +8,32 @@
 - **Base Commit**: `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`
 - **Harbor Version**: `0.25.0`
 - **Docker Version**: `Docker version 29.9.3, build 5457199`
-- **Pipeline Commit**: `90bdd311459ca08a3c92e968194a2c4e2dfaa593` (dirty=`True`, python=`3.12.10`)
+- **Pipeline Commit**: `4235146b8e176318a2364b832180132e82b3ce76` (dirty=`True`, python=`3.12.10`)
 - **Hashed Files**: patchforge=`23`, templates=`6`, task_tree=`11` (full SHA-256 lists in `validation.json`)
-- **Agent Image**: `patchforge-gen-t07-pager-live6-1-agent` (`sha256:5a993f78867d1d4f52b759a7b683c38b35ed55130a2e8b0098ad1d953947391c`)
-- **Verifier Image**: `patchforge-gen-t07-pager-live6-1-tests` (`sha256:7053fa0a19d19da24f3212b2345cd188af28ec5daf85d96d3419012a4e2a5a46`)
-- **Timestamp (UTC)**: `2026-12-03T14:44:47.641878+00:00`
+- **Agent Image**: `patchforge-gen-t07-pager-live6-1-agent` (`sha256:334612e10f6e2b739590b156ec3ce59b2bfffc5f4f7cc51db2634a6f145285b4`)
+- **Verifier Image**: `patchforge-gen-t07-pager-live6-1-tests` (`sha256:f64ed59f9b26f407d4e7280b0095ac49a5006bdd004c0cb2d5f8c97d573b5909`)
+- **Timestamp (UTC)**: `2026-12-05T16:16:23.503761+00:00`
 - **MANUAL INTERVENTIONS**: none
 
 ## Stage Timings (seconds)
 | Stage | Duration (s) |
 |---|---|
-| gates_sec | 5.516 |
-| baseline_sec | 22.75 |
-| package_sec | 28.297 |
-| lint_sec | 2.391 |
-| harbor_runs_sec.nop-1 | 62.718 |
-| harbor_runs_sec.nop-2 | 55.735 |
-| harbor_runs_sec.oracle-1 | 55.453 |
-| harbor_runs_sec.oracle-2 | 53.984 |
-| offline_replays_sec.nop_1 | 19.281 |
-| offline_replays_sec.nop_2 | 17.5 |
-| offline_replays_sec.oracle_1 | 15.594 |
-| offline_replays_sec.oracle_2 | 15.766 |
-| mutation_sec.auto_sec | 5.422 |
+| gates_sec | 10.328 |
+| baseline_sec | 27.047 |
+| package_sec | 37.422 |
+| lint_sec | 4.625 |
+| harbor_runs_sec.nop-1 | 81.531 |
+| harbor_runs_sec.nop-2 | 74.672 |
+| harbor_runs_sec.oracle-1 | 63.438 |
+| harbor_runs_sec.oracle-2 | 67.39 |
+| offline_replays_sec.nop_1 | 21.172 |
+| offline_replays_sec.nop_2 | 18.906 |
+| offline_replays_sec.oracle_1 | 16.891 |
+| offline_replays_sec.oracle_2 | 17.312 |
+| mutation_sec.auto_sec | 6.109 |
 | mutation_sec.targeted_sec | 0.0 |
-| validate_sec | 307.406 |
-| total_sec | 335.703 |
+| validate_sec | 376.453 |
+| total_sec | 413.875 |
 
 ## Upstream Gate
 - **Skipped**: `False`
@@ -50,16 +50,16 @@
 ## Harbor Runs
 | Run | Agent | Exit | Reward | Duration (s) |
 |---|---|---|---|---|
-| nop-1 | nop | 0 | 0.0 | 62.718 |
-| nop-2 | nop | 0 | 0.0 | 55.735 |
-| oracle-1 | oracle | 0 | 1.0 | 55.453 |
-| oracle-2 | oracle | 0 | 1.0 | 53.984 |
+| nop-1 | nop | 0 | 0.0 | 81.531 |
+| nop-2 | nop | 0 | 0.0 | 74.672 |
+| oracle-1 | oracle | 0 | 1.0 | 63.438 |
+| oracle-2 | oracle | 0 | 1.0 | 67.39 |
 
 ## Offline Replay (`--network none`)
-- `nop #1`: exit=0, reward=0.0, duration=19.281s
-- `nop #2`: exit=0, reward=0.0, duration=17.5s
-- `oracle #1`: exit=0, reward=1.0, duration=15.594s
-- `oracle #2`: exit=0, reward=1.0, duration=15.766s
+- `nop #1`: exit=0, reward=0.0, duration=21.172s
+- `nop #2`: exit=0, reward=0.0, duration=18.906s
+- `oracle #1`: exit=0, reward=1.0, duration=16.891s
+- `oracle #2`: exit=0, reward=1.0, duration=17.312s
 - Network control behaved: `True`
 
 ## Mutation Results
@@ -77,7 +77,7 @@ AUTO MUTANT TABLE (4 / 4 killed):
 | auto_001_cond_negate_decorators_L608_C11 | cond_negate | src/click/decorators.py:608:11 | `result is not None` | `not (result is not None)` | yes | yes | assertion | tests/test_auto_pager_decorator.py::test_use_pager_decorator_string, tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator, tests/test_auto_pager_decorator.py::test_use_pager_none_return, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli |
 | auto_002_cmp_flip_decorators_L608_C18 | cmp_flip | src/click/decorators.py:608:18 | `is not` | `is` | yes | yes | assertion | tests/test_auto_pager_decorator.py::test_use_pager_decorator_string, tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator, tests/test_auto_pager_decorator.py::test_use_pager_none_return, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli |
 | auto_003_ret_none_decorators_L610_C15 | ret_none | src/click/decorators.py:610:15 | `result` | `None` | yes | yes | assertion | tests/test_auto_pager_decorator.py::test_use_pager_decorator_string |
-| auto_004_ret_none_decorators_L611_C11 | ret_none | src/click/decorators.py:611:11 | `t.cast(FC, wrapper)` | `None` | yes | yes | assertion | tests/test_auto_pager_decorator.py::test_use_pager_decorator_string, tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator, tests/test_auto_pager_decorator.py::test_use_pager_none_return, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli |
+| auto_004_ret_none_decorators_L611_C11 | ret_none | src/click/decorators.py:611:11 | `t.cast(FC, wrapper)` | `None` | yes | yes | assertion | tests/test_auto_pager_decorator.py::test_use_pager_decorator_string, tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator, tests/test_auto_pager_decorator.py::test_use_pager_none_return, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli, tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli, tests/test_auto_pager_decorator.py::test_use_pager_preserves_metadata |
 
 TARGETED MUTANT TABLE (0 / 0 killed):
 | ID | Applied | Killed | Killed By | Failing IDs |

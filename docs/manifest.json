@@ -67,12 +67,12 @@
     {
       "id": "gen-t07-pager-live6-1",
       "title": "Auto-Pager Decorator",
-      "behavior": "Decorator @click.use_pager passes non-None string or iterator output to a single echo_via_pager call and returns result.",
+      "behavior": "Decorator @click.use_pager passes non-None string or iterator output to a single echo_via_pager call, preserves wrapped metadata, and returns result.",
       "public_names": [
         "use_pager"
       ],
       "test_file": "tests/test_auto_pager_decorator.py",
-      "originating_run": "t07-pager-live6 (resumed from t07-pager-live5) + fairness instruction update",
+      "originating_run": "t07-pager-live6 + metadata test + fairness instruction update",
       "base_commit": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
       "spec_sha256": "869bd906341b0c437fa7a652f867f838d28b440fd0daf16f70db8662ba97da9a",
       "task_tree_sha256": {
@@ -82,11 +82,11 @@
         "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
         "task.toml": "52e1c34b45a76eb70c1ecb191dd692205b4581f378d51182779dd573c80cae7c",
         "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-        "tests/fail_to_pass.json": "20256008e2530d1573107a6efda4c5e4c85c6a55f53ae337048c5a4b9e1c81a1",
+        "tests/fail_to_pass.json": "c1d8f4973e1030e67ace8cec07b401389bdfa585d69b73891ae6185b177016bd",
         "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
         "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
         "tests/test.sh": "f742715e9a7a5bab6830f465b8142b8f10a7a7424cfea47968fa35887597849f",
-        "tests/test_auto_pager_decorator.py": "627e92eeab4cd732bad0eefaed8e0dfecf3d29bdb50e15f288e4b5cfc71eb93e"
+        "tests/test_auto_pager_decorator.py": "90316e78ec1fe8c261cd117aa0e45e03838fa3e6d1594139ec5d9b8f3480a1e5"
       },
       "evidence_paths": [
         "evidence/gen-t07-pager-live6-1/validation.json",

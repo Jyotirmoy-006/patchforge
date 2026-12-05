@@ -76,3 +76,13 @@ def test_auto_pager_decorator_iterator_cli(monkeypatch):
     assert result.exit_code == 0
     assert len(paged_output) == 1
     assert list(paged_output[0]) == ["chunk1", "chunk2"]
+
+def test_use_pager_preserves_metadata():
+    def original():
+        """Original docstring."""
+        return "ok"
+
+    decorated = click.use_pager(original)
+    assert decorated.__name__ == "original"
+    assert decorated.__doc__ == "Original docstring."
+    assert decorated.__wrapped__ is original

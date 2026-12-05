@@ -12,7 +12,7 @@
   "harbor_version": "0.25.0",
   "docker_version": "Docker version 29.9.3, build 5457199",
   "pipeline": {
-    "git_commit": "90bdd311459ca08a3c92e968194a2c4e2dfaa593",
+    "git_commit": "4235146b8e176318a2364b832180132e82b3ce76",
     "dirty": true,
     "python_version": "3.12.10",
     "patchforge_sha256": {
@@ -56,20 +56,20 @@
     "solution/solve.sh": "0dc67fcbc265316871013f1e6bcf3fbb3f76e883d7e8ec3072edd46141d2ba9d",
     "task.toml": "52e1c34b45a76eb70c1ecb191dd692205b4581f378d51182779dd573c80cae7c",
     "tests/Dockerfile": "8f09f1c29879011633b29167ae7cb296f17b79790cf18556bd038fd2d8295dba",
-    "tests/fail_to_pass.json": "20256008e2530d1573107a6efda4c5e4c85c6a55f53ae337048c5a4b9e1c81a1",
+    "tests/fail_to_pass.json": "c1d8f4973e1030e67ace8cec07b401389bdfa585d69b73891ae6185b177016bd",
     "tests/pass_to_pass.json": "aac0232ffa0460d7a8d57ee917c094089203916f2a569e117a7ee04b3707f2ff",
     "tests/score.py": "1b5404e5d65819473fcb798f38fd77cf0e31cac31317f5c8f6ee2b4472da124b",
     "tests/test.sh": "f742715e9a7a5bab6830f465b8142b8f10a7a7424cfea47968fa35887597849f",
-    "tests/test_auto_pager_decorator.py": "627e92eeab4cd732bad0eefaed8e0dfecf3d29bdb50e15f288e4b5cfc71eb93e"
+    "tests/test_auto_pager_decorator.py": "90316e78ec1fe8c261cd117aa0e45e03838fa3e6d1594139ec5d9b8f3480a1e5"
   },
   "images": {
     "agent": {
       "tag": "patchforge-gen-t07-pager-live6-1-agent",
-      "id": "sha256:5a993f78867d1d4f52b759a7b683c38b35ed55130a2e8b0098ad1d953947391c"
+      "id": "sha256:334612e10f6e2b739590b156ec3ce59b2bfffc5f4f7cc51db2634a6f145285b4"
     },
     "verifier": {
       "tag": "patchforge-gen-t07-pager-live6-1-tests",
-      "id": "sha256:7053fa0a19d19da24f3212b2345cd188af28ec5daf85d96d3419012a4e2a5a46"
+      "id": "sha256:f64ed59f9b26f407d4e7280b0095ac49a5006bdd004c0cb2d5f8c97d573b5909"
     }
   },
   "upstream": {
@@ -130,28 +130,28 @@
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 62.718
+      "duration_sec": 81.531
     },
     {
       "run": "nop-2",
       "agent": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 55.735
+      "duration_sec": 74.672
     },
     {
       "run": "oracle-1",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 55.453
+      "duration_sec": 63.438
     },
     {
       "run": "oracle-2",
       "agent": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 53.984
+      "duration_sec": 67.39
     }
   ],
   "offline_replay": {
@@ -159,25 +159,25 @@
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 19.281
+      "duration_sec": 21.172
     },
     "nop_2": {
       "mode": "nop",
       "exit_code": 0,
       "reward": 0.0,
-      "duration_sec": 17.5
+      "duration_sec": 18.906
     },
     "oracle_1": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 15.594
+      "duration_sec": 16.891
     },
     "oracle_2": {
       "mode": "oracle",
       "exit_code": 0,
       "reward": 1.0,
-      "duration_sec": 15.766
+      "duration_sec": 17.312
     }
   },
   "network_control": {
@@ -258,7 +258,8 @@
           "tests/test_auto_pager_decorator.py::test_use_pager_decorator_iterator",
           "tests/test_auto_pager_decorator.py::test_use_pager_none_return",
           "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_cli",
-          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli"
+          "tests/test_auto_pager_decorator.py::test_auto_pager_decorator_iterator_cli",
+          "tests/test_auto_pager_decorator.py::test_use_pager_preserves_metadata"
         ],
         "kind": "auto",
         "operator": "ret_none",
@@ -320,7 +321,7 @@
       }
     },
     "timings": {
-      "auto_sec": 5.422,
+      "auto_sec": 6.109,
       "targeted_sec": 0.0
     }
   },
@@ -329,31 +330,31 @@
   "equivalent_cap": 0,
   "equivalent_warnings": [],
   "timings_sec": {
-    "gates_sec": 5.516,
-    "baseline_sec": 22.75,
-    "package_sec": 28.297,
-    "lint_sec": 2.391,
+    "gates_sec": 10.328,
+    "baseline_sec": 27.047,
+    "package_sec": 37.422,
+    "lint_sec": 4.625,
     "harbor_runs_sec": {
-      "nop-1": 62.718,
-      "nop-2": 55.735,
-      "oracle-1": 55.453,
-      "oracle-2": 53.984
+      "nop-1": 81.531,
+      "nop-2": 74.672,
+      "oracle-1": 63.438,
+      "oracle-2": 67.39
     },
     "offline_replays_sec": {
-      "nop_1": 19.281,
-      "nop_2": 17.5,
-      "oracle_1": 15.594,
-      "oracle_2": 15.766
+      "nop_1": 21.172,
+      "nop_2": 18.906,
+      "oracle_1": 16.891,
+      "oracle_2": 17.312
     },
     "mutation_sec": {
-      "auto_sec": 5.422,
+      "auto_sec": 6.109,
       "targeted_sec": 0.0
     },
-    "validate_sec": 307.406,
-    "total_sec": 335.703
+    "validate_sec": 376.453,
+    "total_sec": 413.875
   },
   "status": "ACCEPTED",
   "reasons": [],
   "manual_interventions": "none",
-  "timestamp_utc": "2026-12-03T14:44:47.641878+00:00"
+  "timestamp_utc": "2026-12-05T16:16:23.503761+00:00"
 }
