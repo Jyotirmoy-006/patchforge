@@ -14,6 +14,18 @@
 
 > **Judge Verification**: Run `python -m patchforge judge-verify --manifest docs/manifest.json --out-dir out/judge-verify` from a clean clone (no Gemini key or local Click checkout needed). Original pre-T07 seeds (`gen-t05-live-1`, `gen-t05c-live-3`) remain preserved locally outside the release manifest.
 
+## Compact Task Matrix & Extension-Point Spread
+
+| Package ID | User-Visible Behavior | Click Extension Point | Representative Tested Edge Case |
+|---|---|---|---|
+| `gen-t04g-live-1` | `click.RegexParamType` validates CLI strings against regex; custom `message=` or default `BadParameter` | `ParamType` subclass (`src/click/types.py`) | `test_regex_param_type_name` (`name == "regex"`), `CliRunner` rejection (`--code 123`) |
+| `gen-t07-json-live-1` | `click.JSON` parses JSON objects, arrays, and scalars; rejects `NaN`/`Infinity`/`-Infinity` | `ParamType` subclass (`src/click/types.py`) | `test_json_type_rejects_nonstandard_constants` (`NaN`, `Infinity`, `-Infinity`, `{"a": NaN}`) |
+| `gen-t07-pager-live6-1` | `@click.use_pager` pipes non-`None` string/iterator output to one `echo_via_pager` call and returns `result` | Command decorator (`src/click/decorators.py`) | `test_auto_pager_decorator_iterator_cli` (`CliRunner` generator -> 1 pager call in order) |
+| `gen-t05d-12-live-1` | `click.MutuallyExclusiveOption` raises `UsageError` when conflicting options are supplied | `Option` subclass (`src/click/core.py`) | `test_mutually_exclusive_option_failure` (`--foo val1 --bar val2`) & `no_conflict_if_none` |
+| `gen-t05d-2-live-1` | `click.core.CommandAlias` delegates invocation, options, and help metadata in a `Group` | `Command` subclass (`src/click/core.py`) | `test_command_alias_custom_help_and_params` (group `--help` vs `alias-cmd --help` override) |
+
+> **Variation Assessment**: Both `RegexParamType` and `JSONParamType` extend `ParamType` (`src/click/types.py`). The supplemental accepted `IPAddressParamType` task ([docs/fresh-run/README.md](fresh-run/README.md)) also extends `ParamType` (`src/click/types.py`), so swapping it in would not broaden the extension-point spread; we retain the verified five-package manifest.
+
 ## Pipeline Architecture
 1. **Authoring & Pre-Gates (`patchforge/author.py`)**:
    - Proposes diverse Click features, filters out base-commit collisions, upstream-history duplicates, API-name collisions, and `--exclude-spec` concept-family duplicates.
